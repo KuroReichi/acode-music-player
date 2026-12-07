@@ -10,7 +10,7 @@
 		"@base-ui/react": "^1.9.0",
 		"@floating-ui/react": "^0.27.20",
 		"clsx": "^2.1.1",
-		"gitinfo": "^2.4.0"
+		"interactjs": "^1.10.29"
 	},
 	"devDependencies": {
 		"@emotion/css": "^11.13.5",
@@ -21,6 +21,7 @@
 		"@types/react-dom": "^19.3.0",
 		"acode-plugin-types": "^1.12.9",
 		"esbuild": "^0.27.2",
+		"gitinfo": "^2.4.0",
 		"jszip": "^3.10.1",
 		"prettier": "^3.10.2",
 		"react": "^19.3.1",
@@ -29,8 +30,8 @@
 		"typescript": "^5.9.3"
 	},
 	"scripts": {
-		"dev": "node esbuild.config.mjs --serve",
-		"build": "tsc --noEmit && node esbuild.config.mjs",
+		"dev": "node EsbuildConfig.mjs --serve",
+		"build": "tsc --noEmit && node EsbuildConfig.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"browserslist": "cover 100%,not android < 5"

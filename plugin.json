@@ -6,7 +6,7 @@
 	"version": "1.0.0",
 	"readme": "readme.md",
 	"changelogs": "changelogs.md",
-	"repository": "https://github.com/KuroRechi/acode-music-player.git",
+	"repository": "https://github.com/KuroReichi/acode-music-player.git",
 	"icon": "icon.png",
 	"files": [],
 	"minVersionCode": 1000,

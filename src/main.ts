@@ -1,29 +1,15 @@
 import plugin from "../plugin.json";
-
-class KuroMusicPlayer {
-	baseUrl = "";
-	async init(
-		_page: Acode.WCPage,
-		_cacheFile: Acode.FileSystem,
-		_cacheFileUrl: string
-	): Promise<void> {
-		// plugin initialisation
-	}
-
-	async destroy(): Promise<void> {
-		// plugin clean up
-	}
-}
+import KuroMusicPlayer from "src/KuroMusicPlayer";
+import sidebarIconClass from "src/SidebarIconClass";
 
 if (window.acode) {
 	const acodePlugin = new KuroMusicPlayer();
-
-	acode.setPluginInit(plugin.id, async (baseUrl, $page, { cacheFileUrl, cacheFile }) => {
-		acodePlugin.baseUrl = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-		await acodePlugin.init($page, cacheFile, cacheFileUrl);
+	acode.setPluginInit(plugin.id, async (baseUrl) => {
+		const pluginBaseUrl = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+		acode.addIcon(sidebarIconClass, pluginBaseUrl + "icon.png");
+		await acodePlugin.init();
 	});
-
 	acode.setPluginUnmount(plugin.id, () => {
-		void acodePlugin.destroy();
+		acodePlugin.destroy();
 	});
 }

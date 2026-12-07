@@ -1,0 +1,93 @@
+@use "./Variables" as *;
+
+.music-player {
+	box-sizing: border-box;
+	height: 100%;
+	min-height: 100%;
+	padding: 20px 16px;
+	overflow-y: auto;
+	background: radial-gradient(ellipse at 15% 0%, #263023 0, transparent 35%), $player-bg;
+	color: $player-text;
+	font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+	-webkit-font-smoothing: antialiased;
+
+	* {
+		box-sizing: border-box;
+	}
+
+	&__topbar,
+	&__brand,
+	&__section-heading,
+	&__controls {
+		display: flex;
+		align-items: center;
+	}
+
+	&__topbar {
+		justify-content: space-between;
+		margin-bottom: 24px;
+	}
+
+	&__brand {
+		gap: 10px;
+	}
+
+	&__brand-mark {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		flex: 0 0 auto;
+		border-radius: 12px;
+		background: $player-accent;
+		color: #10140d;
+	}
+
+	&__eyebrow {
+		margin: 0;
+		color: $player-muted;
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.13em;
+		text-transform: uppercase;
+	}
+
+	&__brand-name {
+		margin: 3px 0 0;
+		font-size: 14px;
+		font-weight: 750;
+	}
+
+	&__popout,
+	&__icon-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 0;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	&__popout {
+		gap: 6px;
+		min-height: 34px;
+		padding: 0 10px;
+		border: 1px solid #303538;
+		border-radius: 999px;
+		background: #1b1e20;
+		color: #d4d7d2;
+		font-size: 11px;
+		font-weight: 650;
+	}
+}
+
+@media (max-width: 360px) {
+	.music-player {
+		padding: 16px 12px;
+
+		&__popout span {
+			display: none;
+		}
+	}
+}
