@@ -4,9 +4,8 @@
 		"target": "esnext",
 		"module": "esnext",
 		"moduleResolution": "bundler",
-		"baseUrl": ".",
 		"paths": {
-			"src/*": ["src/*"]
+			"src/*": ["./src/*"]
 		},
 		"jsx": "react-jsx",
 		"resolveJsonModule": true,

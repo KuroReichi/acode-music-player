@@ -1,17 +1,37 @@
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { promisify } from "node:util";
 import * as esbuild from "esbuild";
-import * as sass from "sass";
 
 const executeFile = promisify(execFile);
 const isServe = process.argv.includes("--serve");
+const useReactCompiler = process.env.ENABLE_REACT_COMPILER === "1";
 
-const sassPlugin = {
-	name: "sass",
+const reactCompilerPlugin = {
+	name: "react-compiler",
 	setup(build) {
-		build.onLoad({ filter: /\.scss$/ }, (args) => {
-			const result = sass.compile(args.path, { style: "compressed" });
-			return { contents: "export default " + JSON.stringify(result.css) + ";", loader: "js" };
+		build.onLoad({ filter: /\.tsx$/ }, async (args) => {
+			const source = await readFile(args.path, "utf8");
+			const { transformAsync } = await import("@babel/core");
+			const result = await transformAsync(source, {
+				filename: args.path,
+				babelrc: false,
+				configFile: false,
+				plugins: ["babel-plugin-react-compiler"],
+				presets: [["@babel/preset-typescript", { allExtensions: true, isTSX: true }]]
+			});
+
+			if (!result?.code) {
+				throw new Error(`React Compiler failed to transform ${args.path}`);
+			}
+
+			return {
+				contents: result.code,
+				loader: "tsx",
+				resolveDir: dirname(args.path),
+				watchFiles: [args.path]
+			};
 		});
 	}
 };
@@ -19,7 +39,8 @@ const sassPlugin = {
 const zipPlugin = {
 	name: "zip-plugin",
 	setup(build) {
-		build.onEnd(async () => {
+		build.onEnd(async (result) => {
+			if (result.errors.length) return;
 			await packZip();
 		});
 	}
@@ -36,8 +57,10 @@ const buildConfig = {
 	format: "iife",
 	logLevel: "info",
 	color: true,
+	loader: { ".ttf": "file" },
+	assetNames: "assets/[name]-[hash]",
 	outdir: "dist",
-	plugins: [sassPlugin, zipPlugin]
+	plugins: [...(useReactCompiler ? [reactCompilerPlugin] : []), zipPlugin]
 };
 
 try {

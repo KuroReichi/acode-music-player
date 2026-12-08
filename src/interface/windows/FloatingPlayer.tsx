@@ -1,16 +1,27 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import interact from "interactjs";
-import Icon from "src/react-components/Icon";
-import getTrackArtStyle from "src/react-components/GetTrackArtStyle";
-import type { FloatingPlayerWindowProps } from "src/types/MusicPlayer";
 
-export default function FloatingPlayerWindow({
+interface Track {
+	title: string;
+	artist: string;
+	colors: [string, string];
+}
+
+interface FloatingPlayerProps {
+	open: boolean;
+	track: Track;
+	isPlaying: boolean;
+	onTogglePlayback: () => void;
+	onClose: () => void;
+}
+
+export default function FloatingPlayer({
 	open,
 	track,
 	isPlaying,
 	onTogglePlayback,
 	onClose
-}: FloatingPlayerWindowProps) {
+}: FloatingPlayerProps) {
 	const windowRef = useRef<HTMLElement>(null);
 	const dragOrigin = useRef({ x: 0, y: 0 });
 
@@ -50,7 +61,12 @@ export default function FloatingPlayerWindow({
 		<section
 			ref={windowRef}
 			className={"music-floating" + (isPlaying ? " music-floating--playing" : "")}
-			style={getTrackArtStyle(track)}
+			style={
+				{
+					"--art-start": track.colors[0],
+					"--art-end": track.colors[1]
+				} as CSSProperties
+			}
 			role="dialog"
 			aria-label="Floating music player">
 			<header className="music-floating__header">
@@ -63,20 +79,14 @@ export default function FloatingPlayerWindow({
 					type="button"
 					onClick={onClose}
 					aria-label="Close floating player">
-					<Icon
-						name="close"
-						size={15}
-					/>
+					×
 				</button>
 			</header>
 			<div className="music-floating__body">
 				<div
 					className="music-floating__art"
 					aria-hidden="true">
-					<Icon
-						name="music"
-						size={19}
-					/>
+					♫
 				</div>
 				<div className="music-floating__track-copy">
 					<span className="music-floating__title">{track.title}</span>
@@ -96,10 +106,7 @@ export default function FloatingPlayerWindow({
 						onClick={onTogglePlayback}
 						aria-label={isPlaying ? "Pause playback" : "Start playback"}
 						aria-pressed={isPlaying}>
-						<Icon
-							name={isPlaying ? "pause" : "play"}
-							size={16}
-						/>
+						{isPlaying ? "Ⅱ" : "▶"}
 					</button>
 				</div>
 			</div>
