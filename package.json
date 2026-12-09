@@ -32,8 +32,8 @@
 		"typescript": "^7.0.2"
 	},
 	"scripts": {
-		"dev": "node ESBuildConfig.mjs --serve",
-		"build": "tsc --noEmit && node ESBuildConfig.mjs",
+		"dev": "node ./scripts/ESBuildConfig.mjs --serve",
+		"build": "tsc --noEmit && node ./scripts/ESBuildConfig.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"browserslist": "cover 100%,not android < 5"
