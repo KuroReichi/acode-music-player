@@ -3,6 +3,7 @@ const path = require("node:path");
 const { pipeline } = require("node:stream/promises");
 const JSZip = require("jszip");
 const projectRoot = path.resolve(__dirname, "..");
+const sourceAssetsFolder = path.join(projectRoot, "src/assets");
 
 createPluginZip();
 
@@ -13,6 +14,17 @@ async function createPluginZip() {
 		const pluginFile = path.join(projectRoot, "plugin.json");
 		const distFolder = path.join(projectRoot, "dist");
 		const pluginData = JSON.parse(fs.readFileSync(pluginFile, "utf8"));
+		const assetEntries = listFilesRecursively(sourceAssetsFolder).map((filePath) => ({
+			filePath,
+			zipPath: path.posix.join(
+				"assets",
+				path.relative(sourceAssetsFolder, filePath).split(path.sep).join("/")
+			)
+		}));
+		pluginData.files = [
+			...(pluginData.files ?? []).filter((file) => !file.startsWith("assets/")),
+			...assetEntries.map(({ zipPath }) => zipPath)
+		];
 		const readmeFile = resolveMetadataFile(pluginData.readme, ["readme.md", "README.md"]);
 		const changelogFile = resolveMetadataFile(pluginData.changelogs, [
 			"changelogs.md",
@@ -22,7 +34,7 @@ async function createPluginZip() {
 
 		const zip = new JSZip();
 		zip.file("icon.png", fs.readFileSync(iconFile));
-		zip.file("plugin.json", fs.readFileSync(pluginFile));
+		zip.file("plugin.json", `${JSON.stringify(pluginData, null, "\t")}\n`);
 
 		if (fs.existsSync(licenseFile)) {
 			zip.file("LICENSE", fs.readFileSync(licenseFile));
@@ -39,6 +51,9 @@ async function createPluginZip() {
 		}
 
 		loadFiles(zip, "", distFolder);
+		for (const assetEntry of assetEntries) {
+			zip.file(assetEntry.zipPath, fs.readFileSync(assetEntry.filePath));
+		}
 		await pipeline(
 			zip.generateNodeStream({ type: "nodebuffer", streamFiles: true }),
 			fs.createWriteStream(path.join(projectRoot, "plugin.zip"))
@@ -48,6 +63,19 @@ async function createPluginZip() {
 		console.error("Error packing zip:", error);
 		process.exitCode = 1;
 	}
+}
+
+function listFilesRecursively(folder) {
+	if (!fs.existsSync(folder)) return [];
+
+	return fs
+		.readdirSync(folder, { withFileTypes: true })
+		.flatMap((entry) => {
+			const entryPath = path.join(folder, entry.name);
+			if (entry.isDirectory()) return listFilesRecursively(entryPath);
+			return entry.isFile() ? [entryPath] : [];
+		})
+		.sort();
 }
 
 function loadFiles(zip, root, folder) {
