@@ -17,6 +17,13 @@
 	"author": {
 		"name": "Kuro Reichi",
 		"email": "kuroreichi@gmail.com",
-		"github": "https://github.com/KuroReichi"
-	}
+		"github": "KuroReichi"
+	},
+	"contributors": [
+		{
+			"name": "Akira Kurosawa",
+			"role": "Second Account",
+			"github": "akiraa-kurosawa"
+		}
+	]
 }
