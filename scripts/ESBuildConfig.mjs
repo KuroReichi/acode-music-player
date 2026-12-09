@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { readFile, readdir } from "node:fs/promises";
+import { dirname, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import * as esbuild from "esbuild";
 
@@ -36,6 +36,43 @@ const reactCompilerPlugin = {
 	}
 };
 
+const routeDiscoveryPlugin = {
+	name: "route-discovery",
+	setup(build) {
+		build.onResolve({ filter: /^src\/interface\/routes\/\*$/ }, () => ({
+			path: "route-registry",
+			namespace: "route-registry"
+		}));
+
+		build.onLoad({ filter: /.*/, namespace: "route-registry" }, async () => {
+			const routesDirectory = resolve(process.cwd(), "src/interface/routes");
+			const routeTree = await scanRouteTree(routesDirectory);
+			const routeFiles = routeTree.routeFiles.sort();
+
+			if (routeFiles.length === 0) {
+				throw new Error("No route pages found in src/interface/routes");
+			}
+
+			const routeImports = routeFiles.map((routeFile, index) => {
+				const routePath = `./${relative(process.cwd(), routeFile).split(sep).join("/")}`;
+				const registrationName = `registerRoute${index}`;
+
+				return {
+					statement: `import ${registrationName} from ${JSON.stringify(routePath)};`,
+					registration: `\t${registrationName}()`
+				};
+			});
+
+			return {
+				contents: `${routeImports.map(({ statement }) => statement).join("\n")}\n\nexport default [\n${routeImports.map(({ registration }) => registration).join(",\n")}\n];`,
+				loader: "tsx",
+				resolveDir: process.cwd(),
+				watchDirs: routeTree.routeDirectories
+			};
+		});
+	}
+};
+
 const zipPlugin = {
 	name: "zip-plugin",
 	setup(build) {
@@ -57,10 +94,9 @@ const buildConfig = {
 	format: "iife",
 	logLevel: "info",
 	color: true,
-	loader: { ".ttf": "file" },
 	assetNames: "assets/[name]-[hash]",
 	outdir: "dist",
-	plugins: [...(useReactCompiler ? [reactCompilerPlugin] : []), zipPlugin]
+	plugins: [routeDiscoveryPlugin, ...(useReactCompiler ? [reactCompilerPlugin] : []), zipPlugin]
 };
 
 try {
@@ -91,8 +127,28 @@ async function runBuild() {
 }
 
 async function packZip() {
-	const { stdout } = await executeFile(process.execPath, ["./PackZip.js"]);
+	const { stdout } = await executeFile(process.execPath, ["./scripts/PackZIP.js"]);
 	console.log(stdout.trim());
+}
+
+async function scanRouteTree(directory) {
+	const entries = await readdir(directory, { withFileTypes: true });
+	const routeFiles = [];
+	const routeDirectories = [directory];
+
+	for (const entry of entries) {
+		const entryPath = resolve(directory, entry.name);
+
+		if (entry.isDirectory()) {
+			const nestedRoutes = await scanRouteTree(entryPath);
+			routeFiles.push(...nestedRoutes.routeFiles);
+			routeDirectories.push(...nestedRoutes.routeDirectories);
+		} else if (entry.isFile() && entry.name.endsWith(".tsx")) {
+			routeFiles.push(entryPath);
+		}
+	}
+
+	return { routeFiles, routeDirectories };
 }
 
 function serveUrls(hosts, port) {

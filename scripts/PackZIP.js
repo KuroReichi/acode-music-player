@@ -2,15 +2,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pipeline } = require("node:stream/promises");
 const JSZip = require("jszip");
+const projectRoot = path.resolve(__dirname, "..");
 
 createPluginZip();
 
 async function createPluginZip() {
 	try {
-		const iconFile = path.join(__dirname, "icon.png");
-		const licenseFile = path.join(__dirname, "LICENSE");
-		const pluginFile = path.join(__dirname, "plugin.json");
-		const distFolder = path.join(__dirname, "dist");
+		const iconFile = path.join(projectRoot, "icon.png");
+		const licenseFile = path.join(projectRoot, "LICENSE");
+		const pluginFile = path.join(projectRoot, "plugin.json");
+		const distFolder = path.join(projectRoot, "dist");
 		const pluginData = JSON.parse(fs.readFileSync(pluginFile, "utf8"));
 		const readmeFile = resolveMetadataFile(pluginData.readme, ["readme.md", "README.md"]);
 		const changelogFile = resolveMetadataFile(pluginData.changelogs, [
@@ -40,7 +41,7 @@ async function createPluginZip() {
 		loadFiles(zip, "", distFolder);
 		await pipeline(
 			zip.generateNodeStream({ type: "nodebuffer", streamFiles: true }),
-			fs.createWriteStream(path.join(__dirname, "plugin.zip"))
+			fs.createWriteStream(path.join(projectRoot, "plugin.zip"))
 		);
 		console.log("Plugin plugin.zip written.");
 	} catch (error) {
@@ -69,7 +70,7 @@ function loadFiles(zip, root, folder) {
 
 function resolveMetadataFile(configuredPath, fallbacks) {
 	if (configuredPath) {
-		const file = path.join(__dirname, configuredPath);
+		const file = path.join(projectRoot, configuredPath);
 		if (!fs.existsSync(file)) {
 			throw new Error(`Missing plugin metadata file: ${configuredPath}`);
 		}
@@ -77,7 +78,7 @@ function resolveMetadataFile(configuredPath, fallbacks) {
 	}
 
 	for (const fallback of fallbacks) {
-		const file = path.join(__dirname, fallback);
+		const file = path.join(projectRoot, fallback);
 		if (fs.existsSync(file)) return file;
 	}
 	return null;
