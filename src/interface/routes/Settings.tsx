@@ -19,3 +19,4 @@ export default (): PageRegistration => {
 		}
 	};
 };
+// test
