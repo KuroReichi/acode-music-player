@@ -5,7 +5,12 @@
 		"module": "esnext",
 		"moduleResolution": "bundler",
 		"paths": {
-			"src/*": ["./src/*"]
+			"src/*": ["./src/*"],
+			"@kuro/css": ["./emotion/index.ts"],
+			"components/*": [
+				"./src/interface/components/*.tsx",
+				"./src/interface/components/base/*.tsx"
+			]
 		},
 		"jsx": "react-jsx",
 		"resolveJsonModule": true,
