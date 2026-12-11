@@ -1,90 +1,204 @@
 import React from "react";
+import { loadIcon } from "@iconify/react";
+import { combine, interpolate, interpolateAll, separate, splitPathString } from "flubber";
 
-const outlineIconProps: React.SVGProps<SVGSVGElement> = {
-	width: "1.5rem",
-	height: "1.5rem",
-	viewBox: "0 0 24 24",
-	fill: "none",
-	stroke: "currentColor",
-	strokeWidth: 2,
-	strokeLinecap: "round",
-	strokeLinejoin: "round",
-	"aria-hidden": true
-};
-
-function Main(): React.JSX.Element {
-	return (
-		<svg {...outlineIconProps}>
-			<path d="M9 18V5l12-2v13" />
-			<circle
-				cx="6"
-				cy="18"
-				r="3"
-			/>
-			<circle
-				cx="18"
-				cy="16"
-				r="3"
-			/>
-		</svg>
-	);
+interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBox" | "onError"> {
+	name?: IconTypes;
+	size?: number | string;
+	duration?: number;
+	maxSegmentLength?: number;
+	onError?: (error: Error) => void;
 }
 
-function Playlist(): React.JSX.Element {
-	return (
-		<svg {...outlineIconProps}>
-			<path d="M8 6h13M8 12h13M8 18h13" />
-			<path d="M3 6h.01M3 12h.01M3 18h.01" />
-		</svg>
-	);
-}
+export default function Icon({
+	name = "warning",
+	size = "1.5rem",
+	duration = 200,
+	maxSegmentLength = 4,
+	onError,
+	...svgProps
+}: IconProps) {
+	const pathRef = React.useRef<SVGPathElement>(null);
+	const currentPath = React.useRef<string | null>(null);
+	const onErrorRef = React.useRef(onError);
 
-function Settings(): React.JSX.Element {
+	const [targetPath, setTargetPath] = React.useState<string | null>(null);
+
+	const iconName = React.useMemo(() => {
+		const normalized = name
+			.trim()
+			.replace(/_/g, "-")
+			.replace(/-rounded$/, "");
+		return `material-symbols:${normalized}-rounded`;
+	}, [name]);
+
+	React.useEffect(() => {
+		onErrorRef.current = onError;
+	}, [onError]);
+	React.useEffect(() => {
+		let active = true;
+
+		loadIcon(iconName)
+			.then((icon) => {
+				if (!active) return;
+				setTargetPath(extractPath(icon.body));
+			})
+			.catch((error) => {
+				if (!active) return;
+				onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
+			});
+
+		return () => {
+			active = false;
+		};
+	}, [iconName]);
+
+	React.useEffect(() => {
+		if (!targetPath || !pathRef.current) return;
+		const element = pathRef.current;
+		const from = currentPath.current;
+
+		if (!from) {
+			currentPath.current = targetPath;
+			element.setAttribute("d", targetPath);
+			return;
+		}
+
+		if (from === targetPath) return;
+		let morph: (value: number) => string;
+
+		try {
+			morph = createMorph(from, targetPath, maxSegmentLength);
+		} catch (error) {
+			onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
+
+			currentPath.current = targetPath;
+			element.setAttribute("d", targetPath);
+			return;
+		}
+
+		let frame = 0;
+		let startTime: number | undefined;
+
+		const animate = (now: number) => {
+			if (startTime === undefined) {
+				startTime = now;
+			}
+
+			const progress = duration <= 0 ? 1 : Math.min((now - startTime) / duration, 1);
+			const eased = progress * progress * (3 - 2 * progress);
+			const d = morph(eased);
+
+			element.setAttribute("d", d);
+			currentPath.current = d;
+
+			if (progress < 1) {
+				frame = requestAnimationFrame(animate);
+			} else {
+				element.setAttribute("d", targetPath);
+				currentPath.current = targetPath;
+			}
+		};
+		frame = requestAnimationFrame(animate);
+
+		return () => {
+			cancelAnimationFrame(frame);
+		};
+	}, [targetPath, duration, maxSegmentLength]);
+
 	return (
 		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="1.5rem"
+			{...svgProps}
+			width={svgProps.width ?? size}
+			height={svgProps.height ?? size}
+			viewBox="0 0 24 24"
 			fill="currentColor"
-			viewBox="0 0 256 256">
-			<path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"></path>
+			role={svgProps.role ?? "img"}
+			focusable="false">
+			<path ref={pathRef} />
 		</svg>
 	);
 }
 
-function Brand(): React.JSX.Element {
-	return (
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="2rem"
-			fill="var(--active-color)"
-			viewBox="0 0 256 256"
-			aria-hidden="true">
-			<path
-				d="M208,96v64H48V96Z"
-				opacity="0.2"
-			/>
-			<path d="M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z" />
-		</svg>
+function extractPath(body: string): string {
+	const document = new DOMParser().parseFromString(
+		`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
+		"image/svg+xml"
 	);
+
+	if (document.querySelector("parsererror")) throw new Error("Invalid SVG icon data");
+
+	const paths = Array.from(document.querySelectorAll("path[d]"))
+		.map((path) => path.getAttribute("d"))
+		.filter((path): path is string => Boolean(path));
+
+	if (paths.length === 0) throw new Error("SVG icon has no path data");
+	return paths.join(" ");
 }
 
-function FloatingPlayer(): React.JSX.Element {
-	return (
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="1.5rem"
-			fill="var(--button-text-color)"
-			viewBox="0 0 256 256"
-			aria-hidden="true">
-			<path
-				d="M192,88V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8H184A8,8,0,0,1,192,88Z"
-				opacity="0.2"
-			/>
-			<path d="M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z" />
-		</svg>
-	);
+function createMorph(fromPath: string, targetPath: string, maxSegmentLength: number) {
+	const fromShapes = splitPathString(fromPath);
+	const targetShapes = splitPathString(targetPath);
+	const options = { maxSegmentLength, single: true };
+
+	if (fromShapes.length === 1 && targetShapes.length === 1) {
+		return interpolate(fromShapes[0], targetShapes[0], { maxSegmentLength });
+	}
+	if (fromShapes.length === 1) return separate(fromShapes[0], targetShapes, options);
+	if (targetShapes.length === 1) return combine(fromShapes, targetShapes[0], options);
+	if (fromShapes.length === targetShapes.length)
+		return interpolateAll(fromShapes, targetShapes, options);
+
+	return createGroupedMorph(fromShapes, targetShapes, maxSegmentLength);
 }
 
-const Icons = { Main, Playlist, Settings, Brand, FloatingPlayer };
+function createGroupedMorph(
+	fromShapes: string[],
+	targetShapes: string[],
+	maxSegmentLength: number
+) {
+	const interpolators: Array<(progress: number) => string> = [];
 
-export default Icons;
+	if (fromShapes.length < targetShapes.length) {
+		let targetIndex = 0;
+
+		for (let fromIndex = 0; fromIndex < fromShapes.length; fromIndex += 1) {
+			const remainingSources = fromShapes.length - fromIndex;
+			const remainingTargets = targetShapes.length - targetIndex;
+			const groupSize = Math.ceil(remainingTargets / remainingSources);
+			const targetGroup = targetShapes.slice(targetIndex, targetIndex + groupSize);
+
+			interpolators.push(
+				targetGroup.length === 1
+					? interpolate(fromShapes[fromIndex], targetGroup[0], { maxSegmentLength })
+					: separate(fromShapes[fromIndex], targetGroup, {
+							maxSegmentLength,
+							single: true
+						})
+			);
+			targetIndex += groupSize;
+		}
+	} else {
+		let fromIndex = 0;
+
+		for (let targetIndex = 0; targetIndex < targetShapes.length; targetIndex += 1) {
+			const remainingSources = fromShapes.length - fromIndex;
+			const remainingTargets = targetShapes.length - targetIndex;
+			const groupSize = Math.ceil(remainingSources / remainingTargets);
+			const fromGroup = fromShapes.slice(fromIndex, fromIndex + groupSize);
+
+			interpolators.push(
+				fromGroup.length === 1
+					? interpolate(fromGroup[0], targetShapes[targetIndex], { maxSegmentLength })
+					: combine(fromGroup, targetShapes[targetIndex], {
+							maxSegmentLength,
+							single: true
+						})
+			);
+			fromIndex += groupSize;
+		}
+	}
+
+	return (progress: number) =>
+		interpolators.map((interpolator) => interpolator(progress)).join(" ");
+}
