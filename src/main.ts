@@ -13,7 +13,6 @@ if (window.acode) {
 		acode.addIcon("kuro-music-sidebar", normalizedBaseUrl + "assets/sidebar-icon.svg", {
 			monochrome: true
 		});
-		acode.addIcon("kuro-music-pkg", normalizedBaseUrl + "icon.png");
 		sidebarApps.add(
 			"kuro-music-sidebar",
 			plugin.id,

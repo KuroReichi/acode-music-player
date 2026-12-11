@@ -1,6 +1,7 @@
 import React from "react";
 import { css } from "@kuro/css";
 import { usePage } from "src/context";
+import Icon from "@kuro/icon";
 
 export default function AppNav(): React.JSX.Element {
 	const { activePageIndex, setActivePageIndex, pages } = usePage();
@@ -12,10 +13,10 @@ export default function AppNav(): React.JSX.Element {
 				flexDirection: "row",
 				justifyContent: "space-around",
 				alignItems: "center",
-				gap: "1rem",
-				padding: "1.45rem",
-				background: "var(--secondary-color)",
-				borderTop: "0.1rem solid var(--border-color)"
+				background: "rgba(0, 0, 0, 0.225)",
+				borderTopWidth: "1px",
+				borderTopStyle: "solid",
+				borderTopColor: "rgba(255, 255, 255, 0.08)"
 			})}>
 			{pages.map((page) => (
 				<button
@@ -26,9 +27,10 @@ export default function AppNav(): React.JSX.Element {
 					onClick={() => setActivePageIndex(page.index)}
 					className={css({
 						display: "flex",
+						flex: "1 1 auto",
 						justifyContent: "center",
+						padding: "1.8125rem",
 						alignItems: "center",
-						padding: "0.375rem",
 						border: "none",
 						borderRadius: "0.5rem",
 						background: "transparent",
@@ -37,7 +39,7 @@ export default function AppNav(): React.JSX.Element {
 								? "var(--active-color)"
 								: "var(--text-color)"
 					})}>
-					{page.icon}
+					<Icon name={page.icon} />
 				</button>
 			))}
 		</footer>

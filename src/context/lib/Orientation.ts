@@ -8,7 +8,10 @@ const getOrientation = () =>
 			? "landscape"
 			: "landscape-secondary";
 
-export function useOrientation() {
+export function useOrientation(): (
+	| ReturnType<typeof getOrientation>
+	| React.Dispatch<React.SetStateAction<ReturnType<typeof getOrientation>>>
+)[] {
 	const [orientation, setOrientation] =
 		React.useState<ReturnType<typeof getOrientation>>(getOrientation());
 

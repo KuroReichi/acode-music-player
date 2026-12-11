@@ -10,7 +10,8 @@
 			"components/*": [
 				"./src/interface/components/*.tsx",
 				"./src/interface/components/base/*.tsx"
-			]
+			],
+			"@kuro/icon": ["./src/interface/icons/index.tsx"]
 		},
 		"jsx": "react-jsx",
 		"resolveJsonModule": true,

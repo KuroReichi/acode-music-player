@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 export interface PageDefinition {
 	index: number;
 	label: string;
-	icon: ReactNode;
+	icon: IconTypes;
 	component: ComponentType;
 }
 
