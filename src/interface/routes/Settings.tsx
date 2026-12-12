@@ -1,65 +1,31 @@
 import React from "react";
-import Icons from "src/interface/icons";
-export default () => {
+import type { PageRegistration } from "src/types/PageDefinition";
+import SettingsStyles from "./SettingsStyles";
+
+export default (): PageRegistration => {
 	return {
 		page: {
 			index: 2,
 			label: "Settings",
-			icon: <Icons name="settings" />,
-			component: () => {
+			icon: "settings",
+			component: (): React.JSX.Element => {
 				const [section, setSection] = React.useState("home");
-
 				const [theme, setTheme] = React.useState("Dark");
 				const [accent, setAccent] = React.useState("#8B75E8");
-
 				const [dynamicBackground, setDynamicBackground] = React.useState(false);
 				const [compactMode, setCompactMode] = React.useState(false);
 				const [animations, setAnimations] = React.useState(true);
 
-				const cardStyle: React.CSSProperties = {
-					display: "flex",
-					alignItems: "center",
-					gap: "15px",
-					width: "100%",
-					padding: "16px",
-					borderRadius: "14px",
-					border: "1px solid var(--border-color, #444)",
-					background: "var(--secondary-color, #252525)",
-					color: "var(--primary-text-color, white)",
-					textAlign: "left",
-					cursor: "pointer",
-					boxSizing: "border-box",
-					marginBottom: "12px"
-				};
-
-				const panelStyle = {
-					padding: "16px",
-					borderRadius: "14px",
-					border: "1px solid var(--border-color, #444)",
-					background: "var(--secondary-color, #252525)",
-					color: "var(--primary-text-color, white)",
-					marginBottom: "14px"
-				};
-
-				const buttonStyle = {
-					padding: "10px",
-					borderRadius: "8px",
-					border: "1px solid var(--border-color, #555)",
-					background: "transparent",
-					color: "var(--primary-text-color, white)",
-					cursor: "pointer"
-				};
-
 				const categories = [
 					{
 						title: "Appearance",
-						description: "Customize themes and visual styles",
+						description: "Themes, colors, and display",
 						icon: "◐",
 						target: "appearance"
 					},
 					{
 						title: "Playback",
-						description: "Manage your music playback",
+						description: "Audio and playback preferences",
 						icon: "♫",
 						target: "playback"
 					},
@@ -71,221 +37,159 @@ export default () => {
 					}
 				];
 
+				const styles = SettingsStyles;
+
 				const renderToggle = (
 					title: string,
 					description: string,
 					value: boolean,
 					onChange: () => void
 				) => (
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "space-between",
-							gap: "12px",
-							marginTop: "18px"
-						}}>
+					<div className={styles.setting}>
 						<div>
 							<strong>{title}</strong>
-							<p style={{ opacity: 0.65, fontSize: "12px", margin: "4px 0 0" }}>
-								{description}
-							</p>
+							<span>{description}</span>
 						</div>
-
 						<button
 							type="button"
+							className={styles.toggle}
+							aria-label={title}
+							aria-pressed={value}
 							onClick={onChange}
-							style={{
-								padding: "7px 12px",
-								borderRadius: "20px",
-								border: "none",
-								background: value ? "#8B75E8" : "#555",
-								color: "white",
-								cursor: "pointer"
-							}}>
-							{value ? "ON" : "OFF"}
-						</button>
+						/>
 					</div>
 				);
 
 				return (
-					<div
-						style={{
-							padding: "16px",
-							boxSizing: "border-box",
-							width: "100%",
-							height: "100%",
-							overflowY: "auto",
-							color: "var(--primary-text-color, white)"
-						}}>
-						{section === "home" && (
-							<React.Fragment>
-								<h1>Settings</h1>
-								<p style={{ opacity: 0.65, marginBottom: "24px" }}>
-									Customize your music player experience.
-								</p>
-
-								{categories.map((item) => (
-									<button
-										key={item.target}
-										type="button"
-										onClick={() => setSection(item.target)}
-										style={cardStyle}>
-										<span
-											style={{
-												width: "48px",
-												height: "48px",
-												borderRadius: "12px",
-												background: "#8B75E8",
-												color: "white",
-												display: "grid",
-												placeItems: "center",
-												fontSize: "23px",
-												flexShrink: 0
-											}}>
-											{item.icon}
-										</span>
-
-										<span style={{ flex: 1 }}>
-											<strong>{item.title}</strong>
-											<span
-												style={{
-													display: "block",
-													fontSize: "12px",
-													opacity: 0.65,
-													marginTop: "5px"
-												}}>
-												{item.description}
-											</span>
-										</span>
-
-										<span style={{ fontSize: "24px" }}>›</span>
-									</button>
-								))}
-							</React.Fragment>
-						)}
-						{section === "appearance" && (
-							<React.Fragment>
-								<button
-									onClick={() => setSection("home")}
-									style={buttonStyle}>
-									← Back
-								</button>
-
-								<h1>Appearance</h1>
-								<p style={{ opacity: 0.65 }}>Customize your visual experience.</p>
-
-								<div style={panelStyle}>
-									<strong>Theme</strong>
-									<p style={{ opacity: 0.65, fontSize: "12px" }}>
-										Choose your application theme.
-									</p>
-
-									<div
-										style={{
-											display: "flex",
-											gap: "8px"
-										}}>
-										{["System", "Dark", "Light"].map((item) => (
+					<div className={styles.screen}>
+						<div className={styles.content}>
+							{section === "home" ? (
+								<>
+									<header className={styles.header}>
+										<h1>Settings</h1>
+										<p>Make your listening experience feel like yours.</p>
+									</header>
+									<nav
+										className={styles.categoryList}
+										aria-label="Settings categories">
+										{categories.map((item) => (
 											<button
-												key={item}
-												onClick={() => setTheme(item)}
-												style={{
-													...buttonStyle,
-													flex: 1,
-													background:
-														theme === item ? accent : "transparent",
-													color:
-														theme === item
-															? "white"
-															: "var(--primary-text-color, white)"
-												}}>
-												{item}
+												key={item.target}
+												type="button"
+												className={styles.category}
+												onClick={() => setSection(item.target)}>
+												<span className={styles.categoryIcon}>
+													{item.icon}
+												</span>
+												<span className={styles.categoryText}>
+													<strong>{item.title}</strong>
+													<span>{item.description}</span>
+												</span>
+												<span
+													className={styles.arrow}
+													aria-hidden="true">
+													›
+												</span>
 											</button>
 										))}
-									</div>
-								</div>
-
-								<div style={panelStyle}>
-									<strong>Accent Color</strong>
-									<p style={{ opacity: 0.65, fontSize: "12px" }}>
-										Choose your interface color.
-									</p>
-
-									<div
-										style={{
-											display: "flex",
-											gap: "12px",
-											marginTop: "12px"
-										}}>
-										{[
-											"#8B75E8",
-											"#438EE8",
-											"#36B98B",
-											"#E47AB0",
-											"#E5A34D"
-										].map((color) => (
-											<button
-												key={color}
-												onClick={() => setAccent(color)}
-												style={{
-													width: "32px",
-													height: "32px",
-													borderRadius: "50%",
-													background: color,
-													border:
-														accent === color
-															? "3px solid white"
-															: "2px solid transparent",
-													cursor: "pointer"
-												}}
-											/>
-										))}
-									</div>
-								</div>
-
-								<div style={panelStyle}>
-									<strong>Display</strong>
-
-									{renderToggle(
-										"Dynamic Background",
-										"Use dynamic visual backgrounds.",
-										dynamicBackground,
-										() => setDynamicBackground(!dynamicBackground)
+									</nav>
+								</>
+							) : (
+								<>
+									<button
+										className={styles.back}
+										type="button"
+										onClick={() => setSection("home")}>
+										← Settings
+									</button>
+									<header className={styles.header}>
+										<h1>
+											{section === "appearance"
+												? "Appearance"
+												: section === "playback"
+													? "Playback"
+													: "Library"}
+										</h1>
+										<p>
+											{section === "appearance"
+												? "Tune the look and feel of your player."
+												: "Preferences for your music player."}
+										</p>
+									</header>
+									{section === "appearance" ? (
+										<>
+											<section className={styles.panel}>
+												<h2>Theme</h2>
+												<p>Choose how the app looks on this device.</p>
+												<div className={styles.options}>
+													{["System", "Dark", "Light"].map((item) => (
+														<button
+															key={item}
+															type="button"
+															className={styles.option}
+															aria-pressed={theme === item}
+															onClick={() => setTheme(item)}>
+															{item}
+														</button>
+													))}
+												</div>
+											</section>
+											<section className={styles.panel}>
+												<h2>Accent color</h2>
+												<p>Pick a color for highlights and controls.</p>
+												<div className={styles.colors}>
+													{[
+														"#8B75E8",
+														"#438EE8",
+														"#36B98B",
+														"#E47AB0",
+														"#E5A34D"
+													].map((color) => (
+														<button
+															key={color}
+															type="button"
+															className={styles.color}
+															style={{ background: color }}
+															aria-label={`Set accent color to ${color}`}
+															aria-pressed={accent === color}
+															onClick={() => setAccent(color)}
+														/>
+													))}
+												</div>
+											</section>
+											<section className={styles.panel}>
+												<h2>Display</h2>
+												{renderToggle(
+													"Dynamic background",
+													"Use artwork-inspired visual backgrounds.",
+													dynamicBackground,
+													() => setDynamicBackground(!dynamicBackground)
+												)}
+												{renderToggle(
+													"Compact mode",
+													"Reduce spacing throughout the interface.",
+													compactMode,
+													() => setCompactMode(!compactMode)
+												)}
+												{renderToggle(
+													"Animations",
+													"Enable interface motion and transitions.",
+													animations,
+													() => setAnimations(!animations)
+												)}
+											</section>
+										</>
+									) : (
+										<section className={styles.panel}>
+											<h2>Coming soon</h2>
+											<p>
+												This section will be available in a future update.
+											</p>
+										</section>
 									)}
-
-									{renderToggle(
-										"Compact Mode",
-										"Reduce spacing between elements.",
-										compactMode,
-										() => setCompactMode(!compactMode)
-									)}
-
-									{renderToggle(
-										"Animation Effects",
-										"Enable interface animations.",
-										animations,
-										() => setAnimations(!animations)
-									)}
-								</div>
-							</React.Fragment>
-						)}
-
-						{(section === "playback" || section === "library") && (
-							<React.Fragment>
-								<button
-									onClick={() => setSection("home")}
-									style={buttonStyle}>
-									← Back
-								</button>
-
-								<h1>{section === "playback" ? "Playback" : "Library"}</h1>
-
-								<p style={{ opacity: 0.65 }}>
-									This section will be implemented next.
-								</p>
-							</React.Fragment>
-						)}
+								</>
+							)}
+						</div>
 					</div>
 				);
 			}
