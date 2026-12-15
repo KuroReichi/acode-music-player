@@ -1,9 +1,10 @@
 import React from "react";
 import { css } from "@kuro/css";
-import { useOrientation, useTracks } from "src/context";
+import { usePage, useTracks } from "src/context";
 import { Skeleton } from "components/Skeleton";
-import { TrackProgress } from "src/interface/components/TrackProgress";
-import { PlayerControls } from "src/interface/components/PlayerControls";
+import { TrackProgress } from "components/TrackProgress";
+import { PlayerControls } from "components/PlayerControls";
+import { QueuePanel } from "components/QueuePanel";
 import type { PageRegistration } from "src/types/PageDefinition";
 export default (): PageRegistration => {
 	return {
@@ -12,7 +13,7 @@ export default (): PageRegistration => {
 			label: "Main",
 			icon: "home_app_logo",
 			component: (): React.JSX.Element => {
-				const [orientation] = useOrientation();
+				const { orientation } = usePage();
 				const tracks = useTracks();
 
 				return (
@@ -20,12 +21,7 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
-							flex: "1 1 100%",
 							minWidth: 0,
-							minHeight: 0,
-							overflowX: "hidden",
-							overflowY: "scroll",
-							overscrollBehavior: "contain",
 							gap: "0.75rem",
 							justifyContent: orientation === "portrait" ? undefined : "center",
 							alignItems: "flex-start",
@@ -75,15 +71,15 @@ export default (): PageRegistration => {
 								gap: "0.75rem"
 							})}>
 							<TrackProgress />
-							<PlayerControls
-								playing={tracks.isPlaying}
-								onTogglePlay={tracks.togglePlayback}
-								onPrevious={tracks.playPrevious}
-								onReplay={() => tracks.seek(tracks.currentTime - 10)}
-								onForward={() => tracks.seek(tracks.currentTime + 10)}
-								onNext={tracks.playNext}
-							/>
+							<PlayerControls />
 						</div>
+						{orientation === "portrait" && (
+							<QueuePanel
+								tracks={tracks.tracks}
+								currentTrackId={tracks.currentTrack?.id ?? null}
+								onSelectTrack={(trackId) => void tracks.playTrack(trackId)}
+							/>
+						)}
 					</div>
 				);
 			}

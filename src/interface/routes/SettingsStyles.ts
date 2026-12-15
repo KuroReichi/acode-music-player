@@ -4,7 +4,7 @@ export default {
 	screen: css({
 		display: "flex",
 		flexDirection: "column",
-		flex: "1 1 auto",
+		boxSizing: "border-box",
 		minHeight: 0,
 		gap: "1.25rem",
 		padding: "1rem",

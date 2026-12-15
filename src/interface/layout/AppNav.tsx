@@ -10,6 +10,8 @@ export default function AppNav(): React.JSX.Element {
 		<footer
 			className={css({
 				display: "flex",
+				minHeight: 0,
+				maxHeight: "61px",
 				flexDirection: "row",
 				justifyContent: "space-around",
 				alignItems: "center",
@@ -29,7 +31,7 @@ export default function AppNav(): React.JSX.Element {
 						display: "flex",
 						flex: "1 1 auto",
 						justifyContent: "center",
-						padding: "1.8125rem",
+						padding: "1.8125rem 0",
 						alignItems: "center",
 						border: "none",
 						borderRadius: "0.5rem",
@@ -39,7 +41,10 @@ export default function AppNav(): React.JSX.Element {
 								? "var(--active-color)"
 								: "var(--text-color)"
 					})}>
-					<Icon name={page.icon} />
+					<Icon
+						name={page.icon}
+						size="1.5rem"
+					/>
 				</button>
 			))}
 		</footer>

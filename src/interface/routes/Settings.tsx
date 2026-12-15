@@ -5,7 +5,7 @@ import SettingsStyles from "./SettingsStyles";
 export default (): PageRegistration => {
 	return {
 		page: {
-			index: 2,
+			index: 3,
 			label: "Settings",
 			icon: "settings",
 			component: (): React.JSX.Element => {
