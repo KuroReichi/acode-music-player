@@ -21,24 +21,24 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
+<<<<<<< HEAD
 							minHeigbt: 0,
 							gap: "0.75rem",
+=======
+							minHeight: 0,
+							gap: "0.75rem",
+							justifyContent: orientation === "portrait" ? undefined : "center",
+							alignItems: "flex-start",
+>>>>>>> 7cf204b844203b9c920471168307ef745b6fd280
 							boxSizing: "border-box",
 							padding: "1rem",
 							"> *": { width: "100%" }
 						})}>
 						<div style={{ aspectRatio: 1 }}>
-							{tracks.currentTrack ? (
-								<img
-									width="100%"
-									src={tracks.currentTrack.artworkUrl}
-								/>
-							) : (
-								<Skeleton
-									slope={25}
-									variant="rectangle"
-								/>
-							)}
+							<Skeleton
+								slope={25}
+								variant="rectangle"
+							/>
 						</div>
 						<div
 							className={css({
@@ -64,8 +64,8 @@ export default (): PageRegistration => {
 							<span>{tracks.currentTrack?.title ?? "Untitled"}</span>
 							<span>
 								{tracks.currentTrack
-									? tracks.currentTrack.artist
-									: "Unknown Artist"}
+									? "Local audio track"
+									: "Choose a track from Playlist"}
 							</span>
 						</div>
 						<div
