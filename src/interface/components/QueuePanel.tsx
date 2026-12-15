@@ -24,9 +24,8 @@ export function QueuePanel({
 			className={css({
 				display: "flex",
 				flexDirection: "column",
-				height: "100%",
-				minHeight: 0,
-				minWidth: 0,
+				flex: "1 1 auto",
+				boxSizing: "border-box",
 				padding: "0 0.45rem"
 			})}>
 			<label

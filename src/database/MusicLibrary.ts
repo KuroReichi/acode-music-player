@@ -48,6 +48,21 @@ export default class MusicLibrary {
 		return this.#setFolderOpen(items, url, folder.isOpen !== true);
 	}
 
+	async refreshFolder(items: LibraryItem[], url: string): Promise<LibraryItem[]> {
+		const folder = this.#findFolder(items, url);
+		if (!folder) return items;
+
+		const refreshedFolder = await this.#readFolderTree(
+			folder.url,
+			folder.name,
+			new Set<string>()
+		);
+		return this.#replaceFolder(items, url, {
+			...refreshedFolder,
+			isOpen: folder.isOpen === true
+		});
+	}
+
 	#normalizeLibraryItems(value: unknown): LibraryItem[] {
 		if (!Array.isArray(value)) return [];
 

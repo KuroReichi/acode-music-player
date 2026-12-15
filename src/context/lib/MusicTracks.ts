@@ -5,6 +5,7 @@ import type { AudioPlayerState } from "./AudioPlayer";
 import { usePlayerPreferences } from "./PlayerControls";
 import type { PlayerPreferences } from "./PlayerControls";
 import { useTrackImporter } from "./TrackImport";
+import type { AudioFileReference } from "./TrackFiles";
 
 interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	tracks: MusicTrack[];
@@ -13,6 +14,8 @@ interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	error: string | null;
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
+	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	removeTrack: (trackId: string) => void;
 	clearTracks: () => void;
 }
@@ -93,6 +96,8 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			error,
 			addFile: importer.addFile,
 			addFolder: importer.addFolder,
+			addFileToQueue: importer.addFileToQueue,
+			addFolderToQueue: importer.addFolderToQueue,
 			removeTrack,
 			clearTracks
 		}),

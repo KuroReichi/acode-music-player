@@ -61,7 +61,7 @@ export default function QueueList({
 		}) + " scroll";
 
 	return (
-		<ol
+		<div
 			className={listClassName}
 			aria-label="Queue">
 			{tracks.length === 0 ? (
@@ -76,15 +76,95 @@ export default function QueueList({
 							<button
 								type="button"
 								aria-pressed={selected}
-								aria-label={"Play " + track.title}
-								onClick={() => onSelectTrack(track.id)}>
-								<Icon name="play_arrow" />
-								<span>{track.title}</span>
+								aria-label={"Play " + track.title}>
+								<Icon
+									name="drag_indicator"
+									color="var(--primary-text-color)"
+								/>
+								<img
+									src={track.artworkUrl}
+									style={{
+										width: "36px",
+										aspectRatio: 1,
+										borderRadius: "0.5rem"
+									}}
+								/>
+								<span
+									className={css({
+										display: "flex",
+										flex: "1 1 auto",
+										flexDirection: "column",
+										justifyContent: "space-around",
+										alignItems: "flex-start",
+										"span": {
+											display: "block",
+											maxWidth: "100%",
+											fontSize: "1rem",
+											overflow: "hidden",
+											whiteSpace: "nowrap",
+											textOverflow: "ellipsis",
+											"&:last-child": {
+												fontSize: "0.8rem",
+												opacity: 0.7
+											}
+										}
+									})}>
+									<span>{track.title}</span>
+									<span>{track.artist}</span>
+								</span>
+								<Icon
+									name="more_vert"
+									color="var(--primary-text-color)"
+									onClick={() => {
+										const select = acode.require("select");
+										select(track.title, [
+											{
+												text: "Play",
+												value: "play",
+												icon: "play_arrow"
+											},
+											{
+												text: "Move Up",
+												value: "move-up",
+												icon: "keyboard_arrow_up"
+											},
+											{
+												text: "Move Down",
+												value: "move-down",
+												icon: "keyboard_arrow_down"
+											},
+											{
+												text: "Delete from Queue",
+												value: "delete",
+												icon: "delete"
+											}
+										])
+											.then((value) => {
+												switch (
+													value as
+														"play" | "move-up" | "move-down" | "delete"
+												) {
+													default:
+														break;
+													case "play":
+														onSelectTrack(track.id);
+														break;
+													case "move-up":
+														break;
+													case "move-down":
+														break;
+													case "delete":
+														break;
+												}
+											})
+											.catch((e) => e);
+									}}
+								/>
 							</button>
 						</li>
 					);
 				})
 			)}
-		</ol>
+		</div>
 	);
 }

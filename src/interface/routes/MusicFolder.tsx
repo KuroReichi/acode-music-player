@@ -1,11 +1,8 @@
 import React from "react";
 import { css } from "@kuro/css";
 import LibraryTree from "components/LibraryTree";
-import MusicLibrary from "src/database/MusicLibrary";
-import type { LibraryItem } from "src/types/LibraryItem";
+import { useMusicLibrary, useTracks } from "src/context";
 import type { PageRegistration } from "src/types/PageDefinition";
-
-const musicLibrary = new MusicLibrary();
 
 export default (): PageRegistration => {
 	return {
@@ -14,10 +11,8 @@ export default (): PageRegistration => {
 			label: "Library",
 			icon: "library_music",
 			component: (): React.JSX.Element => {
-				const [libraryItems, setLibraryItems] = React.useState<LibraryItem[]>(() =>
-					musicLibrary.load()
-				);
-				const libraryItemsRef = React.useRef(libraryItems);
+				const library = useMusicLibrary();
+				const tracks = useTracks();
 				return (
 					<div
 						className={css({
@@ -31,11 +26,11 @@ export default (): PageRegistration => {
 								WebkitAppearance: "none",
 								display: "flex",
 								flexDirection: "row",
-								gap: "0.5rem",
+								gap: "0.4rem",
 								justifyContent: "center",
 								alignItems: "center",
-								padding: "0.5rem",
-								fontSize: "1rem",
+								padding: "0.43rem",
+								fontSize: "0.9rem",
 								color: "var(--button-text-color)",
 								background: "var(--active-color)",
 								border: "none",
@@ -81,40 +76,44 @@ export default (): PageRegistration => {
 									alignItems: "center",
 									color: "var(--button-text-color)"
 								})}>
-								<button
-									onClick={() =>
-										void addLibraryItem(
-											"folder",
-											libraryItemsRef,
-											setLibraryItems
-										)
-									}>
+								<button onClick={() => void library.addLibraryItem("folder")}>
 									<i className="icon folder-add" />
 									Add Folder
 								</button>
-								<button
-									onClick={() =>
-										void addLibraryItem(
-											"file",
-											libraryItemsRef,
-											setLibraryItems
-										)
-									}>
+								<button onClick={() => void library.addLibraryItem("file")}>
 									<i className="icon document-add" />
 									Add File
 								</button>
 							</div>
 						</div>
-						{libraryItems.length === 0 ? (
-							<ul className="scroll file-tree">
-								<li className="tile light">No folders or files saved yet.</li>
-							</ul>
+						{library.libraryItems.length === 0 ? (
+							<div
+								className={css({
+									display: "flex",
+									flexDirection: "column",
+									flex: "1 1 auto",
+									justifyContent: "center",
+									alignItems: "center"
+								})}>
+								<span>No folders or files saved yet.</span>
+							</div>
 						) : (
 							<LibraryTree
-								items={libraryItems}
+								items={library.libraryItems}
 								onToggleFolder={(folderUrl) =>
-									toggleLibraryFolder(folderUrl, libraryItemsRef, setLibraryItems)
+									void library.toggleLibraryFolder(folderUrl)
 								}
+								onAddToQueue={(item) => {
+									if (item.type === "folder") {
+										void tracks.addFolderToQueue(item.url);
+									} else {
+										void tracks.addFileToQueue(item);
+									}
+								}}
+								onRefreshFolder={(folderUrl) =>
+									void library.refreshLibraryFolder(folderUrl)
+								}
+								onRemoveFromLibrary={library.removeLibraryItem}
 							/>
 						)}
 					</div>
@@ -123,51 +122,3 @@ export default (): PageRegistration => {
 		}
 	};
 };
-
-async function addLibraryItem(
-	type: LibraryItem["type"],
-	libraryItemsRef: React.RefObject<LibraryItem[]>,
-	setLibraryItems: React.Dispatch<React.SetStateAction<LibraryItem[]>>
-): Promise<void> {
-	try {
-		const selectedItem = await acode.fileBrowser(
-			type,
-			type === "folder" ? "Select a music folder" : "Select an audio file"
-		);
-		if (selectedItem.type !== type) return;
-
-		const libraryItem =
-			selectedItem.type === "folder"
-				? await musicLibrary.createFolder(selectedItem.url, selectedItem.name)
-				: selectedItem;
-		const currentItems = libraryItemsRef.current;
-		if (currentItems.some((item) => item.type === type && item.url === selectedItem.url))
-			return;
-
-		const nextItems = [...currentItems, libraryItem];
-		musicLibrary.save(nextItems);
-		libraryItemsRef.current = nextItems;
-		setLibraryItems(nextItems);
-	} catch (error) {
-		console.error("Unable to add an item to the music library", error);
-	}
-}
-
-function toggleLibraryFolder(
-	folderUrl: string,
-	libraryItemsRef: React.RefObject<LibraryItem[]>,
-	setLibraryItems: React.Dispatch<React.SetStateAction<LibraryItem[]>>
-): void {
-	void musicLibrary
-		.toggleFolder(libraryItemsRef.current, folderUrl)
-		.then((nextItems) => {
-			if (nextItems === libraryItemsRef.current) return;
-
-			musicLibrary.save(nextItems);
-			libraryItemsRef.current = nextItems;
-			setLibraryItems(nextItems);
-		})
-		.catch((error) => {
-			console.error("Unable to open music folder", folderUrl, error);
-		});
-}

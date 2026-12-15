@@ -14,6 +14,8 @@ export interface TrackImporterState {
 	isLoading: boolean;
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
+	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	clearArtwork: () => void;
 	releaseArtworkForTrack: (track: MusicTrack, retainedTracks: MusicTrack[]) => void;
 }
@@ -77,70 +79,85 @@ export function useTrackImporter(
 		[importState]
 	);
 
+	const addFileToQueue = React.useCallback(
+		async (file: AudioFileReference) => {
+			const generation = importGenerationRef.current;
+			beginLoading();
+			setError(null);
+
+			try {
+				if (!isAudioFile(file.name)) {
+					setError("Select a supported audio file.");
+					return;
+				}
+				await addTracks([file], generation);
+			} catch (fileError) {
+				console.error("Unable to add audio file", fileError);
+				if (mountedRef.current && generation === importGenerationRef.current) {
+					setError("Unable to add the selected audio file.");
+				}
+			} finally {
+				finishLoading();
+			}
+		},
+		[addTracks, beginLoading, finishLoading, setError]
+	);
+
 	const addFile = React.useCallback(async () => {
 		const generation = importGenerationRef.current;
-		beginLoading();
-		setError(null);
-
+		let selectedFile: Awaited<ReturnType<typeof acode.fileBrowser>>;
 		try {
-			let selectedFile: Awaited<ReturnType<typeof acode.fileBrowser>>;
-			try {
-				selectedFile = await acode.fileBrowser("file", "Select an audio track");
-			} catch (selectionError) {
-				console.error("Unable to open audio file selector", selectionError);
-				return;
-			}
-
-			if (!selectedFile || generation !== importGenerationRef.current) return;
-			if (selectedFile.type !== "file" || !isAudioFile(selectedFile.name)) {
-				setError("Select a supported audio file.");
-				return;
-			}
-
-			await addTracks([{ name: selectedFile.name, url: selectedFile.url }], generation);
-		} catch (fileError) {
-			console.error("Unable to add audio file", fileError);
-			if (mountedRef.current && generation === importGenerationRef.current) {
-				setError("Unable to add the selected audio file.");
-			}
-		} finally {
-			finishLoading();
+			selectedFile = await acode.fileBrowser("file", "Select an audio track");
+		} catch (selectionError) {
+			console.error("Unable to open audio file selector", selectionError);
+			return;
 		}
-	}, [addTracks, beginLoading, finishLoading, setError]);
+
+		if (!selectedFile || generation !== importGenerationRef.current) return;
+		if (selectedFile.type !== "file") return;
+		await addFileToQueue({ name: selectedFile.name, url: selectedFile.url });
+	}, [addFileToQueue]);
+
+	const addFolderToQueue = React.useCallback(
+		async (folderUrl: string) => {
+			const generation = importGenerationRef.current;
+			beginLoading();
+			setError(null);
+
+			try {
+				const scanResult = await scanAudioFolder(folderUrl);
+				if (!mountedRef.current || generation !== importGenerationRef.current) return;
+				if (scanResult.files.length === 0) {
+					setError(getEmptyImportMessage(false, scanResult.scanErrorCount));
+					return;
+				}
+				await addTracks(scanResult.files, generation, scanResult.scanErrorCount);
+			} catch (folderError) {
+				console.error("Unable to scan music folder", folderError);
+				if (mountedRef.current && generation === importGenerationRef.current) {
+					setError("Unable to load audio files from the selected folder.");
+				}
+			} finally {
+				finishLoading();
+			}
+		},
+		[addTracks, beginLoading, finishLoading, setError]
+	);
 
 	const addFolder = React.useCallback(async () => {
 		const generation = importGenerationRef.current;
-		beginLoading();
-		setError(null);
-
+		let selectedFolder: Awaited<ReturnType<typeof acode.fileBrowser>>;
 		try {
-			let selectedFolder: Awaited<ReturnType<typeof acode.fileBrowser>>;
-			try {
-				selectedFolder = await acode.fileBrowser("folder", "Select a music folder");
-			} catch (selectionError) {
-				console.error("Unable to open music folder selector", selectionError);
-				return;
-			}
-
-			if (!selectedFolder || selectedFolder.type !== "folder") return;
-			if (generation !== importGenerationRef.current) return;
-
-			const scanResult = await scanAudioFolder(selectedFolder.url);
-			if (!mountedRef.current || generation !== importGenerationRef.current) return;
-			if (scanResult.files.length === 0) {
-				setError(getEmptyImportMessage(false, scanResult.scanErrorCount));
-				return;
-			}
-			await addTracks(scanResult.files, generation, scanResult.scanErrorCount);
-		} catch (folderError) {
-			console.error("Unable to scan music folder", folderError);
-			if (mountedRef.current && generation === importGenerationRef.current) {
-				setError("Unable to load audio files from the selected folder.");
-			}
-		} finally {
-			finishLoading();
+			selectedFolder = await acode.fileBrowser("folder", "Select a music folder");
+		} catch (selectionError) {
+			console.error("Unable to open music folder selector", selectionError);
+			return;
 		}
-	}, [addTracks, beginLoading, finishLoading, setError]);
+
+		if (!selectedFolder || selectedFolder.type !== "folder") return;
+		if (generation !== importGenerationRef.current) return;
+		await addFolderToQueue(selectedFolder.url);
+	}, [addFolderToQueue]);
 
 	const clearArtwork = React.useCallback(() => {
 		importGenerationRef.current += 1;
@@ -159,9 +176,19 @@ export function useTrackImporter(
 			isLoading,
 			addFile,
 			addFolder,
+			addFileToQueue,
+			addFolderToQueue,
 			clearArtwork,
 			releaseArtworkForTrack: removeTrackArtwork
 		}),
-		[isLoading, addFile, addFolder, clearArtwork, removeTrackArtwork]
+		[
+			isLoading,
+			addFile,
+			addFolder,
+			addFileToQueue,
+			addFolderToQueue,
+			clearArtwork,
+			removeTrackArtwork
+		]
 	);
 }

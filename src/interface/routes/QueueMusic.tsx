@@ -12,7 +12,6 @@ export default (): PageRegistration => {
 			icon: "queue_music",
 			component: (): React.JSX.Element => {
 				const tracks = useTracks();
-
 				return (
 					<QueuePanel
 						tracks={tracks.tracks}

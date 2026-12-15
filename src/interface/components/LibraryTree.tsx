@@ -3,6 +3,8 @@ import { css } from "@kuro/css";
 import clsx from "clsx";
 import Icon from "@kuro/icon";
 import type { LibraryItem } from "src/types/LibraryItem";
+import LibraryItemActions from "./LibraryItemActions";
+import showLibraryItemActionMenu from "./LibraryItemActionMenu";
 
 const fileIcon = acode.require("fileicons");
 const indentGuideClass = css({
@@ -23,13 +25,19 @@ interface LibraryTreeProps {
 	isRoot?: boolean;
 	isRootChild?: boolean;
 	onToggleFolder: (folderUrl: string) => void;
+	onAddToQueue: (item: LibraryItem) => void;
+	onRefreshFolder: (folderUrl: string) => void;
+	onRemoveFromLibrary: (item: LibraryItem) => void;
 }
 
 export default function LibraryTree({
 	items,
 	isRoot = true,
 	isRootChild = false,
-	onToggleFolder
+	onToggleFolder,
+	onAddToQueue,
+	onRefreshFolder,
+	onRemoveFromLibrary
 }: LibraryTreeProps): React.JSX.Element {
 	const sortedItems = sortLibraryItems(items);
 
@@ -119,7 +127,19 @@ export default function LibraryTree({
 										if (event.key !== "Enter" && event.key !== " ") return;
 										event.preventDefault();
 										onToggleFolder(item.url);
-									}}>
+									}}
+									onContextMenu={
+										isRoot
+											? undefined
+											: (event) =>
+													handleChildContextMenu(
+														event,
+														item,
+														onAddToQueue,
+														onRefreshFolder,
+														onRemoveFromLibrary
+													)
+									}>
 									<span className={iconClass} />
 									<span
 										className="text"
@@ -129,44 +149,12 @@ export default function LibraryTree({
 										{item.name}
 									</span>
 									{isRoot && (
-										<span
-											className={css({
-												display: "flex",
-												justifyContent: "center",
-												alignItems: "center",
-												width: "28px !important",
-												height: "28px !important",
-												marginRight: "4px",
-												".icon": {
-													borderRadius: "8px",
-													fontSize: "1em",
-													opacity: 0.55,
-													width: "28px !important",
-													height: "28px !important"
-												}
-											})}>
-											<span
-												className="icon more_vert more-actions"
-												title="More"
-												data-action="menu"
-												onClick={(event) => {
-													event.stopPropagation();
-													const select = acode.require("select");
-													select(item.name, [
-														{
-															"value": "refresh",
-															"text": "Refresh",
-															"icon": "autorenew"
-														},
-														{
-															"value": "delete",
-															"text": "Delete",
-															"icon": "delete"
-														}
-													]);
-												}}
-											/>
-										</span>
+										<LibraryItemActions
+											item={item}
+											onAddToQueue={onAddToQueue}
+											onRefreshFolder={onRefreshFolder}
+											onRemoveFromLibrary={onRemoveFromLibrary}
+										/>
 									)}
 									{!isRoot && <span className="tail" />}
 								</div>
@@ -176,6 +164,9 @@ export default function LibraryTree({
 										isRoot={false}
 										isRootChild={isRoot}
 										onToggleFolder={onToggleFolder}
+										onAddToQueue={onAddToQueue}
+										onRefreshFolder={onRefreshFolder}
+										onRemoveFromLibrary={onRemoveFromLibrary}
 									/>
 								)}
 							</div>
@@ -189,7 +180,19 @@ export default function LibraryTree({
 							data-url={item.url}
 							data-name={item.name}
 							data-type={isRoot ? "root" : "file"}
-							title={item.url}>
+							title={item.url}
+							onContextMenu={
+								isRoot
+									? undefined
+									: (event) =>
+											handleChildContextMenu(
+												event,
+												item,
+												onAddToQueue,
+												onRefreshFolder,
+												onRemoveFromLibrary
+											)
+							}>
 							<span
 								className={iconClass}
 								style={{
@@ -204,46 +207,13 @@ export default function LibraryTree({
 								}}>
 								{item.name}
 							</span>
-
 							{isRoot && (
-								<span
-									className={css({
-										display: "flex",
-										justifyContent: "center",
-										alignItems: "center",
-										width: "28px !important",
-										height: "28px !important",
-										marginRight: "4px",
-										".icon": {
-											borderRadius: "8px",
-											fontSize: "1em",
-											opacity: 0.55,
-											width: "28px !important",
-											height: "28px !important"
-										}
-									})}>
-									<span
-										className="icon more_vert more-actions"
-										title="More"
-										data-action="menu"
-										onClick={(event) => {
-											event.stopPropagation();
-											const select = acode.require("select");
-											select(item.name, [
-												{
-													"value": "refresh",
-													"text": "Refresh",
-													"icon": "autorenew"
-												},
-												{
-													"value": "delete",
-													"text": "Delete",
-													"icon": "delete"
-												}
-											]);
-										}}
-									/>
-								</span>
+								<LibraryItemActions
+									item={item}
+									onAddToQueue={onAddToQueue}
+									onRefreshFolder={onRefreshFolder}
+									onRemoveFromLibrary={onRemoveFromLibrary}
+								/>
 							)}
 							{!isRoot && <span className="tail" />}
 						</li>
@@ -259,5 +229,23 @@ function sortLibraryItems(items: LibraryItem[]): LibraryItem[] {
 		if (firstItem.type !== secondItem.type) return firstItem.type === "folder" ? -1 : 1;
 
 		return firstItem.name.localeCompare(secondItem.name, undefined, { sensitivity: "base" });
+	});
+}
+
+function handleChildContextMenu(
+	event: React.MouseEvent<HTMLElement>,
+	item: LibraryItem,
+	onAddToQueue: (item: LibraryItem) => void,
+	onRefreshFolder: (folderUrl: string) => void,
+	onRemoveFromLibrary: (item: LibraryItem) => void
+): void {
+	event.preventDefault();
+	event.stopPropagation();
+	void showLibraryItemActionMenu({
+		item,
+		isRoot: false,
+		onAddToQueue,
+		onRefreshFolder,
+		onRemoveFromLibrary
 	});
 }
