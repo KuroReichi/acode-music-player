@@ -7,11 +7,11 @@
 	"author": "KuroReichi",
 	"license": "Apache-2.0",
 	"dependencies": {
+		"@floating-ui/react": "^0.27.20",
 		"clsx": "^2.1.1",
 		"interactjs": "^1.10.29",
 		"lorem-ipsum": "^3.0.0",
-		"react-aria-components": "^1.23.0",
-		"tailwind-merge": "^3.7.3"
+		"music-metadata": "^13.5.1"
 	},
 	"devDependencies": {
 		"@babel/core": "^7.29.17",
