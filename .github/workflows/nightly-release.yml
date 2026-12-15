@@ -1,0 +1,178 @@
+name: Kuro Music Nightly Release
+
+on:
+    schedule:
+        - cron: "0 21 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: kuro-music-nightly-release
+    cancel-in-progress: false
+
+jobs:
+    release:
+        name: Build & Publish Nightly
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout development branch
+              uses: actions/checkout@v7
+              with:
+                  ref: dev
+                  fetch-depth: 0
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Read plugin metadata
+              id: metadata
+              run: |
+                  NAME="$(node -p 'require("./plugin.json").name')"
+                  VERSION="$(node -p 'require("./plugin.json").version')"
+                  SHA="$(git rev-parse --short=7 HEAD)"
+
+                  echo "name=$NAME" >> "$GITHUB_OUTPUT"
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+                  echo "tag=${VERSION}-nightly.${SHA}" >> "$GITHUB_OUTPUT"
+
+            - name: Check existing release
+              id: check
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ steps.metadata.outputs.tag }}
+              run: |
+                  if gh release view "$TAG" >/dev/null 2>&1; then
+                    echo "skip=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "skip=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Build plugin
+              if: steps.check.outputs.skip != 'true'
+              run: npm run build
+
+            - name: Package assets
+              if: steps.check.outputs.skip != 'true'
+              env:
+                  NAME: ${{ steps.metadata.outputs.name }}
+                  VERSION: ${{ steps.metadata.outputs.version }}
+              run: |
+                  ASSET="${NAME}-v${VERSION}.zip"
+                  cp plugin.zip "$ASSET"
+                  sha256sum "$ASSET" > "$ASSET.sha256"
+                  echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+
+            - name: Generate changelog
+              if: steps.check.outputs.skip != 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  PREVIOUS_TAG="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease)] | .[0].tagName // empty')"
+
+                  if [ -n "$PREVIOUS_TAG" ] && git rev-parse "$PREVIOUS_TAG" >/dev/null 2>&1; then
+                    RANGE="${PREVIOUS_TAG}..HEAD"
+                  else
+                    RANGE="HEAD"
+                  fi
+
+                  RANGE="$RANGE" node <<'NODE'
+                  const { execFileSync } = require("node:child_process");
+                  const fs = require("node:fs");
+
+                  const raw = execFileSync("git", [
+                    "log", process.env.RANGE,
+                    "--no-merges",
+                    "--format=%H%x09%s"
+                  ], { encoding: "utf8" });
+
+                  const commits = raw.trim().split("\n").filter(Boolean).map(line => {
+                    const [sha, subject] = line.split("\t");
+                    const match = subject.match(/^([a-z][a-z0-9-]*)(?:\(([^)]+)\))?(!)?:\s*(.+)$/i);
+
+                    return match
+                      ? { sha, type: match[1].toLowerCase(), scope: match[2] || "", breaking: !!match[3], subject: match[4] }
+                      : { sha, type: "other", scope: "", breaking: false, subject };
+                  });
+
+                  const fixes = new Map();
+                  const selected = [];
+
+                  for (const commit of commits) {
+                    if (["fix", "hotfix"].includes(commit.type)) {
+                      const key = commit.scope.toLowerCase() || "general";
+                      if (!fixes.has(key)) fixes.set(key, commit);
+                    } else {
+                      selected.push(commit);
+                    }
+                  }
+
+                  selected.push(...fixes.values());
+
+                  const labels = {
+                    feat: "Features",
+                    fix: "Fixes",
+                    hotfix: "Fixes",
+                    refactor: "Refactoring",
+                    perf: "Performance",
+                    docs: "Documentation",
+                    style: "Styling",
+                    test: "Tests",
+                    build: "Build",
+                    ci: "CI",
+                    chore: "Chores",
+                    revert: "Reverts"
+                  };
+
+                  const groups = new Map();
+
+                  for (const commit of selected) {
+                    const heading = labels[commit.type] ||
+                      (commit.type === "other" ? "Other Changes" : commit.type);
+
+                    if (!groups.has(heading)) groups.set(heading, []);
+
+                    const scope = commit.scope ? `**${commit.scope}:** ` : "";
+                    const breaking = commit.breaking ? " **(BREAKING)**" : "";
+
+                    groups.get(heading).push(
+                      `- ${scope}${commit.subject}${breaking} (${commit.sha.slice(0, 7)})`
+                    );
+                  }
+
+                  const notes = [...groups].map(([heading, entries]) =>
+                    `### ${heading}\n\n${entries.join("\n")}`
+                  );
+
+                  fs.writeFileSync(
+                    "release-notes.md",
+                    `## Kuro Music Player Nightly\n\n${notes.join("\n\n") || "No categorized commits."}\n`
+                  );
+                  NODE
+
+            - name: Publish GitHub Release
+              if: steps.check.outputs.skip != 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ steps.metadata.outputs.tag }}
+                  NAME: ${{ steps.metadata.outputs.name }}
+                  VERSION: ${{ steps.metadata.outputs.version }}
+                  SHA: ${{ steps.metadata.outputs.sha }}
+                  ASSET: ${{ env.ASSET }}
+              run: |
+                  gh release create "$TAG" \
+                    "$ASSET" \
+                    "$ASSET.sha256" \
+                    --target dev \
+                    --title "$NAME v$VERSION Nightly ($SHA)" \
+                    --notes-file release-notes.md \
+                    --prerelease
