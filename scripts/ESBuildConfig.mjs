@@ -113,6 +113,7 @@ async function runBuild() {
 		const ctx = await esbuild.context(buildConfig);
 		await ctx.watch();
 		const { hosts, port } = await ctx.serve({
+			host: "127.0.0.1",
 			servedir: ".",
 			port: 3000
 		});
