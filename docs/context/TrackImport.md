@@ -4,7 +4,7 @@ The public import API is provided by `useTracks()`. The internal `useTrackImport
 
 ## Consumer API
 
-`addFile()` opens the Acode file picker. `addFolder()` opens the folder picker, scans supported files, and imports them. Both return `Promise<void>` and update `isLoading` and `error` in the tracks context.
+`addFile()` opens the Acode file picker. `addFolder()` opens the folder picker, scans supported files, and imports them. Both return `Promise<void>` and update `isLoading` and `error` in the tracks context. `addFileToQueue(file)` accepts a file reference with `name` and `url`, while `addFolderToQueue(folderUrl)` scans a supplied folder URL; these methods skip the picker. All four methods add to the in-memory queue rather than the saved Library.
 
 ```tsx
 import type React from "react";
@@ -33,7 +33,27 @@ function ImportToolbar(): React.JSX.Element {
 }
 ```
 
-The current interface exposes the context operations, but does not yet render import controls. The example is the intended consumer pattern.
+The Library route's Add File and Add Folder buttons save entries through `useMusicLibrary()`; they do not add them directly to the queue. Its tree provides separate actions that use `addFileToQueue()` or `addFolderToQueue()`. See [Music Library Context](./MusicLibraryContext.md) for the persistent-library flow.
+
+Direct queue-import methods can be used when a file reference or folder URL is already available:
+
+```tsx
+import type React from "react";
+import { useTracks } from "src/context";
+
+function AddExistingItems(): React.JSX.Element {
+	const { addFileToQueue, addFolderToQueue } = useTracks();
+	const file = { name: "track.mp3", url: "file:///music/track.mp3" };
+	const folderUrl = "file:///music";
+
+	return (
+		<section>
+			<button onClick={() => void addFileToQueue(file)}>Add file to queue</button>
+			<button onClick={() => void addFolderToQueue(folderUrl)}>Add folder to queue</button>
+		</section>
+	);
+}
+```
 
 ## Import workflow
 
@@ -66,9 +86,9 @@ flowchart TD
 
 ## Supported files and scanning
 
-Audio extensions accepted by the current scanner are AAC, FLAC, M4A, MP3, OGA, OGG, Opus, WAV, WEBA, WEBM, WMA, and 3GP. File names are compared case-insensitively.
+The queue importer accepts AAC, FLAC, M4A, MP3, OGA, OGG, Opus, WAV, WEBA, WEBM, WMA, and 3GP. File names are compared case-insensitively. The saved Library uses a separate, broader extension allowlist; see [Music Library Context](./MusicLibraryContext.md).
 
-Folder scanning uses breadth-first traversal. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
+Queue folder scanning uses breadth-first traversal. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
 
 Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Metadata parsing is limited to four active jobs per `TracksProvider`, even when multiple import requests overlap. This caps simultaneous file reads and parser memory use.
 
@@ -129,7 +149,8 @@ flowchart LR
 
 ## Implementation checklist
 
-1. Call `addFile()` or `addFolder()` from a component under `TracksProvider`.
+1. Call queue-import methods from a component under `TracksProvider`.
 2. Use the context’s `isLoading` and `error` for interaction feedback.
-3. Do not create or revoke artwork URLs from page components.
-4. Use `removeTrack()` or `clearTracks()` so the provider can clean up resources.
+3. Use `useMusicLibrary()` for persistent library entries; do not treat saved library items as queue state.
+4. Do not create or revoke artwork URLs from page components.
+5. Use `removeTrack()` or `clearTracks()` so the provider can clean up resources.

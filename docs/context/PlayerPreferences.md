@@ -1,6 +1,6 @@
 # Player Preferences
 
-Shuffle and repeat are the only persistent playback settings. The actual playback state belongs to the media element and is never persisted.
+Shuffle and repeat-current-track are the only persistent playback settings. The actual playback state belongs to the media element and is never persisted. Queue wrapping is always enabled and is not a preference.
 
 ## Public access and internal hook
 
@@ -30,7 +30,8 @@ The context exposes `shuffle` and `repeat` booleans and React state dispatchers 
 
 - Initial values are read from the plugin database wrapper, which stores JSON in `localStorage`.
 - Only boolean values are accepted. Missing, malformed, or non-boolean values fall back to `false`.
-- Changes are persisted independently for the `shuffle` and `repeat` keys.
+- Shuffle is stored under `shuffle`; repeat-current-track is stored under `repeatOne`. Missing or invalid values default to `false`.
+- The legacy `repeat` key represented queue wrapping, so it is discarded once and never interpreted as repeat-current-track. A saved `true` value is not carried into the new preference; an existing valid `repeatOne` value is preserved.
 - Read/write failures are logged and do not prevent playback from working.
 - On mount, the obsolete `playing` key is deleted. `isPlaying` is event-driven runtime state, not a preference.
 
@@ -39,7 +40,7 @@ The provider does not create a preference hook in every consumer. One instance s
 ```mermaid
 flowchart TD
     PROVIDER[TracksProvider] --> HOOK[One usePlayerPreferences instance]
-    HOOK --> READ[Read shuffle and repeat]
+    HOOK --> READ[Read shuffle and repeatOne]
     READ --> VALIDATE{Boolean value?}
     VALIDATE -- Yes --> STATE[Initialize React state]
     VALIDATE -- No --> DEFAULT[Use false]
@@ -47,7 +48,7 @@ flowchart TD
     DEFAULT --> CONTEXT
     CONTEXT --> UPDATE[Consumer updates preference]
     UPDATE --> PERSIST[Persist preference key]
-    HOOK --> LEGACY[Delete obsolete playing key]
+    HOOK --> LEGACY[Delete obsolete playing and legacy queue-repeat keys]
 
     classDef provider fill:#183153,stroke:#4472c4,color:#ffffff,stroke-width:2px;
     classDef storage fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;

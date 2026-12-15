@@ -4,9 +4,9 @@
 
 ## Provider contract
 
-`PageProvider` imports route registrations from `src/interface/routes/*`, sorts them by `page.index`, and exposes both the full registration list and the pages available in the current orientation. A page without an `orientation` field is visible in both orientations. The current `Main` page is unrestricted; `QueueMusic` declares `orientation: "landscape"`.
+`PageProvider` imports route registrations from `src/interface/routes/*`, sorts them by `page.index`, and exposes both the full registration list and the pages available in the current orientation. The routes are Main, Queue, Library, and Settings; Queue declares `orientation: "landscape"`, while Main has no orientation restriction. A page without an `orientation` field is visible in both orientations.
 
-The page type is defined in `src/types/PageDefinition.ts`:
+The page type is defined in `src/types/PageDefinition.d.ts` (the TypeScript import path omits the declaration-file extension):
 
 ```ts
 import type { ComponentType } from "react";
@@ -52,10 +52,10 @@ If the route registration list is empty, `PageProvider` throws `PageProvider req
 | `pages`                     | Routes currently available for navigation in the screen orientation.                             |
 | `orientation`               | The same orientation value used to filter routes.                                                |
 | `activePage`                | The current visible route definition.                                                            |
-| `activePageIndex`           | The visible route index, including an immediate fallback if the saved index becomes hidden.      |
+| `activePageIndex`           | The visible route index, including an immediate fallback if the current index becomes hidden.    |
 | `setActivePageIndex(index)` | Select a visible route by index or updater function; unavailable indexes are ignored.            |
 
-`AppContent` renders every entry in `registeredPages` inside a stable keyed wrapper. It shows the active wrapper and hides the others with `display: none` and the `hidden`/`aria-hidden` attributes. Because the inactive components are not removed from the React tree, their local state and input values survive navigation.
+`AppContent` renders every entry in `registeredPages` inside a stable keyed wrapper. It shows the active wrapper and hides the others with `display: none` and the `hidden`/`aria-hidden` attributes. Because inactive route components are not removed from the React tree, their local state survives page navigation. Conditional children inside a route can still unmount when their rendering condition changes.
 
 ```tsx
 import type React from "react";
@@ -89,13 +89,13 @@ All registered page components mount on the first render, including routes that 
 
 ## Rotation behavior
 
-When orientation changes, restricted routes may disappear from `pages` and navigation, but they remain in `registeredPages` and stay mounted by `AppContent`. If the active route becomes unavailable, `activePage` immediately resolves to the first available page in the same render. An effect then synchronizes the stored index to that fallback. `setActivePageIndex()` validates against visible routes, so stale or hidden indexes cannot become active.
+When orientation changes, restricted routes may disappear from `pages` and navigation, but they remain in `registeredPages` and stay mounted by `AppContent`. The active index is in-memory React state initialized to the first registered route; it is not persisted. If the active route becomes unavailable, `activePage` immediately resolves to the first available page in the same render, and an effect synchronizes the in-memory index to that fallback. `setActivePageIndex()` validates against visible routes, so hidden indexes cannot become active.
 
 Current behavior:
 
 - Rotate from landscape Queue to portrait: Queue is hidden from navigation, Main becomes active, and the portrait Main page shows its queue panel. The hidden Queue route retains its component state.
 - Rotate back to landscape: Queue returns to navigation; Main stays active until the user selects Queue, and Queue’s prior state is still present.
-- The Queue panel inside portrait Main and the landscape Queue route are separate instances, so each retains its own search query.
+- The landscape Queue route remains mounted when hidden and retains its search query. The portrait Main route conditionally renders a separate QueuePanel; that panel unmounts in landscape, so its search query is reset when it is rendered again.
 - Start in portrait and rotate to landscape: Main remains active and Queue becomes selectable.
 - Switching between pages hides rather than unmounts them, preserving local state such as text input and checkbox values.
 
@@ -109,11 +109,11 @@ flowchart TD
     REGISTERED --> MOUNT[AppContent mounts stable keyed wrappers]
     MOUNT --> TREE[All page components stay mounted]
     TREE --> DISPLAY[Show active page and hide inactive pages]
-    SAVED[Stored active page index] --> FIND{Index still visible?}
+    ACTIVEINDEX[In-memory active page index] --> FIND{Index still visible?}
     VISIBLE --> FIND
     FIND -- Yes --> ACTIVE[Resolve active page]
     FIND -- No --> FALLBACK[Choose first visible page]
-    FALLBACK --> SYNC[Synchronize stored index]
+    FALLBACK --> SYNC[Synchronize in-memory index]
     SYNC --> ACTIVE
     ACTIVE --> DISPLAY
     VISIBLE --> NAV[AppNav buttons]

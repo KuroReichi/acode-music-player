@@ -11,7 +11,7 @@ The audio player is an internal implementation of `TracksProvider`, not a separa
 | `playTrack(trackId)`                   | Ignores unknown IDs, selects a known track, and starts an asynchronous source load.                       |
 | `togglePlayback()`                     | Pauses, resumes a loaded source, or loads the selected track when necessary.                              |
 | `seek(seconds)`                        | Rejects non-finite input and clamps the value to the media duration.                                      |
-| `playPrevious()`, `playNext()`         | Use the shared progression policy.                                                                        |
+| `playPrevious()`, `playNext()`         | Navigate the shared queue order, wrapping at queue/cycle boundaries regardless of repeat-one.             |
 | `stopPlayback()`                       | Invalidates pending loads, detaches the source, and resets time/duration. It keeps the selected track ID. |
 | `currentTime`, `duration`, `isPlaying` | Updated from the media element and its events.                                                            |
 
@@ -40,7 +40,9 @@ flowchart TD
     RESULT -- Policy blocked --> RETRY[Keep valid source for retry]
     RESULT -- Source failed --> CLEAN[Detach source and reset timing]
     EVENTS --> ENDED{Ended event?}
-    ENDED -- Yes --> POLICY[Shared progression policy]
+    ENDED -- Yes --> REPEAT{Repeat current track?}
+    REPEAT -- Yes --> RESTART[Seek loaded source to zero and resume]
+    REPEAT -- No --> POLICY[Queue progression policy]
     POLICY --> REQUEST
 
     classDef request fill:#d9eafd,stroke:#2680c2,color:#102a43,stroke-width:1.5px;
@@ -74,27 +76,26 @@ When detaching an owned URL, pause the media, remove `src`, call `load()` so the
 - A pause-related `AbortError` is ignored when the media is already paused; it is not treated as a broken file.
 - A successful current retry clears the previous playback error.
 - A stale load or retry cannot overwrite the current request’s state.
-- Manual previous/next without a target calls `stopPlayback()`. At the end of the final track with repeat off, playback has already ended and the source remains until replaced, cleared, or unmounted.
+- Manual previous/next always wraps through the queue or shuffle cycle. A one-track queue naturally starts that track again at its cycle boundary.
 
 ## Progression policy
 
-`PlaybackProgression.ts` is shared by manual navigation and the media `ended` handler. It does not reorder the canonical `tracks` array.
+`PlaybackProgression.ts` owns linear and shuffled queue navigation and does not reorder the canonical `tracks` array. Both manual navigation and automatic progression use it when repeat-current-track does not intercept an automatic end.
 
-| Settings    | Navigation behavior                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| Shuffle off | Follow the canonical collection order.                                                                    |
-| Shuffle on  | Keep a stable shuffled cycle anchored at the active track; visit other tracks before repeating the cycle. |
-| Repeat off  | Stop at the cycle boundary.                                                                               |
-| Repeat on   | Start another cycle; shuffled repeat creates a new cycle anchored at the active track.                    |
+| Setting                  | Behavior                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Shuffle off              | Follow canonical collection order; next/previous wrap at the ends.                                            |
+| Shuffle on               | Keep a stable shuffled cycle anchored at the active track; start another cycle when the current one ends.     |
+| Repeat current track off | On natural media end, advance through the queue, including its next cycle.                                    |
+| Repeat current track on  | On natural media end, seek the loaded source to zero and resume without advancing the queue or shuffle cycle. |
 
-A one-track playlist repeats that track only when repeat is on. Turning shuffle on mid-track anchors the new cycle at the current track rather than replaying it immediately.
+Manual next/previous always navigate the queue regardless of repeat-current-track. A one-track queue naturally starts that track again at its cycle boundary. Turning shuffle on mid-track anchors the new cycle at the current track rather than replaying it immediately.
 
 ```mermaid
 flowchart LR
     TRACKS[Canonical track list] --> DECIDE[Progression decision]
     CURRENT[Current track ID] --> DECIDE
     SHUFFLE[Shuffle preference] --> DECIDE
-    REPEAT[Repeat preference] --> DECIDE
     CYCLE[Shuffle cycle state] --> DECIDE
     DECIDE --> NEXT[Next track ID or no target]
     NEXT --> LOAD[AudioPlayer loads target]
@@ -104,7 +105,7 @@ flowchart LR
     classDef policy fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
     classDef output fill:#e4f7e8,stroke:#2f855a,color:#17452b,stroke-width:1.5px;
 
-    class TRACKS,CURRENT,SHUFFLE,REPEAT,CYCLE input;
+    class TRACKS,CURRENT,SHUFFLE,CYCLE input;
     class DECIDE policy;
     class NEXT,LOAD,STOP output;
 ```
@@ -115,4 +116,4 @@ flowchart LR
 - Route button handlers through `playTrack`, `togglePlayback`, `seek`, and navigation operations.
 - Never revoke a direct HTTP(S) or Acode internal URL.
 - Keep request invalidation and source detachment together when adding new stop/removal paths.
-- Keep automatic and manual navigation on `getProgressionDecision()` so shuffle/repeat behavior cannot diverge.
+- Keep queue advancement on `getProgressionDecision()`; apply repeat-current-track only to automatic `ended` events before requesting queue progression.
