@@ -21,6 +21,10 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
+<<<<<<< HEAD
+=======
+							minHeight: 0,
+>>>>>>> 5e2bc45 (test(interface): Testing interface)
 							gap: "0.75rem",
 							...((orientation === "landscape" && {
 								justifyContent: "center",
