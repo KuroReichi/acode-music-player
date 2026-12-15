@@ -41,8 +41,9 @@ export default function QueueList({
 				padding: "0.65rem 0.75rem",
 				border: "none",
 				borderRadius: "0.5rem",
-				background: "transparent",
+				fontSize: "1rem",
 				color: "var(--primary-text-color)",
+				background: "transparent",
 				textAlign: "left",
 				"&[aria-pressed=true]": {
 					background: "var(--secondary-color)",

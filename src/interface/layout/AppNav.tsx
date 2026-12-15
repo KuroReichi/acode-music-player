@@ -30,8 +30,8 @@ export default function AppNav(): React.JSX.Element {
 					className={css({
 						display: "flex",
 						flex: "1 1 auto",
+						height: "calc(36px + 24px)",
 						justifyContent: "center",
-						padding: "1.8125rem 0",
 						alignItems: "center",
 						border: "none",
 						borderRadius: "0.5rem",

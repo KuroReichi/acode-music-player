@@ -44,8 +44,9 @@ export function QueuePanel({
 						padding: "0.5rem !important",
 						border: "none",
 						outline: "none",
-						background: "transparent",
-						color: "var(--primary-text-color)"
+						fontSize: "1rem",
+						color: "var(--primary-text-color)",
+						background: "transparent"
 					}
 				})}>
 				<Icon name="search" />

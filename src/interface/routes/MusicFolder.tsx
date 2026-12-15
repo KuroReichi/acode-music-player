@@ -35,6 +35,7 @@ export default (): PageRegistration => {
 								justifyContent: "center",
 								alignItems: "center",
 								padding: "0.5rem",
+								fontSize: "1rem",
 								color: "var(--button-text-color)",
 								background: "var(--active-color)",
 								border: "none",
