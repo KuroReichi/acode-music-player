@@ -9,8 +9,10 @@
 3. **No `_` prefixes for file or folder names.** No `_var.scss`, `_features.scss`, etc.
    Use proper descriptive names.
 
-4. **Don't use small caps to first letter file names with more than one word.** No `nameName.*`, for example: `getName.*` or `_getName.*`, etc.
-   Use capital for first letter in file names that have more than one word, for example: `SidebarFunction.*`, `GitServices.*`, `FloatingWindow.*`, etc.
+4. **Don't use small caps to first letter file names with more than one word.** No `nameName.*`,
+   for example: `getName.*` or `_getName.*`, etc.
+   Use capital for first letter in file names that have more than one word, for example:
+   `SidebarFunction.*`, `GitServices.*`, `FloatingWindow.*`, etc.
    Or keep small caps if the file name just containing one descriptive names, for example: `features.*`, `location.*`.
 
 5. **Functions at the bottom.** All function definitions go after the main
@@ -18,17 +20,17 @@
    declarations with execution code.
 
 6. **Maintainable and readable.** Prefer clarity over cleverness. Split files if they
-   exceed ~200 lines. Use descriptive, self-documenting names.
+   exceed ~500 lines. Use descriptive, self-documenting names.
 
-7. **No unnecessary comments.** Comments only when the code itself can't explain *why*.
-   Never comment *what* the code does — it should be obvious from the names and structure.
+7. **No unnecessary comments.** Comments only when the code itself can't explain _why_.
+   Never comment _what_ the code does — it should be obvious from the names and structure.
 
 ## Styling
 
-1. Use `@emotion/css` instead when styling become complicated.
+1. Use `@kuro/css` (tsconfig) base located at `src/stylesheet/index.ts` instead.
 2. Don't make an inline order for `*.sass` or `*.scss` styling.
    Use Nested Style to make it readable, and maintainable.
-   
+
 ## Import Order
 
 1. Non-JS imports first (SCSS, CSS, images, fonts)
@@ -37,12 +39,13 @@
 4. Then same-directory relative imports (`./`)
 
 Concrete example:
+
 ```typescript
-import "./App.scss";         // 1. non-JS at top
+import "./App.scss"; // 1. non-JS at top
 import "res/icons/style.css";
-import { useState } from "react";  // 2. packages
+import { useState } from "react"; // 2. packages
 import Page from "components/Page";
-import store from "lib/store";     // 3. src/ root imports
+import store from "lib/store"; // 3. src/ root imports
 import localHelper from "./utils"; // 4. same-directory
 ```
 
@@ -58,8 +61,53 @@ import localHelper from "./utils"; // 4. same-directory
 - `async/await` over raw Promises
 - `try/catch` with `console.error` for errors
 
+## TypeScript and Acode API typings
+
+This repository uses `acode-plugin-types` as a development dependency. Do not spend time
+searching `node_modules` or guessing where Acode's declarations live. Start at these exact
+locations:
+
+| Purpose                                                                        | File                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Package declaration entry point                                                | `node_modules/acode-plugin-types/index.d.ts`     |
+| Global `Acode` namespace, `acode` object, `Acode.Require`, and `Acode.Modules` | `node_modules/acode-plugin-types/src/acode.d.ts` |
+| Declaration reference barrel                                                   | `node_modules/acode-plugin-types/src/index.d.ts` |
+| Additional Acode API declarations                                              | `node_modules/acode-plugin-types/src/`           |
+| Additional ambient declarations (Ace, `require`, xterm, HTML tags)             | `node_modules/acode-plugin-types/types/`         |
+
+The package's `package.json` points its `types` field to `index.d.ts`. That entry file
+references `src/index.d.ts` and the ambient declarations under `types/`. To understand a
+specific `acode.require("...")` module:
+
+1. Open `node_modules/acode-plugin-types/src/acode.d.ts`.
+2. Find the requested module key in `Acode.Modules` and inspect its mapped type.
+3. Follow the referenced interface/type to its declaration file under `src/`.
+4. Check the installed version in `package-lock.json` before relying on an upstream type
+   definition; this repository currently locks `acode-plugin-types` to `1.13.8`.
+
+If the package is not installed, run `npm ci` before investigating. Do not edit files inside
+`node_modules`; they are installed dependencies and will be replaced. Do not duplicate an
+existing declaration locally, invent API members, or silence a missing type with `any` or an
+unnecessary cast. If the installed package genuinely lacks a declaration, report that gap and
+check the matching upstream package source:
+https://github.com/Acode-Foundation/plugin-types
+
+**Important distinction:** `acode-plugin-types` describes Acode's host/plugin APIs. It does
+not define this application's React hooks or its music-player context. For `useTracks()`,
+`TracksProvider`, `setRepeatState`, and related player state, inspect this repository's
+`src/context/` implementation and `docs/context/`. React hook and dispatch types come from
+React's type declarations (`@types/react`), not from `acode-plugin-types`.
+
+## Playback repeat behavior
+
+Before modifying repeat controls, playback progression, or `useTracks()`, read
+[`Fix Repeat.md`](./Fix%20Repeat.md). It defines the intended contract: queue repeat is the
+default progression behavior, while the repeat toggle means **repeat the current song**.
+Do not reuse the old queue-boundary boolean logic for the repeat toggle.
+
 ## Code Style (Prettier)
-See ``.prettierrc.json`` first.
+
+See `.prettierrc.json` first.
 
 Or use default if the config isn't exist.
 
@@ -72,9 +120,9 @@ Or use default if the config isn't exist.
 	"semi": true,
 	"singleQuote": false,
 	"quoteProps": "preserve",
-	"jsxSingleQuote": false,
 	"trailingComma": "none",
 	"bracketSpacing": true,
+	"jsxSingleQuote": false,
 	"bracketSameLine": true,
 	"arrowParens": "always",
 	"requirePragma": false,
@@ -88,46 +136,53 @@ Or use default if the config isn't exist.
 	"objectWrap": "preserve"
 }
 ```
+
 Default Style(s):
+
 - Indent: Tab (4 width)
 - Use Double Quote
-
 
 ## Acode Plugin Docs
 
 ### Introduction
+
 - Docs Reference: https://docs.acode.app/docs/
 - Understanding Plugins: https://docs.acode.app/docs/getting-started/understanding-plugin
 
 ### Essentials
+
 - Manifest: https://docs.acode.app/docs/plugin-essentials/manifest
 - Core: https://docs.acode.app/docs/plugin-essentials/core-file
 - Context: https://docs.acode.app/docs/plugin-essentials/plugin-context
 
-### Capabilities 
+### Capabilities
+
 - CodeMirror6 (CM6) & Legacy Ace: https://docs.acode.app/docs/global-apis/ace
 
 ### Global APIs
+
 - Acode: https://docs.acode.app/docs/global-apis/acode
 - Added Folder: https://docs.acode.app/docs/global-apis/added-folder
 - EditorManager: https://docs.acode.app/docs/global-apis/editor-manager
 - Other: https://docs.acode.app/docs/global-apis/global-utilities
 
 ### UI Components
+
 - Dialogs
-  + Alert: https://docs.acode.app/docs/ui-components/dialogs/alert
-  + Confirm: https://docs.acode.app/docs/ui-components/dialogs/confirm
-  + Color Picker: https://docs.acode.app/docs/ui-components/dialogs/color-picker
-  + Loader: https://docs.acode.app/docs/ui-components/dialogs/loader
-  + Multi Prompt: https://docs.acode.app/docs/ui-components/dialogs/multi-prompt
-  + Prompt: https://docs.acode.app/docs/ui-components/dialogs/prompt
-  + Select: https://docs.acode.app/docs/ui-components/dialogs/select
-  + Custom Dialog: https://docs.acode.app/docs/ui-components/dialogs/custom-dialog
+    - Alert: https://docs.acode.app/docs/ui-components/dialogs/alert
+    - Confirm: https://docs.acode.app/docs/ui-components/dialogs/confirm
+    - Color Picker: https://docs.acode.app/docs/ui-components/dialogs/color-picker
+    - Loader: https://docs.acode.app/docs/ui-components/dialogs/loader
+    - Multi Prompt: https://docs.acode.app/docs/ui-components/dialogs/multi-prompt
+    - Prompt: https://docs.acode.app/docs/ui-components/dialogs/prompt
+    - Select: https://docs.acode.app/docs/ui-components/dialogs/select
+    - Custom Dialog: https://docs.acode.app/docs/ui-components/dialogs/custom-dialog
 - Toast: https://docs.acode.app/docs/ui-components/toast
 - Tutorial: https://docs.acode.app/docs/ui-components/tutorial
 - Selection Menu: https://docs.acode.app/docs/ui-components/selection-menu
 
 ### Utilities
+
 - File System(fs): https://docs.acode.app/docs/utilities/fs
 - URL: https://docs.acode.app/docs/utilities/url
 - Project: https://docs.acode.app/docs/utilities/projects
@@ -140,11 +195,12 @@ Default Style(s):
 - Encoding: https://docs.acode.app/docs/utilities/encoding
 - Open Folder: https://docs.acode.app/docs/utilities/open-folder
 - Keyboard: https://docs.acode.app/docs/utilities/keyboard
-  + Create Keyboard Event: https://docs.acode.app/docs/utilities/keyboard-event
+    - Create Keyboard Event: https://docs.acode.app/docs/utilities/keyboard-event
 - Window Resize: https://docs.acode.app/docs/utilities/window-resize
 - Fullscreen & Orientation: https://docs.acode.app/docs/utilities/fullscreen-orientation
 
 ### Editor Components
+
 - File Browser: https://docs.acode.app/docs/editor-components/file-browser
 - Editor File: https://docs.acode.app/docs/editor-components/editor-file
 - File List: https://docs.acode.app/docs/editor-components/file-list
@@ -154,6 +210,7 @@ Default Style(s):
 - Settings: https://docs.acode.app/docs/editor-components/settings
 
 ### Helpers
+
 - Input Hints: https://docs.acode.app/docs/helpers/input-hints
 - Fonts: https://docs.acode.app/docs/helpers/fonts
 - Themes: https://docs.acode.app/docs/helpers/themes
@@ -161,12 +218,14 @@ Default Style(s):
 - Color: https://docs.acode.app/docs/helpers/color
 
 ### Interface APIs
+
 - Sidebar Apps: https://docs.acode.app/docs/interface-apis/sidebar-apps
 - Side Button: https://docs.acode.app/docs/interface-apis/side-buttons
 - Context Menu: https://docs.acode.app/docs/interface-apis/context-menu
 - QuickTools Adapter: https://docs.acode.app/docs/interface-apis/quicktools-adapter
 
 ### Advanced APIs
+
 - Terminal: https://docs.acode.app/docs/advanced-apis/terminal
 - Executor: https://docs.acode.app/docs/advanced-apis/executor
 - System: https://docs.acode.app/docs/advanced-apis/system
