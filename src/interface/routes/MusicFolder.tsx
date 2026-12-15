@@ -2,6 +2,7 @@ import React from "react";
 import { css } from "@kuro/css";
 import LibraryTree from "components/LibraryTree";
 import { useMusicLibrary, useTracks } from "src/context";
+import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
 
 export default (): PageRegistration => {
@@ -18,7 +19,7 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
-							minWidth: 0,
+							minHeight: 0,
 							boxSizing: "border-box",
 							"> *": { width: "100%" },
 							button: {
@@ -66,14 +67,23 @@ export default (): PageRegistration => {
 								gap: "0.75rem",
 								"> *": { width: "100%" }
 							})}>
-							<h2>Library</h2>
-							<div style={{ border: "0.1rem solid var(--border-color)" }} />
+							<h2
+								style={{
+									display: "flex",
+									flexDirection: "row",
+									alignItems: "center",
+									gap: "0.5rem"
+								}}>
+								<Icon name="library_add" />
+								Library
+							</h2>
 							<div
 								className={css({
 									display: "flex",
 									flexDirection: "row",
-									justifyContent: "space-between",
+									justifyContent: "flex-start",
 									alignItems: "center",
+									gap: "0.5rem",
 									color: "var(--button-text-color)"
 								})}>
 								<button onClick={() => void library.addLibraryItem("folder")}>
@@ -86,6 +96,7 @@ export default (): PageRegistration => {
 								</button>
 							</div>
 						</div>
+						<div style={{ border: "0.1rem solid var(--border-color)" }} />
 						{library.libraryItems.length === 0 ? (
 							<div
 								className={css({

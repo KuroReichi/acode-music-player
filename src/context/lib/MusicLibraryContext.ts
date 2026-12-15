@@ -43,16 +43,91 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 			);
 			if (selectedItem.type !== type) return;
 
-			const libraryItem =
-				selectedItem.type === "folder"
-					? await musicLibrary.createFolder(selectedItem.url, selectedItem.name)
-					: selectedItem;
 			const currentItems = libraryItemsRef.current;
 			if (currentItems.some((item) => item.type === type && item.url === selectedItem.url)) {
 				return;
 			}
 
-			persistLibraryItems([...currentItems, libraryItem], libraryItemsRef, setLibraryItems);
+			if (selectedItem.type === "file") {
+				if (!musicLibrary.isAudioFile(selectedItem.name)) {
+					acode.pushNotification(
+						"Unsupported file",
+						"Only supported audio files can be added to the library.",
+						{ type: "warning" }
+					);
+					return;
+				}
+
+				commitLibraryItems([...currentItems, selectedItem], libraryItemsRef, setLibraryItems);
+				return;
+			}
+
+			try {
+				const scanResult = await musicLibrary.scanFolder(
+					selectedItem.url,
+					selectedItem.name,
+					(progressItem) => {
+						const latestItems = libraryItemsRef.current;
+						publishLibraryItems(
+							replaceLibraryRoot(latestItems, progressItem),
+							libraryItemsRef,
+							setLibraryItems
+						);
+					}
+				);
+				const latestItems = libraryItemsRef.current;
+				const nextItems = scanResult.item
+					? replaceLibraryRoot(latestItems, scanResult.item)
+					: removeLibraryRoot(latestItems, "folder", selectedItem.url);
+				commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+
+				if (scanResult.excluded) {
+					acode.pushNotification(
+						"Folder excluded",
+						"Acode's folder-exclusion setting excludes this folder.",
+						{ type: "warning" }
+					);
+				} else if (scanResult.errorCount > 0) {
+					const directoryLabel = scanResult.errorCount === 1 ? "directory" : "directories";
+					const audioMessage =
+						scanResult.audioCount > 0
+							? " " + scanResult.audioCount + " audio " +
+								  (scanResult.audioCount === 1 ? "file was" : "files were") +
+								  " found."
+							: "";
+					acode.pushNotification(
+						"Folder scan incomplete",
+						scanResult.errorCount + " " + directoryLabel + " could not be read." + audioMessage,
+						{ type: "warning" }
+					);
+				} else if (scanResult.audioCount === 0) {
+					acode.pushNotification(
+						"No audio files found",
+						"No audio files were found in " + selectedItem.name + ".",
+						{ type: "info" }
+					);
+				} else {
+					acode.pushNotification(
+						"Folder added",
+						"Added " + scanResult.audioCount + " audio " +
+							(scanResult.audioCount === 1 ? "file" : "files") +
+							" from " + selectedItem.name + ".",
+						{ type: "success" }
+					);
+				}
+			} catch (error) {
+				console.error("Unable to scan selected music folder", selectedItem.url, error);
+				publishLibraryItems(
+					removeLibraryRoot(libraryItemsRef.current, "folder", selectedItem.url),
+					libraryItemsRef,
+					setLibraryItems
+				);
+				acode.pushNotification(
+					"Unable to scan folder",
+					"Check folder access and try again.",
+					{ type: "error" }
+				);
+			}
 		} catch (error) {
 			console.error("Unable to add an item to the music library", error);
 		}
@@ -64,7 +139,7 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 			const nextItems = await musicLibrary.toggleFolder(currentItems, folderUrl);
 			if (nextItems === currentItems) return;
 
-			persistLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+			commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
 		} catch (error) {
 			console.error("Unable to open music folder", folderUrl, error);
 		}
@@ -76,7 +151,7 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 			const nextItems = await musicLibrary.refreshFolder(currentItems, folderUrl);
 			if (nextItems === currentItems) return;
 
-			persistLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+			commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
 		} catch (error) {
 			console.error("Unable to refresh music folder", folderUrl, error);
 		}
@@ -89,7 +164,7 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 		);
 		if (nextItems.length === currentItems.length) return;
 
-		persistLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+		commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
 	}, []);
 
 	return React.useMemo(
@@ -104,16 +179,40 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 	);
 }
 
-function persistLibraryItems(
+function commitLibraryItems(
 	items: LibraryItem[],
 	libraryItemsRef: React.RefObject<LibraryItem[]>,
 	setLibraryItems: React.Dispatch<React.SetStateAction<LibraryItem[]>>
 ): void {
 	try {
 		musicLibrary.save(items);
-		libraryItemsRef.current = items;
-		setLibraryItems(items);
+		publishLibraryItems(items, libraryItemsRef, setLibraryItems);
 	} catch (error) {
 		console.error("Unable to save the music library", error);
 	}
+}
+
+function publishLibraryItems(
+	items: LibraryItem[],
+	libraryItemsRef: React.RefObject<LibraryItem[]>,
+	setLibraryItems: React.Dispatch<React.SetStateAction<LibraryItem[]>>
+): void {
+	libraryItemsRef.current = items;
+	setLibraryItems(items);
+}
+
+function replaceLibraryRoot(items: LibraryItem[], replacement: LibraryItem): LibraryItem[] {
+	const matchingIndex = items.findIndex(
+		(item) => item.type === replacement.type && item.url === replacement.url
+	);
+	if (matchingIndex < 0) return [...items, replacement];
+	return items.map((item, index) => (index === matchingIndex ? replacement : item));
+}
+
+function removeLibraryRoot(
+	items: LibraryItem[],
+	type: LibraryItem["type"],
+	url: string
+): LibraryItem[] {
+	return items.filter((item) => item.type !== type || item.url !== url);
 }
