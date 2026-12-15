@@ -12,15 +12,25 @@ const database = new Database();
 
 export function usePlayerPreferences(): PlayerPreferences {
 	const [shuffle, setShuffleState] = React.useState(() => readBooleanPreference("shuffle"));
-	const [repeat, setRepeatState] = React.useState(() => readBooleanPreference("repeat"));
+	const [repeatCurrentTrack, setRepeatState] = React.useState(() =>
+		readBooleanPreference("repeatOne")
+	);
 
 	React.useEffect(() => {
 		persistBooleanPreference("shuffle", shuffle);
 	}, [shuffle]);
 
 	React.useEffect(() => {
-		persistBooleanPreference("repeat", repeat);
-	}, [repeat]);
+		persistBooleanPreference("repeatOne", repeatCurrentTrack);
+	}, [repeatCurrentTrack]);
+
+	React.useEffect(() => {
+		try {
+			if (database.has("repeat")) database.delete("repeat");
+		} catch (error) {
+			console.error("Unable to remove the legacy queue-repeat preference", error);
+		}
+	}, []);
 
 	React.useEffect(() => {
 		try {
@@ -31,8 +41,8 @@ export function usePlayerPreferences(): PlayerPreferences {
 	}, []);
 
 	return React.useMemo(
-		() => ({ shuffle, setShuffleState, repeat, setRepeatState }),
-		[shuffle, repeat]
+		() => ({ shuffle, setShuffleState, repeat: repeatCurrentTrack, setRepeatState }),
+		[shuffle, repeatCurrentTrack]
 	);
 }
 

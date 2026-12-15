@@ -32,7 +32,7 @@ export function useAudioPlayer(
 	setCurrentTrackId: React.Dispatch<React.SetStateAction<string | null>>,
 	setError: React.Dispatch<React.SetStateAction<string | null>>,
 	shuffle: boolean,
-	repeat: boolean
+	repeatCurrentTrack: boolean
 ): AudioPlayerState {
 	const [currentTime, setCurrentTime] = React.useState(0);
 	const [duration, setDuration] = React.useState(0);
@@ -43,7 +43,7 @@ export function useAudioPlayer(
 	audioBlobCacheRef.current = audioBlobCache;
 	const tracksRef = React.useRef(tracks);
 	const shuffleRef = React.useRef(shuffle);
-	const repeatRef = React.useRef(repeat);
+	const repeatCurrentTrackRef = React.useRef(repeatCurrentTrack);
 	const shuffleModeRef = React.useRef(shuffle);
 	const shuffleCycleRef = React.useRef<ShuffleCycle>({ trackIds: [], currentIndex: -1 });
 	const loadedTrackIdRef = React.useRef<string | null>(null);
@@ -57,7 +57,7 @@ export function useAudioPlayer(
 	tracksRef.current = tracks;
 	currentTrackIdRef.current = currentTrackId;
 	shuffleRef.current = shuffle;
-	repeatRef.current = repeat;
+	repeatCurrentTrackRef.current = repeatCurrentTrack;
 
 	const audioRef = useAudioPlayerLifecycle({
 		currentTrackIdRef,
@@ -202,6 +202,23 @@ export function useAudioPlayer(
 		}
 	}, [setError]);
 
+	const restartCurrentTrack = React.useCallback(() => {
+		const audio = audioRef.current;
+		const trackId = currentTrackIdRef.current;
+		if (
+			!audio ||
+			!trackId ||
+			loadedTrackIdRef.current !== trackId ||
+			!activeSourceRef.current
+		) {
+			return;
+		}
+
+		audio.currentTime = 0;
+		setCurrentTime(0);
+		void resumePlayback();
+	}, [resumePlayback]);
+
 	const togglePlayback = React.useCallback(() => {
 		const audio = audioRef.current;
 		const trackId = currentTrackIdRef.current;
@@ -231,12 +248,16 @@ export function useAudioPlayer(
 
 	const navigateTrack = React.useCallback(
 		(direction: -1 | 1, automatic = false) => {
+			if (automatic && repeatCurrentTrackRef.current) {
+				restartCurrentTrack();
+				return;
+			}
+
 			const decision = getProgressionDecision(
 				tracksRef.current.map((track) => track.id),
 				currentTrackIdRef.current,
 				direction,
 				shuffleRef.current,
-				repeatRef.current,
 				shuffleCycleRef.current,
 				shuffleModeRef.current
 			);
@@ -253,18 +274,13 @@ export function useAudioPlayer(
 				loadedTrackIdRef.current === decision.trackId &&
 				activeSourceRef.current
 			) {
-				const audio = audioRef.current;
-				if (audio) {
-					audio.currentTime = 0;
-					setCurrentTime(0);
-					void resumePlayback();
-				}
+				restartCurrentTrack();
 				return;
 			}
 
 			void loadTrack(decision.trackId);
 		},
-		[loadTrack, resumePlayback, stopPlayback]
+		[loadTrack, restartCurrentTrack, stopPlayback]
 	);
 
 	const playPrevious = React.useCallback(() => navigateTrack(-1), [navigateTrack]);

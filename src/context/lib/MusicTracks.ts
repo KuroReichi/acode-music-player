@@ -42,6 +42,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		setCurrentTrackId,
 		setError
 	);
+	const repeatCurrentTrack = preferences.repeat;
 	const player = useAudioPlayer(
 		tracks,
 		currentTrackId,
@@ -49,7 +50,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		setCurrentTrackId,
 		setError,
 		preferences.shuffle,
-		preferences.repeat
+		repeatCurrentTrack
 	);
 
 	const reorderTrack = React.useCallback(

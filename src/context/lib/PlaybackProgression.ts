@@ -31,7 +31,6 @@ export function getProgressionDecision(
 	currentTrackId: string | null,
 	direction: -1 | 1,
 	shuffle: boolean,
-	repeat: boolean,
 	shuffleCycle: ShuffleCycle,
 	wasShuffleEnabled: boolean
 ): ProgressionDecision {
@@ -50,9 +49,6 @@ export function getProgressionDecision(
 				: currentIndex + direction;
 
 		if (nextIndex < 0 || nextIndex >= uniqueTrackIds.length) {
-			if (!repeat) {
-				return { trackId: null, shuffleCycle: { trackIds: [], currentIndex: -1 } };
-			}
 			nextIndex = nextIndex < 0 ? uniqueTrackIds.length - 1 : 0;
 		}
 
@@ -77,10 +73,6 @@ export function getProgressionDecision(
 
 	let nextIndex = currentIndex + direction;
 	if (nextIndex < 0 || nextIndex >= currentCycle.trackIds.length) {
-		if (!repeat) {
-			return { trackId: null, shuffleCycle: currentCycle };
-		}
-
 		if (uniqueTrackIds.length === 1 && currentTrackId) {
 			return {
 				trackId: currentTrackId,
