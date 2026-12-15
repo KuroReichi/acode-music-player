@@ -2,35 +2,84 @@ import React from "react";
 import { css } from "@kuro/css";
 import Icon from "@kuro/icon";
 import type { MusicTrack } from "src/types/MusicTrack";
+import useQueueDrag from "./QueueDrag";
 
 interface QueueListProps {
 	tracks: MusicTrack[];
 	currentTrackId: string | null;
 	emptyMessage: string;
 	onSelectTrack: (trackId: string) => void;
+	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
+	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
+	onRemoveTrack: (trackId: string) => void;
 }
 
 export default function QueueList({
 	tracks,
 	currentTrackId,
 	emptyMessage,
-	onSelectTrack
+	onSelectTrack,
+	onMoveTrack,
+	onReorderTrack,
+	onRemoveTrack
 }: QueueListProps): React.JSX.Element {
+	const { containerRef, dragState } = useQueueDrag(tracks, onReorderTrack);
 	const listClassName =
 		css({
 			display: "flex",
 			flex: "1 1 0%",
+			minWidth: 0,
 			minHeight: 0,
 			maxHeight: "100%",
+			width: "100%",
 			flexDirection: "column",
 			gap: "0.35rem",
 			margin: 0,
 			padding: "0.45rem 0.15rem",
 			listStyle: "none",
-			overflowY: "auto",
 			overflowX: "hidden",
+			overflowY: "scroll",
 			overscrollBehavior: "contain",
-			"li": { flex: "0 0 auto" },
+			"li": {
+				flex: "0 0 auto",
+				position: "relative",
+				transition: "opacity 0.15s ease, transform 0.15s ease",
+				"&[data-dragging=true]": {
+					opacity: 0.4,
+					transform: "scale(0.98)"
+				},
+				"&[data-drop-position=before]::before": {
+					content: '""',
+					position: "absolute",
+					top: "-0.2rem",
+					left: "0.75rem",
+					right: "0.75rem",
+					height: "2px",
+					borderRadius: "2px",
+					background: "var(--active-color)",
+					zIndex: 1
+				},
+				"&[data-drop-position=after]::after": {
+					content: '""',
+					position: "absolute",
+					bottom: "-0.2rem",
+					left: "0.75rem",
+					right: "0.75rem",
+					height: "2px",
+					borderRadius: "2px",
+					background: "var(--active-color)",
+					zIndex: 1
+				}
+			},
+			"[data-queue-drag-handle]": {
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				cursor: "grab",
+				touchAction: "none",
+				userSelect: "none",
+				"&:active": { cursor: "grabbing" }
+			},
 			"button": {
 				display: "flex",
 				width: "100%",
@@ -62,6 +111,7 @@ export default function QueueList({
 
 	return (
 		<div
+			ref={containerRef}
 			className={listClassName}
 			aria-label="Queue">
 			{tracks.length === 0 ? (
@@ -72,15 +122,29 @@ export default function QueueList({
 				tracks.map((track) => {
 					const selected = track.id === currentTrackId;
 					return (
-						<li key={track.id}>
+						<li
+							key={track.id}
+							data-dragging={
+								dragState?.sourceTrackId === track.id ? "true" : undefined
+							}
+							data-drop-position={
+								dragState?.targetTrackId === track.id
+									? dragState.placement
+									: undefined
+							}>
 							<button
+								data-queue-track-id={track.id}
 								type="button"
 								aria-pressed={selected}
 								aria-label={"Play " + track.title}>
-								<Icon
-									name="drag_indicator"
-									color="var(--primary-text-color)"
-								/>
+								<span
+									data-queue-drag-handle=""
+									aria-hidden="true">
+									<Icon
+										name="drag_indicator"
+										color="var(--primary-text-color)"
+									/>
+								</span>
 								<img
 									src={track.artworkUrl}
 									style={{
@@ -150,10 +214,13 @@ export default function QueueList({
 														onSelectTrack(track.id);
 														break;
 													case "move-up":
+														onMoveTrack(track.id, -1);
 														break;
 													case "move-down":
+														onMoveTrack(track.id, 1);
 														break;
 													case "delete":
+														onRemoveTrack(track.id);
 														break;
 												}
 											})

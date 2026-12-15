@@ -21,13 +21,8 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
+							minHeigbt: 0,
 							gap: "0.75rem",
-							...((orientation === "landscape" && {
-								justifyContent: "center",
-								alignItems: "center"
-							}) || {
-								alignItems: "flex-start"
-							}),
 							boxSizing: "border-box",
 							padding: "1rem",
 							"> *": { width: "100%" }
@@ -88,6 +83,9 @@ export default (): PageRegistration => {
 								tracks={tracks.tracks}
 								currentTrackId={tracks.currentTrack?.id ?? null}
 								onSelectTrack={(trackId) => void tracks.playTrack(trackId)}
+								onMoveTrack={tracks.moveTrack}
+								onReorderTrack={tracks.reorderTrack}
+								onRemoveTrack={tracks.removeTrack}
 							/>
 						)}
 					</div>

@@ -17,6 +17,9 @@ export default (): PageRegistration => {
 						tracks={tracks.tracks}
 						currentTrackId={tracks.currentTrack?.id ?? null}
 						onSelectTrack={(trackId) => void tracks.playTrack(trackId)}
+						onMoveTrack={tracks.moveTrack}
+						onReorderTrack={tracks.reorderTrack}
+						onRemoveTrack={tracks.removeTrack}
 					/>
 				);
 			}

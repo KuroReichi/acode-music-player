@@ -16,6 +16,8 @@ interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
+	moveTrack: (trackId: string, direction: -1 | 1) => void;
+	reorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
 	removeTrack: (trackId: string) => void;
 	clearTracks: () => void;
 }
@@ -48,6 +50,40 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		setError,
 		preferences.shuffle,
 		preferences.repeat
+	);
+
+	const reorderTrack = React.useCallback(
+		(trackId: string, targetTrackId: string, placement: "before" | "after") => {
+			if (trackId === targetTrackId) return;
+
+			const currentTracks = tracksRef.current;
+			const sourceIndex = currentTracks.findIndex((track) => track.id === trackId);
+			const targetIndex = currentTracks.findIndex((track) => track.id === targetTrackId);
+			if (sourceIndex < 0 || targetIndex < 0) return;
+
+			const updatedTracks = [...currentTracks];
+			const [movedTrack] = updatedTracks.splice(sourceIndex, 1);
+			const adjustedTargetIndex = updatedTracks.findIndex(
+				(track) => track.id === targetTrackId
+			);
+			const insertionIndex = adjustedTargetIndex + (placement === "after" ? 1 : 0);
+			updatedTracks.splice(insertionIndex, 0, movedTrack);
+			tracksRef.current = updatedTracks;
+			setTracks(updatedTracks);
+		},
+		[]
+	);
+
+	const moveTrack = React.useCallback(
+		(trackId: string, direction: -1 | 1) => {
+			const currentTracks = tracksRef.current;
+			const currentIndex = currentTracks.findIndex((track) => track.id === trackId);
+			if (currentIndex < 0) return;
+			const targetTrack = currentTracks[currentIndex + direction];
+			if (!targetTrack) return;
+			reorderTrack(trackId, targetTrack.id, direction > 0 ? "after" : "before");
+		},
+		[reorderTrack]
 	);
 
 	const removeTrack = React.useCallback(
@@ -98,10 +134,23 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			addFolder: importer.addFolder,
 			addFileToQueue: importer.addFileToQueue,
 			addFolderToQueue: importer.addFolderToQueue,
+			moveTrack,
+			reorderTrack,
 			removeTrack,
 			clearTracks
 		}),
-		[player, preferences, tracks, currentTrack, importer, error, removeTrack, clearTracks]
+		[
+			player,
+			preferences,
+			tracks,
+			currentTrack,
+			importer,
+			error,
+			moveTrack,
+			reorderTrack,
+			removeTrack,
+			clearTracks
+		]
 	);
 
 	return React.createElement(TracksContext.Provider, { value: contextValue }, children);

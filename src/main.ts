@@ -30,6 +30,11 @@ if (window.acode) {
 						overflow: "hidden"
 					})
 				);
+				if (window.PointerEvent) {
+					container.addEventListener("touchstart", stopHostSidebarSwipeForQueueDrag, {
+						passive: true
+					});
+				}
 				const existingRoot = sidebarRoots.get(container);
 				const root = existingRoot ?? createRoot(container);
 				if (!existingRoot) sidebarRoots.set(container, root);
@@ -40,11 +45,18 @@ if (window.acode) {
 		);
 	});
 	acode.setPluginUnmount(plugin.id, () => {
-		for (const root of sidebarRoots.values()) {
+		for (const [container, root] of sidebarRoots) {
+			container.removeEventListener("touchstart", stopHostSidebarSwipeForQueueDrag);
 			root.unmount();
 		}
 		cleanupStyles();
 		sidebarRoots.clear();
 		sidebarApps.remove(plugin.id);
 	});
+}
+
+function stopHostSidebarSwipeForQueueDrag(event: TouchEvent): void {
+	const target = event.target;
+	if (!(target instanceof Element) || !target.closest("[data-queue-drag-handle]")) return;
+	event.stopPropagation();
 }

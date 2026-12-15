@@ -8,16 +8,25 @@ interface QueuePanelProps {
 	tracks: MusicTrack[];
 	currentTrackId: string | null;
 	onSelectTrack: (trackId: string) => void;
+	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
+	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
+	onRemoveTrack: (trackId: string) => void;
 }
 
 export function QueuePanel({
 	tracks,
 	currentTrackId,
-	onSelectTrack
+	onSelectTrack,
+	onMoveTrack,
+	onReorderTrack,
+	onRemoveTrack
 }: QueuePanelProps): React.JSX.Element {
 	const [searchQuery, setSearchQuery] = React.useState("");
 	const query = searchQuery.trim().toLocaleLowerCase();
-	const visibleTracks = tracks.filter((track) => track.title.toLocaleLowerCase().includes(query));
+	const visibleTracks = React.useMemo(
+		() => tracks.filter((track) => track.title.toLocaleLowerCase().includes(query)),
+		[tracks, query]
+	);
 
 	return (
 		<div
@@ -25,6 +34,8 @@ export function QueuePanel({
 				display: "flex",
 				flexDirection: "column",
 				flex: "1 1 auto",
+				minWidth: 0,
+				minHeight: 0,
 				boxSizing: "border-box",
 				padding: "0 0.45rem"
 			})}>
@@ -61,6 +72,9 @@ export function QueuePanel({
 				currentTrackId={currentTrackId}
 				emptyMessage={tracks.length === 0 ? "Queue is empty." : "No matches found."}
 				onSelectTrack={onSelectTrack}
+				onMoveTrack={onMoveTrack}
+				onReorderTrack={onReorderTrack}
+				onRemoveTrack={onRemoveTrack}
 			/>
 		</div>
 	);

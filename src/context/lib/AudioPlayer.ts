@@ -6,6 +6,8 @@ import {
 	isNamedError,
 	useAudioPlayerLifecycle
 } from "./AudioPlayerLifecycle";
+import { clearAudioBlobCache, createAudioBlobCache, pruneAudioBlobCache } from "./AudioBlobCache";
+import type { AudioBlobCache } from "./AudioBlobCache";
 import { createShuffleCycle, getProgressionDecision } from "./PlaybackProgression";
 import type { ShuffleCycle } from "./PlaybackProgression";
 import { createAudioSource, releaseAudioSource } from "./TrackFiles";
@@ -36,6 +38,9 @@ export function useAudioPlayer(
 	const [duration, setDuration] = React.useState(0);
 	const [isPlaying, setIsPlaying] = React.useState(false);
 
+	const audioBlobCacheRef = React.useRef<AudioBlobCache | null>(null);
+	const audioBlobCache = audioBlobCacheRef.current ?? createAudioBlobCache();
+	audioBlobCacheRef.current = audioBlobCache;
 	const tracksRef = React.useRef(tracks);
 	const shuffleRef = React.useRef(shuffle);
 	const repeatRef = React.useRef(repeat);
@@ -67,6 +72,14 @@ export function useAudioPlayer(
 		setError
 	});
 
+	React.useEffect(() => {
+		pruneAudioBlobCache(audioBlobCache, new Set(tracks.map((track) => track.url)));
+	}, [tracks, audioBlobCache]);
+
+	React.useEffect(() => {
+		return () => clearAudioBlobCache(audioBlobCache);
+	}, [audioBlobCache]);
+
 	const loadTrack = React.useCallback(
 		async (trackId: string) => {
 			const track = tracksRef.current.find((item) => item.id === trackId);
@@ -84,7 +97,7 @@ export function useAudioPlayer(
 
 			let source: AudioSource;
 			try {
-				source = await createAudioSource(track.url);
+				source = await createAudioSource(track.url, audioBlobCache);
 			} catch (sourceError) {
 				if (requestId !== loadRequestRef.current) return;
 				console.error("Unable to create selected audio source", sourceError);
@@ -135,7 +148,7 @@ export function useAudioPlayer(
 				}
 			}
 		},
-		[setCurrentTrackId, setError]
+		[audioBlobCache, setCurrentTrackId, setError]
 	);
 
 	const playTrack = React.useCallback(
@@ -235,9 +248,23 @@ export function useAudioPlayer(
 				return;
 			}
 
+			if (
+				decision.trackId === currentTrackIdRef.current &&
+				loadedTrackIdRef.current === decision.trackId &&
+				activeSourceRef.current
+			) {
+				const audio = audioRef.current;
+				if (audio) {
+					audio.currentTime = 0;
+					setCurrentTime(0);
+					void resumePlayback();
+				}
+				return;
+			}
+
 			void loadTrack(decision.trackId);
 		},
-		[loadTrack, stopPlayback]
+		[loadTrack, resumePlayback, stopPlayback]
 	);
 
 	const playPrevious = React.useCallback(() => navigateTrack(-1), [navigateTrack]);

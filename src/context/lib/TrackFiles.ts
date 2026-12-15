@@ -1,4 +1,6 @@
 import { parseBuffer, selectCover } from "music-metadata";
+import { getOrCreateAudioBlob } from "./AudioBlobCache";
+import type { AudioBlobCache } from "./AudioBlobCache";
 
 export interface AudioFileReference {
 	name: string;
@@ -152,10 +154,13 @@ export async function extractAudioMetadata(file: AudioFileReference): Promise<Au
 	}
 }
 
-export async function createAudioSource(fileUrl: string): Promise<AudioSource> {
+export async function createAudioSource(
+	fileUrl: string,
+	audioBlobCache: AudioBlobCache
+): Promise<AudioSource> {
 	if (/^https?:\/\//i.test(fileUrl)) return { url: fileUrl, isObjectUrl: false };
 	if (/^[a-z][a-z\d+.-]*:\/\//i.test(fileUrl) && !fileUrl.startsWith("file://")) {
-		return createObjectAudioSource(fileUrl);
+		return createObjectAudioSource(fileUrl, audioBlobCache);
 	}
 
 	const localFileUrl = fileUrl.startsWith("file://")
@@ -167,7 +172,7 @@ export async function createAudioSource(fileUrl: string): Promise<AudioSource> {
 		if (!internalUrl) throw new Error("Acode returned an empty internal URL.");
 		return { url: internalUrl, isObjectUrl: false };
 	} catch {
-		return createObjectAudioSource(fileUrl);
+		return createObjectAudioSource(fileUrl, audioBlobCache);
 	}
 }
 
@@ -175,12 +180,11 @@ export function releaseAudioSource(source: AudioSource): void {
 	if (source.isObjectUrl) URL.revokeObjectURL(source.url);
 }
 
-async function createObjectAudioSource(fileUrl: string): Promise<AudioSource> {
-	const fileData = await acode.fsOperation(fileUrl).readFile();
-	const audioBytes = toAudioBytes(fileData);
-	const ownedBytes = new Uint8Array(audioBytes.byteLength);
-	ownedBytes.set(audioBytes);
-	const blob = new Blob([ownedBytes.buffer], { type: getMimeType(fileUrl) });
+async function createObjectAudioSource(
+	fileUrl: string,
+	audioBlobCache: AudioBlobCache
+): Promise<AudioSource> {
+	const blob = await getOrCreateAudioBlob(audioBlobCache, fileUrl, getMimeType(fileUrl));
 	return { url: URL.createObjectURL(blob), isObjectUrl: true };
 }
 
