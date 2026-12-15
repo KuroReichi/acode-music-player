@@ -95,7 +95,9 @@ export function PlayerControls(): React.JSX.Element {
 			</button>
 
 			<button
-				aria-label="Repeat"
+				aria-label="Repeat current track"
+				aria-pressed={tracks.repeat}
+				title="Repeat current track"
 				style={{
 					borderRadius: "0.1rem",
 					borderBottomWidth: "0.15rem",
@@ -105,9 +107,9 @@ export function PlayerControls(): React.JSX.Element {
 						borderBottomColor: "var(--active-color)"
 					})
 				}}
-				onClick={() => tracks.setRepeatState(!tracks.repeat)}>
+				onClick={() => tracks.setRepeatState((enabled) => !enabled)}>
 				<Icon
-					name={tracks.repeat ? "repeat_one" : "repeat"}
+					name="repeat_one"
 					duration={0}
 				/>
 			</button>
