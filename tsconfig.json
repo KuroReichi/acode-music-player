@@ -6,11 +6,11 @@
 		"moduleResolution": "bundler",
 		"paths": {
 			"src/*": ["./src/*"],
-			"@kuro/css": ["./emotion/index.ts"],
 			"components/*": [
 				"./src/interface/components/*.tsx",
 				"./src/interface/components/base/*.tsx"
 			],
+			"@kuro/css": ["./src/stylesheet/index.ts"],
 			"@kuro/icon": ["./src/interface/icons/index.tsx"]
 		},
 		"jsx": "react-jsx",

@@ -1,5 +1,5 @@
 import createEmotion from "@emotion/css/create-instance";
-import plugin from "../plugin.json";
+import plugin from "src/../plugin.json";
 
 const emotion = createEmotion({
 	key: plugin.id.replace(/[^a-z-]/g, "-")
