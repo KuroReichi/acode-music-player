@@ -1,25 +1,48 @@
 import React from "react";
 
-const sOrientation: ScreenOrientation = window.screen.orientation;
-const getOrientation = () =>
-	sOrientation.type.includes("portrait")
-		? "portrait"
-		: sOrientation.type === "landscape-primary"
-			? "landscape"
-			: "landscape-secondary";
+export type Orientation = "portrait" | "landscape";
 
-export function useOrientation(): (
-	| ReturnType<typeof getOrientation>
-	| React.Dispatch<React.SetStateAction<ReturnType<typeof getOrientation>>>
-)[] {
-	const [orientation, setOrientation] =
-		React.useState<ReturnType<typeof getOrientation>>(getOrientation());
+export function useOrientation(): readonly [Orientation] {
+	const [orientation, setOrientation] = React.useState<Orientation>(getOrientation);
 
 	React.useEffect(() => {
-		const orientationEvent = () => setOrientation(getOrientation());
-		sOrientation.addEventListener("change", orientationEvent);
-		return () => sOrientation.removeEventListener("change", orientationEvent);
-	}, [setOrientation]);
+		if (typeof window === "undefined") return;
 
-	return [orientation, setOrientation];
+		const updateOrientation = () => setOrientation(getOrientation());
+		const screenOrientation = window.screen?.orientation;
+		const orientationQuery = window.matchMedia?.("(orientation: portrait)");
+		const supportsMediaQueryEvents = typeof orientationQuery?.addEventListener === "function";
+
+		screenOrientation?.addEventListener("change", updateOrientation);
+		window.addEventListener("resize", updateOrientation);
+		if (supportsMediaQueryEvents) {
+			orientationQuery.addEventListener("change", updateOrientation);
+		} else {
+			orientationQuery?.addListener(updateOrientation);
+		}
+
+		return () => {
+			screenOrientation?.removeEventListener("change", updateOrientation);
+			window.removeEventListener("resize", updateOrientation);
+			if (supportsMediaQueryEvents) {
+				orientationQuery?.removeEventListener("change", updateOrientation);
+			} else {
+				orientationQuery?.removeListener(updateOrientation);
+			}
+		};
+	}, []);
+
+	return [orientation];
+}
+
+function getOrientation(): Orientation {
+	if (typeof window === "undefined") return "portrait";
+
+	const orientationType = window.screen?.orientation?.type;
+	if (orientationType) return orientationType.includes("portrait") ? "portrait" : "landscape";
+
+	const orientationQuery = window.matchMedia?.("(orientation: portrait)");
+	if (orientationQuery) return orientationQuery.matches ? "portrait" : "landscape";
+
+	return window.innerHeight >= window.innerWidth ? "portrait" : "landscape";
 }

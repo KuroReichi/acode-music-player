@@ -1,5 +1,13 @@
 import React from "react";
 import type { MusicTrack } from "src/types/MusicTrack";
+import {
+	detachActiveSource,
+	getPlaybackStartError,
+	isNamedError,
+	useAudioPlayerLifecycle
+} from "./AudioPlayerLifecycle";
+import { createShuffleCycle, getProgressionDecision } from "./PlaybackProgression";
+import type { ShuffleCycle } from "./PlaybackProgression";
 import { createAudioSource, releaseAudioSource } from "./TrackFiles";
 import type { AudioSource } from "./TrackFiles";
 
@@ -12,30 +20,54 @@ export interface AudioPlayerState {
 	seek: (time: number) => void;
 	playPrevious: () => void;
 	playNext: () => void;
+	stopPlayback: () => void;
 }
 
 export function useAudioPlayer(
 	tracks: MusicTrack[],
 	currentTrackId: string | null,
+	currentTrackIdRef: React.RefObject<string | null>,
 	setCurrentTrackId: React.Dispatch<React.SetStateAction<string | null>>,
-	setError: React.Dispatch<React.SetStateAction<string | null>>
+	setError: React.Dispatch<React.SetStateAction<string | null>>,
+	shuffle: boolean,
+	repeat: boolean
 ): AudioPlayerState {
 	const [currentTime, setCurrentTime] = React.useState(0);
 	const [duration, setDuration] = React.useState(0);
 	const [isPlaying, setIsPlaying] = React.useState(false);
 
-	const audioRef = React.useRef<HTMLAudioElement | null>(null);
 	const tracksRef = React.useRef(tracks);
-	const currentTrackIdRef = React.useRef(currentTrackId);
+	const shuffleRef = React.useRef(shuffle);
+	const repeatRef = React.useRef(repeat);
+	const shuffleModeRef = React.useRef(shuffle);
+	const shuffleCycleRef = React.useRef<ShuffleCycle>({ trackIds: [], currentIndex: -1 });
 	const loadedTrackIdRef = React.useRef<string | null>(null);
+	const loadedRequestIdRef = React.useRef<number | null>(null);
 	const activeSourceRef = React.useRef<AudioSource | null>(null);
 	const loadRequestRef = React.useRef(0);
-	const playTrackRef = React.useRef<(trackId: string) => Promise<void>>(async () => undefined);
+	const navigateTrackRef = React.useRef<(direction: -1 | 1, automatic?: boolean) => void>(
+		() => undefined
+	);
 
 	tracksRef.current = tracks;
 	currentTrackIdRef.current = currentTrackId;
+	shuffleRef.current = shuffle;
+	repeatRef.current = repeat;
 
-	const playTrack = React.useCallback(
+	const audioRef = useAudioPlayerLifecycle({
+		currentTrackIdRef,
+		loadedTrackIdRef,
+		loadedRequestIdRef,
+		activeSourceRef,
+		loadRequestRef,
+		navigateTrackRef,
+		setCurrentTime,
+		setDuration,
+		setIsPlaying,
+		setError
+	});
+
+	const loadTrack = React.useCallback(
 		async (trackId: string) => {
 			const track = tracksRef.current.find((item) => item.id === trackId);
 			const audio = audioRef.current;
@@ -48,144 +80,192 @@ export function useAudioPlayer(
 			setCurrentTime(0);
 			setDuration(0);
 			setError(null);
-			audio.pause();
+			detachActiveSource(audio, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);
 
-			let source: AudioSource | null = null;
-
+			let source: AudioSource;
 			try {
 				source = await createAudioSource(track.url);
-				if (requestId !== loadRequestRef.current) {
-					releaseAudioSource(source);
-					return;
-				}
+			} catch (sourceError) {
+				if (requestId !== loadRequestRef.current) return;
+				console.error("Unable to create selected audio source", sourceError);
+				setError("Unable to load the selected audio file. Choose another file or retry.");
+				return;
+			}
 
-				if (activeSourceRef.current) releaseAudioSource(activeSourceRef.current);
-				activeSourceRef.current = source;
-				loadedTrackIdRef.current = trackId;
+			if (requestId !== loadRequestRef.current) {
+				releaseAudioSource(source);
+				return;
+			}
+
+			activeSourceRef.current = source;
+			loadedTrackIdRef.current = trackId;
+			loadedRequestIdRef.current = requestId;
+			try {
 				audio.src = source.url;
 				audio.load();
+			} catch (sourceError) {
+				if (requestId !== loadRequestRef.current) return;
+				console.error("Unable to attach selected audio source", sourceError);
+				detachActiveSource(audio, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);
+				setError("Unable to load the selected audio file. Choose another file or retry.");
+				return;
+			}
+
+			try {
 				await audio.play();
 			} catch (playError) {
-				if (requestId !== loadRequestRef.current) {
-					if (source && source !== activeSourceRef.current) releaseAudioSource(source);
+				if (requestId !== loadRequestRef.current) return;
+				console.error("Unable to start selected audio track", playError);
+				if (audio.error) {
+					detachActiveSource(
+						audio,
+						activeSourceRef,
+						loadedTrackIdRef,
+						loadedRequestIdRef
+					);
+					setCurrentTime(0);
+					setDuration(0);
+					setError(
+						"The selected audio source could not be loaded. Choose another file or retry."
+					);
+				} else if (audio.paused && isNamedError(playError, "AbortError")) {
 					return;
+				} else {
+					setError(getPlaybackStartError(playError));
 				}
-				console.error("Unable to play selected track", playError);
-				setIsPlaying(false);
-				setError("Unable to play the selected audio file.");
 			}
 		},
 		[setCurrentTrackId, setError]
 	);
 
-	playTrackRef.current = playTrack;
+	const playTrack = React.useCallback(
+		(trackId: string) => {
+			if (!tracksRef.current.some((track) => track.id === trackId)) return Promise.resolve();
+			shuffleModeRef.current = shuffleRef.current;
+			shuffleCycleRef.current = shuffleRef.current
+				? createShuffleCycle(
+						tracksRef.current.map((track) => track.id),
+						trackId
+					)
+				: { trackIds: [], currentIndex: -1 };
+			return loadTrack(trackId);
+		},
+		[loadTrack]
+	);
+
+	const stopPlayback = React.useCallback(() => {
+		loadRequestRef.current += 1;
+		detachActiveSource(audioRef.current, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);
+		setCurrentTime(0);
+		setDuration(0);
+	}, []);
+
+	const resumePlayback = React.useCallback(async () => {
+		const audio = audioRef.current;
+		const trackId = currentTrackIdRef.current;
+		const requestId = loadRequestRef.current;
+		if (!audio || !trackId || loadedTrackIdRef.current !== trackId) return;
+
+		try {
+			await audio.play();
+			if (requestId === loadRequestRef.current && loadedTrackIdRef.current === trackId) {
+				setError(null);
+			}
+		} catch (playError) {
+			if (requestId !== loadRequestRef.current || loadedTrackIdRef.current !== trackId) {
+				return;
+			}
+			console.error("Unable to resume audio playback", playError);
+			if (audio.error) {
+				detachActiveSource(audio, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);
+				setCurrentTime(0);
+				setDuration(0);
+				setError("The selected audio source could not be loaded.");
+			} else if (audio.paused && isNamedError(playError, "AbortError")) {
+				return;
+			} else {
+				setError(getPlaybackStartError(playError));
+			}
+		}
+	}, [setError]);
 
 	const togglePlayback = React.useCallback(() => {
 		const audio = audioRef.current;
 		const trackId = currentTrackIdRef.current;
 		if (!audio || !trackId) return;
 
-		if (audio.paused) {
-			if (loadedTrackIdRef.current !== trackId) {
-				void playTrack(trackId);
-				return;
-			}
-			audio.play().catch((playError) => {
-				console.error("Unable to resume playback", playError);
-				setError("Unable to resume playback.");
-			});
-		} else {
+		if (!audio.paused) {
 			audio.pause();
+			return;
 		}
-	}, [playTrack, setError]);
+
+		if (loadedTrackIdRef.current !== trackId) {
+			void playTrack(trackId);
+			return;
+		}
+
+		void resumePlayback();
+	}, [playTrack, resumePlayback]);
 
 	const seek = React.useCallback((time: number) => {
 		const audio = audioRef.current;
-		if (!audio || !Number.isFinite(audio.duration)) return;
+		if (!audio || !Number.isFinite(time) || !Number.isFinite(audio.duration)) return;
 
 		const nextTime = Math.max(0, Math.min(time, audio.duration));
 		audio.currentTime = nextTime;
 		setCurrentTime(nextTime);
 	}, []);
 
-	const skipTrack = React.useCallback(
-		(offset: number) => {
-			const trackList = tracksRef.current;
-			if (trackList.length === 0) return;
-
-			const currentIndex = trackList.findIndex(
-				(track) => track.id === currentTrackIdRef.current
+	const navigateTrack = React.useCallback(
+		(direction: -1 | 1, automatic = false) => {
+			const decision = getProgressionDecision(
+				tracksRef.current.map((track) => track.id),
+				currentTrackIdRef.current,
+				direction,
+				shuffleRef.current,
+				repeatRef.current,
+				shuffleCycleRef.current,
+				shuffleModeRef.current
 			);
-			const targetIndex =
-				currentIndex < 0
-					? offset > 0
-						? 0
-						: trackList.length - 1
-					: (currentIndex + offset + trackList.length) % trackList.length;
-			void playTrack(trackList[targetIndex].id);
+			shuffleCycleRef.current = decision.shuffleCycle;
+			shuffleModeRef.current = shuffleRef.current;
+
+			if (!decision.trackId) {
+				if (!automatic) stopPlayback();
+				return;
+			}
+
+			void loadTrack(decision.trackId);
 		},
-		[playTrack]
+		[loadTrack, stopPlayback]
 	);
 
-	React.useEffect(() => {
-		const audio = new Audio();
-		audio.preload = "metadata";
-		audioRef.current = audio;
+	const playPrevious = React.useCallback(() => navigateTrack(-1), [navigateTrack]);
+	const playNext = React.useCallback(() => navigateTrack(1), [navigateTrack]);
+	navigateTrackRef.current = navigateTrack;
 
-		const updateTime = () =>
-			setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
-		const updateDuration = () =>
-			setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-		const updatePlaying = () => setIsPlaying(!audio.paused);
-		const handleError = () => {
-			setIsPlaying(false);
-			setError("Unable to play the selected audio file.");
-		};
-		const playFollowingTrack = () => {
-			const currentIndex = tracksRef.current.findIndex(
-				(track) => track.id === currentTrackIdRef.current
-			);
-			const followingTrack = tracksRef.current[currentIndex + 1];
-			if (followingTrack) void playTrackRef.current(followingTrack.id);
-			else setIsPlaying(false);
-		};
-
-		audio.addEventListener("timeupdate", updateTime);
-		audio.addEventListener("loadedmetadata", updateDuration);
-		audio.addEventListener("durationchange", updateDuration);
-		audio.addEventListener("play", updatePlaying);
-		audio.addEventListener("pause", updatePlaying);
-		audio.addEventListener("ended", playFollowingTrack);
-		audio.addEventListener("error", handleError);
-
-		return () => {
-			loadRequestRef.current += 1;
-			audio.removeEventListener("timeupdate", updateTime);
-			audio.removeEventListener("loadedmetadata", updateDuration);
-			audio.removeEventListener("durationchange", updateDuration);
-			audio.removeEventListener("play", updatePlaying);
-			audio.removeEventListener("pause", updatePlaying);
-			audio.removeEventListener("ended", playFollowingTrack);
-			audio.removeEventListener("error", handleError);
-			audio.pause();
-			audio.removeAttribute("src");
-			audio.load();
-			if (activeSourceRef.current) {
-				releaseAudioSource(activeSourceRef.current);
-				activeSourceRef.current = null;
-			}
-			audioRef.current = null;
-		};
-	}, []);
-
-	return {
-		currentTime,
-		duration,
-		isPlaying,
-		playTrack,
-		togglePlayback,
-		seek,
-		playPrevious: () => skipTrack(-1),
-		playNext: () => skipTrack(1)
-	};
+	return React.useMemo(
+		() => ({
+			currentTime,
+			duration,
+			isPlaying,
+			playTrack,
+			togglePlayback,
+			seek,
+			playPrevious,
+			playNext,
+			stopPlayback
+		}),
+		[
+			currentTime,
+			duration,
+			isPlaying,
+			playTrack,
+			togglePlayback,
+			seek,
+			playPrevious,
+			playNext,
+			stopPlayback
+		]
+	);
 }

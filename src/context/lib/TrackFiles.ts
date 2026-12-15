@@ -1,6 +1,21 @@
+import { parseBuffer, selectCover } from "music-metadata";
+
 export interface AudioFileReference {
 	name: string;
 	url: string;
+}
+
+export interface AudioScanResult {
+	files: AudioFileReference[];
+	scanErrorCount: number;
+}
+
+export interface AudioMetadataResult {
+	title?: string;
+	artist?: string;
+	album?: string;
+	artworkUrl?: string;
+	warning?: string;
 }
 
 export interface AudioSource {
@@ -38,37 +53,103 @@ const mimeTypes: Record<string, string> = {
 	"3gp": "audio/3gpp"
 };
 
+const artworkMimeTypes = new Set([
+	"image/avif",
+	"image/bmp",
+	"image/gif",
+	"image/heic",
+	"image/heif",
+	"image/jpeg",
+	"image/png",
+	"image/tiff",
+	"image/webp"
+]);
+
 export function isAudioFile(fileName: string): boolean {
 	const extension = getExtension(fileName);
 	return extension !== null && supportedExtensions.has(extension);
 }
 
-export async function scanAudioFolder(folderUrl: string): Promise<AudioFileReference[]> {
-	const fileSystem = acode.require("fsOperation");
+export async function scanAudioFolder(folderUrl: string): Promise<AudioScanResult> {
 	const directoryQueue = [folderUrl];
 	const scannedDirectories = new Set<string>();
 	const audioFiles: AudioFileReference[] = [];
+	let scanErrorCount = 0;
 
 	for (let directoryIndex = 0; directoryIndex < directoryQueue.length; directoryIndex += 1) {
 		const directoryUrl = directoryQueue[directoryIndex];
 		if (scannedDirectories.has(directoryUrl)) continue;
 		scannedDirectories.add(directoryUrl);
 
-		const directory = await fileSystem(directoryUrl);
-		const entries = await directory.lsDir();
-
-		for (const entry of entries) {
-			if (entry.isDirectory && !entry.isLink) {
-				directoryQueue.push(entry.url);
-			} else if (entry.isFile && isAudioFile(entry.name)) {
-				audioFiles.push({ name: entry.name, url: entry.url });
+		try {
+			const entries = await acode.fsOperation(directoryUrl).lsDir();
+			for (const entry of entries) {
+				if (entry.isLink) continue;
+				if (entry.isDirectory) {
+					directoryQueue.push(entry.url);
+				} else if (entry.isFile && isAudioFile(entry.name)) {
+					audioFiles.push({ name: entry.name, url: entry.url });
+				}
 			}
+		} catch (error) {
+			console.error("Unable to scan audio directory", directoryUrl, error);
+			if (directoryUrl === folderUrl) {
+				throw new Error("Unable to read the selected music folder.");
+			}
+			scanErrorCount += 1;
 		}
 	}
 
-	return audioFiles.sort((firstFile, secondFile) =>
-		firstFile.name.localeCompare(secondFile.name)
-	);
+	return {
+		files: audioFiles.sort((firstFile, secondFile) =>
+			firstFile.name.localeCompare(secondFile.name)
+		),
+		scanErrorCount
+	};
+}
+
+export async function extractAudioMetadata(file: AudioFileReference): Promise<AudioMetadataResult> {
+	try {
+		const fileData = await acode.fsOperation(file.url).readFile();
+		const audioBytes = toAudioBytes(fileData);
+		const metadata = await parseBuffer(audioBytes, {
+			path: file.name,
+			size: audioBytes.byteLength,
+			mimeType: getMimeType(file.name)
+		});
+		const result: AudioMetadataResult = {
+			title: getUsableText(metadata.common.title),
+			artist: getUsableText(metadata.common.artist),
+			album: getUsableText(metadata.common.album)
+		};
+
+		try {
+			const picture = selectCover(metadata.common.picture);
+			const artworkMimeType = getArtworkMimeType(picture?.format);
+			if (
+				!picture ||
+				!artworkMimeType ||
+				!(picture.data instanceof Uint8Array) ||
+				picture.data.byteLength === 0
+			) {
+				return result;
+			}
+
+			const artworkBytes = new Uint8Array(picture.data.byteLength);
+			artworkBytes.set(picture.data);
+			result.artworkUrl = URL.createObjectURL(
+				new Blob([artworkBytes.buffer], { type: artworkMimeType })
+			);
+		} catch (artworkError) {
+			console.error("Unable to extract embedded artwork", file.name, artworkError);
+			result.warning = "Embedded artwork could not be read.";
+		}
+
+		return result;
+	} catch (error) {
+		console.error("Unable to extract audio metadata", file.name, error);
+		return { warning: "Audio metadata could not be read." };
+	}
 }
 
 export async function createAudioSource(fileUrl: string): Promise<AudioSource> {
@@ -79,10 +160,12 @@ export async function createAudioSource(fileUrl: string): Promise<AudioSource> {
 
 	const localFileUrl = fileUrl.startsWith("file://")
 		? fileUrl
-		: "file://" + (fileUrl.startsWith("/") ? "" : "/") + fileUrl;
+		: `file://${fileUrl.startsWith("/") ? "" : "/"}${fileUrl}`;
 
 	try {
-		return { url: await acode.toInternalUrl(localFileUrl), isObjectUrl: false };
+		const internalUrl = await acode.toInternalUrl(localFileUrl);
+		if (!internalUrl) throw new Error("Acode returned an empty internal URL.");
+		return { url: internalUrl, isObjectUrl: false };
 	} catch {
 		return createObjectAudioSource(fileUrl);
 	}
@@ -93,10 +176,22 @@ export function releaseAudioSource(source: AudioSource): void {
 }
 
 async function createObjectAudioSource(fileUrl: string): Promise<AudioSource> {
-	const fileSystem = await acode.require("fsOperation")(fileUrl);
-	const fileData = await fileSystem.readFile();
-	const blob = new Blob([fileData], { type: getMimeType(fileUrl) });
+	const fileData = await acode.fsOperation(fileUrl).readFile();
+	const audioBytes = toAudioBytes(fileData);
+	const ownedBytes = new Uint8Array(audioBytes.byteLength);
+	ownedBytes.set(audioBytes);
+	const blob = new Blob([ownedBytes.buffer], { type: getMimeType(fileUrl) });
 	return { url: URL.createObjectURL(blob), isObjectUrl: true };
+}
+
+function toAudioBytes(fileData: unknown): Uint8Array {
+	if (fileData instanceof ArrayBuffer) return new Uint8Array(fileData);
+
+	if (ArrayBuffer.isView(fileData) && fileData.buffer instanceof ArrayBuffer) {
+		return new Uint8Array(fileData.buffer, fileData.byteOffset, fileData.byteLength);
+	}
+
+	throw new TypeError("Acode returned an unsupported audio file data format.");
 }
 
 function getExtension(fileName: string): string | null {
@@ -105,9 +200,19 @@ function getExtension(fileName: string): string | null {
 	return fileName.slice(extensionSeparator + 1).toLowerCase();
 }
 
-function getMimeType(fileUrl: string): string {
-	const extension = getExtension(fileUrl);
+function getMimeType(fileName: string): string {
+	const extension = getExtension(fileName);
 	return extension
 		? (mimeTypes[extension] ?? "application/octet-stream")
 		: "application/octet-stream";
+}
+
+function getArtworkMimeType(mimeType: string | undefined): string | null {
+	if (!mimeType) return null;
+	const normalizedMimeType = mimeType.toLowerCase().split(";")[0].trim();
+	return artworkMimeTypes.has(normalizedMimeType) ? normalizedMimeType : null;
+}
+
+function getUsableText(value: unknown): string | undefined {
+	return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
