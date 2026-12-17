@@ -5,6 +5,7 @@ import { Skeleton } from "components/Skeleton";
 import { TrackProgress } from "components/TrackProgress";
 import { PlayerControls } from "components/PlayerControls";
 import { QueuePanel } from "components/QueuePanel";
+import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
 export default (): PageRegistration => {
 	return {
@@ -21,18 +22,40 @@ export default (): PageRegistration => {
 						className={css({
 							display: "flex",
 							flexDirection: "column",
-							minHeigbt: 0,
+							minHeight: 0,
 							gap: "0.75rem",
+							...(orientation === "landscape" && {
+								justifyContent: "center"
+							}),
 							boxSizing: "border-box",
 							padding: "1rem",
 							"> *": { width: "100%" }
 						})}>
-						<div style={{ aspectRatio: 1 }}>
+						<div style={{ aspectRatio: 1, borderRadius: "1.5rem" }}>
 							{tracks.currentTrack ? (
-								<img
-									width="100%"
-									src={tracks.currentTrack.artworkUrl}
-								/>
+								tracks.currentTrack.artworkUrl ? (
+									<img
+										width="100%"
+										src={tracks.currentTrack.artworkUrl}
+									/>
+								) : (
+									<div
+										style={{
+											display: "flex",
+											justifyContent: "center",
+											alignItems: "center",
+											width: "100%",
+											aspectRatio: 1,
+											background: "rgba(0, 0, 0, 0.16)",
+											borderRadius: "0.5rem"
+										}}>
+										<Icon
+											name="music_note_2"
+											size="2rem"
+											color="var(--primary-text-color)"
+										/>
+									</div>
+								)
 							) : (
 								<Skeleton
 									slope={25}
@@ -48,6 +71,7 @@ export default (): PageRegistration => {
 								justifyContent: "center",
 								alignItems: "flex-start",
 								color: "var(--primary-text-color)",
+								marginTop: "0.5rem",
 								"span": {
 									display: "block",
 									maxWidth: "80%",

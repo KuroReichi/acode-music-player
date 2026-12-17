@@ -30,8 +30,6 @@ export default function QueueList({
 			flex: "1 1 0%",
 			minWidth: 0,
 			minHeight: 0,
-			maxHeight: "100%",
-			width: "100%",
 			flexDirection: "column",
 			gap: "0.35rem",
 			margin: 0,
@@ -136,7 +134,7 @@ export default function QueueList({
 								data-queue-track-id={track.id}
 								type="button"
 								aria-pressed={selected}
-								aria-label={"Play " + track.title}>
+								aria-label={track.title}>
 								<span
 									data-queue-drag-handle=""
 									aria-hidden="true">
@@ -145,37 +143,72 @@ export default function QueueList({
 										color="var(--primary-text-color)"
 									/>
 								</span>
-								<img
-									src={track.artworkUrl}
+								<div
 									style={{
-										width: "36px",
-										aspectRatio: 1,
-										borderRadius: "0.5rem"
-									}}
-								/>
-								<span
-									className={css({
 										display: "flex",
-										flex: "1 1 auto",
-										flexDirection: "column",
-										justifyContent: "space-around",
-										alignItems: "flex-start",
-										"span": {
-											display: "block",
-											maxWidth: "100%",
-											fontSize: "1rem",
+										boxSizing: "border-box",
+										flexDirection: "row",
+										gap: "0.75rem",
+										alignItems: "center",
+										flex: "1 1 0%",
+										minWidth: 0,
+										overflow: "hidden"
+									}}>
+									{track.artworkUrl ? (
+										<img
+											src={track.artworkUrl}
+											style={{
+												minWidth: "36px",
+												maxHeight: "36px",
+												aspectRatio: 1,
+												borderRadius: "0.5rem"
+											}}
+										/>
+									) : (
+										<div
+											style={{
+												display: "flex",
+												justifyContent: "center",
+												alignItems: "center",
+												minWidth: "36px",
+												maxWidth: "36px",
+												aspectRatio: 1,
+												background: "rgba(0, 0, 0, 0.16)",
+												borderRadius: "0.5rem"
+											}}>
+											<Icon
+												name="music_note_2"
+												color="var(--primary-text-color)"
+											/>
+										</div>
+									)}
+									<span
+										className={css({
+											display: "flex",
+											flex: "1 1 0%",
+											minWidth: 0,
 											overflow: "hidden",
-											whiteSpace: "nowrap",
-											textOverflow: "ellipsis",
-											"&:last-child": {
-												fontSize: "0.8rem",
-												opacity: 0.7
+											flexDirection: "column",
+											justifyContent: "space-around",
+											alignItems: "flex-start",
+											"span": {
+												display: "block",
+												width: "100%",
+												minWidth: 0,
+												overflow: "hidden",
+												whiteSpace: "nowrap",
+												textOverflow: "ellipsis",
+												fontSize: "1rem",
+												"&:last-child:not([title])": {
+													fontSize: "0.8rem",
+													opacity: 0.7
+												}
 											}
-										}
-									})}>
-									<span>{track.title}</span>
-									<span>{track.artist}</span>
-								</span>
+										})}>
+										<span title={track.title}>{track.title}</span>
+										{track.artist && <span children={track.artist} />}
+									</span>
+								</div>
 								<Icon
 									name="more_vert"
 									color="var(--primary-text-color)"
