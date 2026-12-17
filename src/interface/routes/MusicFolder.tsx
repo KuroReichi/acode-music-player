@@ -1,7 +1,7 @@
 import React from "react";
 import { css } from "@kuro/css";
 import LibraryTree from "components/LibraryTree";
-import { useMusicLibrary, useTracks } from "src/context";
+import { useMusicLibrary, useTracks, useOrientation } from "src/context";
 import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
 
@@ -14,6 +14,7 @@ export default (): PageRegistration => {
 			component: (): React.JSX.Element => {
 				const library = useMusicLibrary();
 				const tracks = useTracks();
+				const [orientation] = useOrientation();
 				return (
 					<div
 						className={css({
@@ -59,7 +60,7 @@ export default (): PageRegistration => {
 						<div
 							className={css({
 								display: "flex",
-								flexDirection: "column",
+								flexDirection: "row",
 								boxSizing: "border-box",
 								justifyContent: "center",
 								alignItems: "center",
@@ -72,27 +73,31 @@ export default (): PageRegistration => {
 									display: "flex",
 									flexDirection: "row",
 									alignItems: "center",
+									justifyContent: "flex-start",
 									gap: "0.5rem"
 								}}>
-								<Icon name="library_add" />
+								<Icon name="newsstand" />
 								Library
 							</h2>
 							<div
-								className={css({
+								style={{
 									display: "flex",
 									flexDirection: "row",
-									justifyContent: "flex-start",
 									alignItems: "center",
-									gap: "0.5rem",
-									color: "var(--button-text-color)"
-								})}>
-								<button onClick={() => void library.addLibraryItem("folder")}>
+									justifyContent: "flex-end",
+									gap: "0.5rem"
+								}}>
+								<button
+									aria-label="Add Folder"
+									onClick={() => void library.addLibraryItem("folder")}>
 									<i className="icon folder-add" />
-									Add Folder
+									{orientation === "portrait" && <span>Add Folder</span>}
 								</button>
-								<button onClick={() => void library.addLibraryItem("file")}>
+								<button
+									aria-label="Add File"
+									onClick={() => void library.addLibraryItem("file")}>
 									<i className="icon document-add" />
-									Add File
+									{orientation === "portrait" && <span>Add File</span>}
 								</button>
 							</div>
 						</div>

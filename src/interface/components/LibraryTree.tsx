@@ -50,7 +50,7 @@ export default function LibraryTree({
 						overflowY: "scroll",
 						width: "100%",
 						height: "100%",
-						'.tile[data-type="root"]': {
+						".tile[data-root]": {
 							zIndex: 100,
 							display: "flex",
 							position: "sticky",
@@ -63,6 +63,10 @@ export default function LibraryTree({
 								whiteSpace: "nowrap !important",
 								textOverflow: "ellipsis!important"
 							}
+						},
+						'.tile[data-type="file"]:not([data-root])': {
+							"&:hover": { background: "rgba(0,0,0,0.1)" },
+							".text": { paddingRight: "24px" }
 						}
 					}),
 				isRootChild &&
@@ -116,7 +120,8 @@ export default function LibraryTree({
 								className={clsx("list collapsible", isOpen && "open")}>
 								<div
 									className="tile light"
-									data-type={isRoot ? "root" : "dir"}
+									data-type="dir"
+									{...(isRoot ? { "data-root": "" } : {})}
 									data-url={item.url}
 									data-name={item.name}
 									role="button"
@@ -179,8 +184,21 @@ export default function LibraryTree({
 							className={clsx("tile", "light")}
 							data-url={item.url}
 							data-name={item.name}
-							data-type={isRoot ? "root" : "file"}
+							data-type="file"
+							{...(isRoot ? { "data-root": "" } : {})}
 							title={item.url}
+							onClick={
+								isRoot
+									? undefined
+									: (event) =>
+											handleChildContextMenu(
+												event,
+												item,
+												onAddToQueue,
+												onRefreshFolder,
+												onRemoveFromLibrary
+											)
+							}
 							onContextMenu={
 								isRoot
 									? undefined

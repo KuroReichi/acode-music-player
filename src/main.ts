@@ -23,8 +23,6 @@ if (window.acode) {
 						display: "flex",
 						flexDirection: "column",
 						flex: "1 1 auto",
-						height: "100%",
-						maxHeight: "100%",
 						minHeight: 0,
 						minWidth: 0,
 						overflow: "hidden"
