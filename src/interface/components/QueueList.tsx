@@ -41,6 +41,12 @@ export default function QueueList({
 			"li": {
 				flex: "0 0 auto",
 				position: "relative",
+				"&[data-active]": {
+					zIndex: 20,
+					position: "sticky",
+					top: 0,
+					bottom: 0
+				},
 				transition: "opacity 0.15s ease, transform 0.15s ease",
 				"&[data-dragging=true]": {
 					opacity: 0.4,
@@ -122,6 +128,7 @@ export default function QueueList({
 					return (
 						<li
 							key={track.id}
+							{...(selected && { "data-active": "" })}
 							data-dragging={
 								dragState?.sourceTrackId === track.id ? "true" : undefined
 							}
