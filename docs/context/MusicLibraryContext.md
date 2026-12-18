@@ -29,14 +29,21 @@ A library item has a **name**, a **type** (**"file"** or **"folder"**), and an A
 
 **addLibraryItem("file")** opens Acode's file picker. Unsupported files and duplicate root entries with the same type and URL are ignored; unsupported files produce a warning. **addLibraryItem("folder")** recursively scans the selected folder and retains it only when supported audio is found. Scan progress updates the visible tree. Folder exclusions follow Acode's **excludeFolders** setting, symbolic links are skipped, and repeated directory URLs are not rescanned. Partial directory failures produce a warning while successful files remain available.
 
-The library scanner accepts these case-insensitive extensions: **.3ga**, **.aac**, **.aif**, **.aifc**, **.aiff**, **.alac**, **.amr**, **.ape**, **.au**, **.caf**, **.dff**, **.dsf**, **.flac**, **.m4a**, **.m4b**, **.m4p**, **.mid**, **.midi**, **.mka**, **.mp3**, **.mpc**, **.oga**, **.ogg**, **.opus**, **.mp1**, **.mp2**, **.mpga**, **.tta**, **.voc**, **.wav**, **.weba**, **.wma**, and **.wv**. This allowlist differs from the queue import allowlist documented in [Track Import](./TrackImport.md).
+Library and Queue share the case-insensitive extension registry in `src/media/AudioFormatRegistry.ts`. It preserves the union of formats previously recognized by either feature and marks each format as `html-audio` or `metadata-only`. Library can recognize metadata-only formats; Queue only accepts formats marked `html-audio`.
 
 ## Library and queue are separate
 
-Saving a file or folder in the Library does not add it to the playback queue. The Library tree offers separate queue actions: a file is added through **addFileToQueue({ name, url })**, while a folder is scanned through **addFolderToQueue(url)**. Those methods come from **useTracks()**, use the queue import rules, and do not alter the saved library tree. See [Tracks Context](./TracksContext.md) and [Track Import](./TrackImport.md).
+Saving a file or folder in the Library does not add it to the playback queue. The Library tree offers separate queue actions: a file is added through `addFileToQueue(file)`, while a loaded folder is flattened into cached file references and passed to `addFilesToQueue(files)`. `addFolderToQueue(url)` remains the fallback for an unloaded or external folder. All three methods come from `useTracks()` and do not alter the saved library tree. See [Tracks Context](./TracksContext.md) and [Track Import](./TrackImport.md).
 
 ## Persistence
 
-The library is saved under the plugin database key **music-library**. It stores file/folder references and tree state, not file bytes, playback position, parsed metadata, or artwork. The provider loads and normalizes saved data when it initializes. A legacy unscoped key, **music-player:library:v1**, is used as a migration fallback when current library data is not an array; migrated data is written under **music-library** and the old key is retained. See [Database documentation](../database/Database.md) for storage and migration details.
+The library is saved under the plugin database key **music-library**. It stores file/folder references, tree state, and optional file fingerprints (`size`, `modifiedDate`, and `statResolved`), not file bytes, parsed metadata, playback position, or artwork. The provider loads and normalizes saved data when it initializes. A legacy unscoped key, **music-player:library:v1**, is used as a migration fallback when current library data is not an array; migrated data is written under **music-library** and the old key is retained. See [Database documentation](../database/Database.md) for storage and migration details.
 
 Committed library changes are saved before context state is published. Folder scans can publish temporary progress state before the final save. Read/write failures are logged; the loader falls back to an empty library if loading fails.
+
+
+## Shared asset cache
+
+When a file or folder is scanned, Library calls `audioAssetCache.preloadLibraryAsset(file)`. For playable local audio, this prepares metadata and the playback Blob from the same file read. File fingerprints are retained in Library items so later Queue imports can resolve to the same cache key without another stat call.
+
+Library-preloaded Blobs are unpinned and can be removed by the cache LRU budget. When a loaded folder is added to Queue, its cached file references are passed directly to `addFilesToQueue()`; Queue acquires a lease for every prepared track and pins those Blobs until tracks are removed or Queue is cleared.

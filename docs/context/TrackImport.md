@@ -4,7 +4,7 @@ The public import API is provided by `useTracks()`. The internal `useTrackImport
 
 ## Consumer API
 
-`addFile()` opens the Acode file picker. `addFolder()` opens the folder picker, scans supported files, and imports them. Both return `Promise<void>` and update `isLoading` and `error` in the tracks context. `addFileToQueue(file)` accepts a file reference with `name` and `url`, while `addFolderToQueue(folderUrl)` scans a supplied folder URL; these methods skip the picker. All four methods add to the in-memory queue rather than the saved Library.
+`addFile()` opens the Acode file picker. `addFolder()` opens the folder picker, scans supported files, and imports them. Both return `Promise<void>` and update `isLoading` and `error` in the tracks context. `addFileToQueue(file)` accepts one file reference, `addFilesToQueue(files)` accepts an existing list of file references, and `addFolderToQueue(folderUrl)` scans a supplied folder URL. These methods skip the picker. All methods add to the in-memory queue rather than the saved Library. Prefer `addFilesToQueue()` when a caller already has a loaded Library tree so the folder is not scanned again.
 
 ```tsx
 import type React from "react";
@@ -33,7 +33,7 @@ function ImportToolbar(): React.JSX.Element {
 }
 ```
 
-The Library route's Add File and Add Folder buttons save entries through `useMusicLibrary()`; they do not add them directly to the queue. Its tree provides separate actions that use `addFileToQueue()` or `addFolderToQueue()`. See [Music Library Context](./MusicLibraryContext.md) for the persistent-library flow.
+The Library route's Add File and Add Folder buttons save entries through `useMusicLibrary()`; they do not add them directly to the queue. Its tree provides separate actions: files use `addFileToQueue()`, while a loaded folder is flattened into file references and passed to `addFilesToQueue()`. An unloaded folder falls back to `addFolderToQueue()`. See [Music Library Context](./MusicLibraryContext.md) for the persistent-library flow.
 
 Direct queue-import methods can be used when a file reference or folder URL is already available:
 
@@ -57,7 +57,7 @@ function AddExistingItems(): React.JSX.Element {
 
 ## Import workflow
 
-`TrackImport.ts` handles picker state and loading. `TrackImportBatch.ts` deduplicates and processes files. `TrackFiles.ts` owns Acode filesystem access and metadata/source helpers.
+`TrackImport.ts` handles picker state and loading. `TrackImportBatch.ts` deduplicates files and acquires Queue-owned assets. `AudioScanner.ts` owns directory traversal, `AudioFormatRegistry.ts` owns the unified extension registry, and `AudioAssetCache.ts` owns metadata, playback Blobs, and leases.
 
 ```mermaid
 flowchart TD
@@ -86,11 +86,11 @@ flowchart TD
 
 ## Supported files and scanning
 
-The queue importer accepts AAC, FLAC, M4A, MP3, OGA, OGG, Opus, WAV, WEBA, WEBM, WMA, and 3GP. File names are compared case-insensitively. The saved Library uses a separate, broader extension allowlist; see [Music Library Context](./MusicLibraryContext.md).
+Library and Queue share one case-insensitive extension registry in `src/media/AudioFormatRegistry.ts`. It retains the union of formats previously recognized by either feature. Formats marked `html-audio` can enter Queue; formats marked `metadata-only` remain recognizable in Library but are not sent to HTML audio playback because browser codec support is not assumed.
 
-Queue folder scanning uses breadth-first traversal. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
+Queue folder scanning uses the shared breadth-first scanner only when a caller supplies a folder URL without an already-loaded Library tree. A loaded Library folder is flattened and passed to `addFilesToQueue()`, so Queue does not call `lsDir()` for that folder again. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
 
-Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Metadata parsing is limited to four active jobs per `TracksProvider`, even when multiple import requests overlap. This caps simultaneous file reads and parser memory use.
+Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Metadata parsing and playback source preparation are independently limited by the shared asset cache. For a local playable file with no cached data, one file read supplies both `music-metadata` parsing and the retained playback Blob. Queue acquires its lease before preparation so the resulting Blob cannot be evicted while the track remains queued.
 
 ## Metadata and artwork
 
@@ -134,7 +134,8 @@ flowchart LR
 - `clearTracks()` invalidates the current import generation, clears pending reservations, releases owned artwork, stops playback, clears selection and collection, and clears the context error.
 - A result from an older import generation cannot repopulate the cleared collection.
 - Duplicate or stale artwork URLs that are not adopted by a track are released immediately.
-- The audio source URL is a separate resource owned by the audio player, not the importer.
+- The cached audio Blob is shared by Library and Queue through `AudioAssetCache`; Queue leases own its lifetime while a track is queued.
+- The audio element receives a per-play object URL. Detaching playback revokes that object URL, not the cached Blob.
 
 ## Failure behavior
 
@@ -154,3 +155,14 @@ flowchart LR
 3. Use `useMusicLibrary()` for persistent library entries; do not treat saved library items as queue state.
 4. Do not create or revoke artwork URLs from page components.
 5. Use `removeTrack()` or `clearTracks()` so the provider can clean up resources.
+
+
+## Queue import API
+
+```ts
+addFileToQueue(file: AudioFileReference): Promise<void>;
+addFilesToQueue(files: AudioFileReference[]): Promise<void>;
+addFolderToQueue(folderUrl: string): Promise<void>;
+```
+
+Use `addFilesToQueue()` whenever a caller already owns a completed scan result, especially from a loaded Library folder. Use `addFolderToQueue()` for an external or unloaded folder only.

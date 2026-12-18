@@ -37,7 +37,8 @@
 	"scripts": {
 		"dev": "node ./scripts/ESBuildConfig.mjs --serve",
 		"build": "tsc --noEmit && node ./scripts/ESBuildConfig.mjs",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"test": "node --experimental-strip-types --experimental-default-type=module --test tests/*.test.mjs"
 	},
 	"browserslist": "cover 100%,not android < 5"
 }
