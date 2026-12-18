@@ -37,6 +37,30 @@ test("Library persistence uses IndexedDB and migrates the previous local storage
 	assert.match(context, /publishLibraryItems\(items, libraryItemsRef, setLibraryItems\)/);
 });
 
+test("Queue promotes pending Library preload work and pins the asset before waiting", async () => {
+	const source = await readProjectSource("src/media/AudioAssetCache.ts");
+	const scheduleStart = source.indexOf("scheduleLibraryPreload(files");
+	const queueStart = source.indexOf("async prepareQueueAsset");
+	const queueEnd = source.indexOf("async acquireQueueAsset", queueStart);
+	assert.ok(scheduleStart >= 0);
+	assert.ok(queueStart > scheduleStart);
+	assert.ok(queueEnd > queueStart);
+
+	const scheduleMethod = source.slice(scheduleStart, queueStart);
+	const queueMethod = source.slice(queueStart, queueEnd);
+	const promotionIndex = queueMethod.indexOf("this.#libraryPreloadQueue.delete(cacheKey)");
+	const leaseIndex = queueMethod.indexOf("entry.queueLeaseCount += 1");
+
+	assert.ok(scheduleMethod.includes("this.#libraryPreloadQueue.has(cacheKey)"));
+	assert.ok(scheduleMethod.includes("entry?.preparationPromise"));
+	assert.ok(promotionIndex >= 0);
+	assert.ok(leaseIndex > promotionIndex);
+	assert.ok(queueMethod.includes("this.#playbackInFlightJoins += 1"));
+	assert.ok(source.includes("await entry.preparationPromise"));
+	assert.ok(source.includes("audioFileReads: this.#audioFileReads"));
+	assert.ok(source.includes("playbackEvictions: this.#playbackEvictions"));
+});
+
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {
 	const source = await readProjectSource("src/media/AudioScanner.ts");
 	const wrapperStart = source.indexOf("export default function scanAudioFolder");
