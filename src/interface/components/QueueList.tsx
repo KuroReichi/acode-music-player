@@ -1,5 +1,6 @@
 import React from "react";
 import { css } from "@kuro/css";
+import { useTracks } from "src/context";
 import Icon from "@kuro/icon";
 import type { MusicTrack } from "src/types/MusicTrack";
 import useQueueDrag from "./QueueDrag";
@@ -23,6 +24,7 @@ export default function QueueList({
 	onReorderTrack,
 	onRemoveTrack
 }: QueueListProps): React.JSX.Element {
+	const { togglePlayback } = useTracks();
 	const { containerRef, dragState } = useQueueDrag(tracks, onReorderTrack);
 	const listClassName =
 		css({
@@ -142,7 +144,9 @@ export default function QueueList({
 								type="button"
 								aria-pressed={selected}
 								aria-label={track.title}
-								onClick={() => onSelectTrack(track.id)}>
+								onClick={() =>
+									selected ? togglePlayback() : onSelectTrack(track.id)
+								}>
 								<span
 									data-queue-drag-handle=""
 									aria-hidden="true">
@@ -178,8 +182,7 @@ export default function QueueList({
 												display: "flex",
 												justifyContent: "center",
 												alignItems: "center",
-												minWidth: "36px",
-												maxWidth: "36px",
+												width: "36px",
 												aspectRatio: 1,
 												background: "rgba(0, 0, 0, 0.16)",
 												borderRadius: "0.5rem"

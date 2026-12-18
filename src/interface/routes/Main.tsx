@@ -31,7 +31,15 @@ export default (): PageRegistration => {
 							padding: "1rem",
 							"> *": { width: "100%" }
 						})}>
-						<div style={{ aspectRatio: 1, borderRadius: "1.5rem" }}>
+						<div
+							className={css({
+								display: "flex",
+								width: "100%",
+								aspectRatio: 1,
+								"> * ": {
+									borderRadius: "1.5rem"
+								}
+							})}>
 							{tracks.currentTrack ? (
 								tracks.currentTrack.artworkUrl ? (
 									<img
@@ -45,9 +53,8 @@ export default (): PageRegistration => {
 											justifyContent: "center",
 											alignItems: "center",
 											width: "100%",
-											aspectRatio: 1,
-											background: "rgba(0, 0, 0, 0.16)",
-											borderRadius: "0.5rem"
+											height: "100%",
+											background: "rgba(0, 0, 0, 0.16)"
 										}}>
 										<Icon
 											name="music_note_2"
@@ -70,12 +77,14 @@ export default (): PageRegistration => {
 								flexWrap: "nowrap",
 								justifyContent: "center",
 								alignItems: "flex-start",
-								color: "var(--primary-text-color)",
 								marginTop: "0.5rem",
+								gap: "0.5rem",
+								color: "var(--primary-text-color)",
 								"span": {
 									display: "block",
 									maxWidth: "80%",
 									fontSize: "1rem",
+									lineHeight: 1,
 									overflow: "hidden",
 									whiteSpace: "nowrap",
 									textOverflow: "ellipsis",
@@ -88,7 +97,7 @@ export default (): PageRegistration => {
 							<span>{tracks.currentTrack?.title ?? "Untitled"}</span>
 							<span>
 								{tracks.currentTrack
-									? tracks.currentTrack.artist
+									? (tracks.currentTrack.artist ?? "Unknown Artist")
 									: "Unknown Artist"}
 							</span>
 						</div>
