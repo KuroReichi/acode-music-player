@@ -15,6 +15,7 @@ interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	moveTrack: (trackId: string, direction: -1 | 1) => void;
 	reorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
@@ -134,6 +135,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			addFile: importer.addFile,
 			addFolder: importer.addFolder,
 			addFileToQueue: importer.addFileToQueue,
+			addFilesToQueue: importer.addFilesToQueue,
 			addFolderToQueue: importer.addFolderToQueue,
 			moveTrack,
 			reorderTrack,

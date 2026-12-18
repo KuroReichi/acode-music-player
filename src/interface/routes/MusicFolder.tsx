@@ -4,6 +4,8 @@ import LibraryTree from "components/LibraryTree";
 import { useMusicLibrary, useTracks, useOrientation } from "src/context";
 import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
+import type { AudioFileReference } from "src/media/AudioFileReference";
+import type { LibraryItem } from "src/types/LibraryItem";
 
 export default (): PageRegistration => {
 	return {
@@ -121,7 +123,12 @@ export default (): PageRegistration => {
 								}
 								onAddToQueue={(item) => {
 									if (item.type === "folder") {
-										void tracks.addFolderToQueue(item.url);
+										const files = collectLibraryAudioFiles(item);
+										if (item.isLoaded === true && files.length > 0) {
+											void tracks.addFilesToQueue(files);
+										} else {
+											void tracks.addFolderToQueue(item.url);
+										}
 									} else {
 										void tracks.addFileToQueue(item);
 									}
@@ -138,3 +145,16 @@ export default (): PageRegistration => {
 		}
 	};
 };
+
+function collectLibraryAudioFiles(item: LibraryItem): AudioFileReference[] {
+	if (item.type === "file") {
+		return [{
+			name: item.name,
+			url: item.url,
+			size: item.size,
+			modifiedDate: item.modifiedDate,
+			statResolved: item.statResolved === true
+		}];
+	}
+	return (item.children ?? []).flatMap(collectLibraryAudioFiles);
+}

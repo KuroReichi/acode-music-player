@@ -64,7 +64,7 @@ export default class MusicLibrary {
 				}
 
 				await mapWithConcurrency(progress.files, 4, (file) =>
-					audioAssetCache.getOrCreateMetadata(file)
+					audioAssetCache.preloadLibraryAsset(file)
 				);
 
 				const progressItem = buildLibraryTree(
@@ -156,7 +156,14 @@ export default class MusicLibrary {
 			}
 
 			return this.isAudioFile(item.name)
-				? [{ name: item.name, type: "file", url: item.url }]
+				? [{
+						name: item.name,
+						type: "file",
+						url: item.url,
+						size: Number.isFinite(item.size) ? item.size : undefined,
+						modifiedDate: Number.isFinite(item.modifiedDate) ? item.modifiedDate : undefined,
+						statResolved: item.statResolved === true || Number.isFinite(item.size)
+					}]
 				: [];
 		});
 	}
@@ -245,7 +252,14 @@ function buildLibraryTree(
 	for (const file of files) {
 		const parentUrl = file.parentUrl ?? rootUrl;
 		const parentFolder = foldersByUrl.get(normalizeAudioFileUrl(parentUrl));
-		parentFolder?.children?.push({ name: file.name, type: "file", url: file.url });
+		parentFolder?.children?.push({
+			name: file.name,
+			type: "file",
+			url: file.url,
+			size: file.size,
+			modifiedDate: file.modifiedDate,
+			statResolved: file.statResolved === true
+		});
 	}
 
 	for (const directory of directoryList.slice(1).reverse()) {

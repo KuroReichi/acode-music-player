@@ -1,7 +1,7 @@
 import React from "react";
 import type { QueueAudioAssetLease } from "src/media/AudioAssetCache";
 import type { AudioFileReference } from "src/media/AudioFileReference";
-import { isSupportedAudioFile } from "src/media/AudioFormatRegistry";
+import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import scanAudioFolder from "src/media/AudioScanner";
 import type { MusicTrack } from "src/types/MusicTrack";
 import {
@@ -19,6 +19,7 @@ export interface TrackImporterState {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	clearQueueAssets: () => void;
 	releaseTrackResources: (track: MusicTrack, retainedTracks: MusicTrack[]) => void;
@@ -82,28 +83,33 @@ export function useTrackImporter(
 		[importState]
 	);
 
-	const addFileToQueue = React.useCallback(
-		async (file: AudioFileReference) => {
+	const addFilesToQueue = React.useCallback(
+		async (files: AudioFileReference[]) => {
 			const generation = importGenerationRef.current;
 			beginLoading();
 			setError(null);
-
 			try {
-				if (!isSupportedAudioFile(file.name)) {
-					setError("Select a supported audio file.");
+				const playableFiles = files.filter((file) => isPlayableAudioFile(file.name));
+				if (playableFiles.length === 0) {
+					setError("No playable audio files were found in the selection.");
 					return;
 				}
-				await addTracks([file], generation);
-			} catch (fileError) {
-				console.error("Unable to add audio file", fileError);
+				await addTracks(playableFiles, generation);
+			} catch (importError) {
+				console.error("Unable to add audio files to the queue", importError);
 				if (mountedRef.current && generation === importGenerationRef.current) {
-					setError("Unable to add the selected audio file.");
+					setError("Unable to add the selected audio files.");
 				}
 			} finally {
 				finishLoading();
 			}
 		},
 		[addTracks, beginLoading, finishLoading, setError]
+	);
+
+	const addFileToQueue = React.useCallback(
+		(file: AudioFileReference) => addFilesToQueue([file]),
+		[addFilesToQueue]
 	);
 
 	const addFile = React.useCallback(async () => {
@@ -187,6 +193,7 @@ export function useTrackImporter(
 			addFile,
 			addFolder,
 			addFileToQueue,
+			addFilesToQueue,
 			addFolderToQueue,
 			clearQueueAssets,
 			releaseTrackResources
@@ -196,6 +203,7 @@ export function useTrackImporter(
 			addFile,
 			addFolder,
 			addFileToQueue,
+			addFilesToQueue,
 			addFolderToQueue,
 			clearQueueAssets,
 			releaseTrackResources

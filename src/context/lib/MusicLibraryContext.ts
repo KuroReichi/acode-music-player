@@ -60,8 +60,20 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 				}
 
 				const fileReference = await audioAssetCache.getFileReference(selectedItem);
-				await audioAssetCache.getOrCreateMetadata(fileReference);
-				commitLibraryItems([...currentItems, selectedItem], libraryItemsRef, setLibraryItems);
+				await audioAssetCache.preloadLibraryAsset(fileReference);
+				commitLibraryItems(
+					[
+						...currentItems,
+						{
+							...selectedItem,
+							size: fileReference.size,
+							modifiedDate: fileReference.modifiedDate,
+							statResolved: true
+						}
+					],
+					libraryItemsRef,
+					setLibraryItems
+				);
 				return;
 			}
 

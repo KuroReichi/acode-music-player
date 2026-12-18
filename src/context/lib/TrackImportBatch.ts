@@ -4,7 +4,7 @@ import type { AudioMetadataResult, QueueAudioAssetLease } from "src/media/AudioA
 import type { AudioFileReference } from "src/media/AudioFileReference";
 import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
 import mapWithConcurrency from "src/media/AudioWork";
-import { isSupportedAudioFile } from "src/media/AudioFormatRegistry";
+import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import type { MusicTrack } from "src/types/MusicTrack";
 
 interface ImportedTrack {
@@ -49,7 +49,7 @@ export async function importAudioFiles(
 	for (const file of files) {
 		const normalizedUrl = normalizeAudioFileUrl(file.url);
 		if (
-			!isSupportedAudioFile(file.name) ||
+			!isPlayableAudioFile(file.name) ||
 			existingUrlKeys.has(normalizedUrl) ||
 			state.pendingTrackUrlsRef.current.has(normalizedUrl)
 		) {
@@ -62,7 +62,7 @@ export async function importAudioFiles(
 	}
 
 	if (importableFiles.length === 0) {
-		const hasSupportedFiles = files.some((file) => isSupportedAudioFile(file.name));
+		const hasSupportedFiles = files.some((file) => isPlayableAudioFile(file.name));
 		state.setError(getEmptyImportMessage(hasSupportedFiles, scanErrorCount));
 		return;
 	}
@@ -83,16 +83,13 @@ export async function importAudioFiles(
 						return { file: resolvedFile, metadata: {}, assetLease: null, failed: false };
 					}
 
-					const [metadata, assetLease] = await Promise.all([
-						audioAssetCache.getOrCreateMetadata(resolvedFile),
-						audioAssetCache.acquireQueueAsset(resolvedFile)
-					]);
+					const preparedAsset = await audioAssetCache.prepareQueueAsset(resolvedFile);
 					if (!isImportActive(generation, state)) {
-						assetLease.release();
-						return { file: resolvedFile, metadata, assetLease: null, failed: false };
+						preparedAsset.lease.release();
+						return { file: resolvedFile, metadata: preparedAsset.metadata, assetLease: null, failed: false };
 					}
 
-					return { file: resolvedFile, metadata, assetLease, failed: false };
+					return { file: resolvedFile, metadata: preparedAsset.metadata, assetLease: preparedAsset.lease, failed: false };
 				} catch (error) {
 					console.error("Unable to prepare audio file for playback", file.name, error);
 					return { file, metadata: {}, assetLease: null, failed: true };

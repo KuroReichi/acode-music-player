@@ -141,7 +141,8 @@ export default function QueueList({
 								data-queue-track-id={track.id}
 								type="button"
 								aria-pressed={selected}
-								aria-label={track.title}>
+								aria-label={track.title}
+								onClick={() => onSelectTrack(track.id)}>
 								<span
 									data-queue-drag-handle=""
 									aria-hidden="true">
@@ -219,7 +220,8 @@ export default function QueueList({
 								<Icon
 									name="more_vert"
 									color="var(--primary-text-color)"
-									onClick={() => {
+									onClick={(event) => {
+										event.stopPropagation();
 										const select = acode.require("select");
 										select(track.title, [
 											{
