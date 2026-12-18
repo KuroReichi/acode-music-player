@@ -15,14 +15,19 @@ test("folder discovery does not stat or preload every audio file", async () => {
 	assert.doesNotMatch(library, /countAudioFiles/);
 });
 
-test("Library tree renders a bounded virtual window", async () => {
+test("Library tree preserves the original nested collapsible presentation", async () => {
 	const source = await readProjectSource("src/interface/components/LibraryTree.tsx");
-	assert.match(source, /const rowHeight = 56/);
-	assert.match(source, /const overscan = 8/);
-	assert.match(source, /new ResizeObserver/);
-	assert.match(source, /rows\.slice\(firstVisibleIndex, lastVisibleIndex\)/);
-	assert.match(source, /position: "absolute"/);
-	assert.doesNotMatch(source, /sortedItems\.map/);
+	assert.match(source, /className={clsx\("list collapsible", isOpen && "open"\)}/);
+	assert.match(source, /const indentGuideClass = css/);
+	assert.match(source, /isRootChild/);
+	assert.match(source, /"scroll folder-content file-tree"/);
+	assert.match(source, /position: "sticky"/);
+	assert.match(source, /<LibraryTree\s+items={item\.children \?\? \[\]}/);
+	assert.doesNotMatch(source, /rowHeight|flattenLibraryItems|ResizeObserver/);
+
+	const route = await readProjectSource("src/interface/routes/MusicFolder.tsx");
+	assert.doesNotMatch(route, /scanningFolderCount|Scanning music folder/);
+	assert.doesNotMatch(route, /disabled={library\.isLoading}/);
 });
 
 test("Library persistence uses IndexedDB and migrates the previous local storage value", async () => {

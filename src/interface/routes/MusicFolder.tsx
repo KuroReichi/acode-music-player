@@ -46,9 +46,6 @@ export default (): PageRegistration => {
 								"&:active": {
 									background:
 										"color-mix(in srgb, var(--secondary-color) 95%, var(--primary-text-color))"
-								},
-								"&:disabled": {
-									opacity: 0.5
 								}
 							},
 							"*": {
@@ -94,14 +91,12 @@ export default (): PageRegistration => {
 								}}>
 								<button
 									aria-label="Add Folder"
-									disabled={library.isLoading}
 									onClick={() => void library.addLibraryItem("folder")}>
 									<i className="icon folder-add" />
 									{orientation === "portrait" && <span>Add Folder</span>}
 								</button>
 								<button
 									aria-label="Add File"
-									disabled={library.isLoading}
 									onClick={() => void library.addLibraryItem("file")}>
 									<i className="icon document-add" />
 									{orientation === "portrait" && <span>Add File</span>}
@@ -109,20 +104,6 @@ export default (): PageRegistration => {
 							</div>
 						</div>
 						<div style={{ border: "0.1rem solid var(--border-color)" }} />
-						{(library.isLoading || library.scanningFolderCount > 0) && (
-							<div
-								role="status"
-								aria-live="polite"
-								style={{
-									padding: "0.6rem 1rem",
-									color: "var(--secondary-text-color)",
-									fontSize: "0.85rem"
-								}}>
-								{library.isLoading
-									? "Loading saved Library..."
-									: "Scanning music folder(s)..."}
-							</div>
-						)}
 						{library.libraryItems.length === 0 ? (
 							<div
 								className={css({
@@ -132,13 +113,7 @@ export default (): PageRegistration => {
 									justifyContent: "center",
 									alignItems: "center"
 								})}>
-								<span>
-									{library.isLoading
-										? "Loading Library..."
-										: library.scanningFolderCount > 0
-											? "Scanning selected folder..."
-											: "No folders or files saved yet."}
-								</span>
+								<span>No folders or files saved yet.</span>
 							</div>
 						) : (
 							<LibraryTree
