@@ -1,18 +1,10 @@
 import React from "react";
 import { audioAssetCache } from "src/media/AudioAssetCache";
-import type { AudioMetadataResult, QueueAudioAssetLease } from "src/media/AudioAssetCache";
+import type { QueueAudioAssetLease } from "src/media/AudioAssetCache";
 import type { AudioFileReference } from "src/media/AudioFileReference";
 import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
-import mapWithConcurrency from "src/media/AudioWork";
 import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import type { MusicTrack } from "src/types/MusicTrack";
-
-interface ImportedTrack {
-	file: AudioFileReference;
-	metadata: AudioMetadataResult;
-	assetLease: QueueAudioAssetLease | null;
-	failed: boolean;
-}
 
 export interface TrackImportBatchState {
 	tracksRef: React.RefObject<MusicTrack[]>;
@@ -67,80 +59,82 @@ export async function importAudioFiles(
 		return;
 	}
 
-	let importedTracks: ImportedTrack[] = [];
+	let addedCount = 0;
+	let metadataFailureCount = 0;
+	let preparationFailureCount = 0;
+
 	try {
-		importedTracks = await mapWithConcurrency(
-			importableFiles,
-			importConcurrency,
-			async (file): Promise<ImportedTrack> => {
-				if (!isImportActive(generation, state)) {
-					return { file, metadata: {}, assetLease: null, failed: false };
-				}
-
-				try {
-					const resolvedFile = await audioAssetCache.getFileReference(file);
-					if (!isImportActive(generation, state)) {
-						return { file: resolvedFile, metadata: {}, assetLease: null, failed: false };
-					}
-
-					const preparedAsset = await audioAssetCache.prepareQueueAsset(resolvedFile);
-					if (!isImportActive(generation, state)) {
-						preparedAsset.lease.release();
-						return { file: resolvedFile, metadata: preparedAsset.metadata, assetLease: null, failed: false };
-					}
-
-					return { file: resolvedFile, metadata: preparedAsset.metadata, assetLease: preparedAsset.lease, failed: false };
-				} catch (error) {
-					console.error("Unable to prepare audio file for playback", file.name, error);
-					return { file, metadata: {}, assetLease: null, failed: true };
-				}
-			}
-		);
-
-		if (!isImportActive(generation, state)) {
-			releaseImportedAssetLeases(importedTracks);
-			return;
-		}
-
 		const currentUrlKeys = new Set(
 			state.tracksRef.current.map((track) => normalizeAudioFileUrl(track.url))
 		);
-		const additions: MusicTrack[] = [];
-		let metadataFailureCount = 0;
-		let preparationFailureCount = 0;
 
-		for (const importedTrack of importedTracks) {
-			if (importedTrack.failed || !importedTrack.assetLease) {
-				if (importedTrack.failed) preparationFailureCount += 1;
-				continue;
+		for (const file of importableFiles) {
+			if (!isImportActive(generation, state)) break;
+
+			let assetLease: QueueAudioAssetLease | null = null;
+			let artworkUrl: string | undefined;
+
+			try {
+				const resolvedFile = await audioAssetCache.getFileReference(file);
+				if (!isImportActive(generation, state)) break;
+
+				const preparedAsset = await audioAssetCache.prepareQueueAsset(resolvedFile);
+				assetLease = preparedAsset.lease;
+
+				if (!isImportActive(generation, state)) {
+					assetLease.release();
+					assetLease = null;
+					break;
+				}
+
+				const normalizedUrl = normalizeAudioFileUrl(resolvedFile.url);
+				if (currentUrlKeys.has(normalizedUrl)) {
+					assetLease.release();
+					assetLease = null;
+					continue;
+				}
+
+				if (preparedAsset.metadata.warning) metadataFailureCount += 1;
+				artworkUrl = createArtworkUrl(preparedAsset.metadata.artworkBlob);
+				if (preparedAsset.metadata.artworkBlob && !artworkUrl) metadataFailureCount += 1;
+				if (artworkUrl) state.artworkUrlsRef.current.add(artworkUrl);
+
+				const track: MusicTrack = {
+					id: resolvedFile.url,
+					title: preparedAsset.metadata.title ?? getTrackTitle(resolvedFile.name),
+					url: resolvedFile.url,
+					playbackAssetKey: assetLease.assetKey,
+					artist: preparedAsset.metadata.artist,
+					album: preparedAsset.metadata.album,
+					artworkUrl
+				};
+
+				const updatedTracks = [...state.tracksRef.current, track];
+				state.tracksRef.current = updatedTracks;
+				state.setTracks(updatedTracks);
+				state.assetLeasesRef.current.set(track.id, assetLease);
+				assetLease = null;
+				currentUrlKeys.add(normalizedUrl);
+				addedCount += 1;
+
+				if (!state.currentTrackIdRef.current) {
+					state.currentTrackIdRef.current = track.id;
+					state.setCurrentTrackId(track.id);
+				}
+			} catch (error) {
+				console.error("Unable to prepare audio file for playback", file.name, error);
+				assetLease?.release();
+				if (artworkUrl) releaseArtworkUrl(artworkUrl, state.artworkUrlsRef.current);
+				preparationFailureCount += 1;
 			}
 
-			const normalizedUrl = normalizeAudioFileUrl(importedTrack.file.url);
-			if (currentUrlKeys.has(normalizedUrl)) {
-				importedTrack.assetLease.release();
-				continue;
-			}
-
-			currentUrlKeys.add(normalizedUrl);
-			if (importedTrack.metadata.warning) metadataFailureCount += 1;
-			const artworkUrl = createArtworkUrl(importedTrack.metadata.artworkBlob);
-			if (importedTrack.metadata.artworkBlob && !artworkUrl) metadataFailureCount += 1;
-			if (artworkUrl) state.artworkUrlsRef.current.add(artworkUrl);
-
-			const track: MusicTrack = {
-				id: importedTrack.file.url,
-				title: importedTrack.metadata.title ?? getTrackTitle(importedTrack.file.name),
-				url: importedTrack.file.url,
-				playbackAssetKey: importedTrack.assetLease.assetKey,
-				artist: importedTrack.metadata.artist,
-				album: importedTrack.metadata.album,
-				artworkUrl
-			};
-			state.assetLeasesRef.current.set(track.id, importedTrack.assetLease);
-			additions.push(track);
+			if (!isImportActive(generation, state)) break;
+			await yieldToEventLoop();
 		}
 
-		if (additions.length === 0) {
+		if (!isImportActive(generation, state)) return;
+
+		if (addedCount === 0) {
 			state.setError(
 				preparationFailureCount > 0
 					? getPreparationFailureMessage(preparationFailureCount, scanErrorCount)
@@ -149,18 +143,9 @@ export async function importAudioFiles(
 			return;
 		}
 
-		const updatedTracks = [...state.tracksRef.current, ...additions];
-		state.tracksRef.current = updatedTracks;
-		state.setTracks(updatedTracks);
-
-		if (!state.currentTrackIdRef.current) {
-			state.currentTrackIdRef.current = additions[0].id;
-			state.setCurrentTrackId(additions[0].id);
-		}
-
 		state.setError(
 			getImportWarning(
-				additions.length,
+				addedCount,
 				metadataFailureCount,
 				preparationFailureCount,
 				scanErrorCount
@@ -168,7 +153,6 @@ export async function importAudioFiles(
 		);
 	} catch (importError) {
 		console.error("Unable to import audio files", importError);
-		releaseImportedAssetLeases(importedTracks);
 		if (state.mountedRef.current && generation === state.importGenerationRef.current) {
 			state.setError("Unable to import the selected audio files.");
 		}
@@ -275,6 +259,6 @@ function releaseArtworkUrl(artworkUrl: string | undefined, ownedArtworkUrls: Set
 	URL.revokeObjectURL(artworkUrl);
 }
 
-function releaseImportedAssetLeases(importedTracks: ImportedTrack[]): void {
-	for (const importedTrack of importedTracks) importedTrack.assetLease?.release();
+function yieldToEventLoop(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 0));
 }

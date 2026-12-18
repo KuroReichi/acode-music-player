@@ -65,13 +65,16 @@ flowchart TD
     PICKER --> SELECTED[Selected file or folder]
     SELECTED --> SCAN[Scan supported audio files]
     SCAN --> DEDUPE[Deduplicate existing and pending URLs]
-    DEDUPE --> LIMIT[Acquire metadata concurrency slot]
-    LIMIT --> PARSE[Read bytes and parse browser metadata]
-    PARSE --> TRACK[Build MusicTrack with filename fallback]
-    TRACK --> ADD[Add track to provider collection]
-    PARSE --> ART[Create optional artwork URL]
+    DEDUPE --> NEXT[Take next file in order]
+    NEXT --> PREP[Prepare playback asset and parse metadata]
+    PREP --> TRACK[Build MusicTrack with filename fallback]
+    TRACK --> ART[Create optional artwork URL]
     ART --> OWN[Provider owns artwork URL]
+    OWN --> ADD[Append this track to Queue]
     ADD --> STATE[Update current selection and context state]
+    STATE --> MORE{More files?}
+    MORE -- Yes --> NEXT
+    MORE -- No --> DONE[Finish import]
 
     classDef user fill:#d9eafd,stroke:#2680c2,color:#102a43,stroke-width:1.5px;
     classDef process fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
@@ -79,7 +82,7 @@ flowchart TD
     classDef state fill:#183153,stroke:#4472c4,color:#ffffff,stroke-width:2px;
 
     class USER,SELECTED user;
-    class PICKER,SCAN,DEDUPE,LIMIT,PARSE,TRACK process;
+    class PICKER,SCAN,DEDUPE,NEXT,PREP,TRACK,MORE,DONE process;
     class ART,OWN resource;
     class ADD,STATE state;
 ```
@@ -90,7 +93,7 @@ Library and Queue share one case-insensitive extension registry in `src/media/Au
 
 Queue folder scanning uses the shared breadth-first scanner only when a caller supplies a folder URL without an already-loaded Library tree. A loaded Library folder is flattened and passed to `addFilesToQueue()`, so Queue does not call `lsDir()` for that folder again. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
 
-Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Metadata parsing and playback source preparation are independently limited by the shared asset cache. For a local playable file with no cached data, one file read supplies both `music-metadata` parsing and the retained playback Blob. Queue acquires its lease before preparation so the resulting Blob cannot be evicted while the track remains queued.
+Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Each import batch prepares files sequentially: after one file's metadata and playback asset are ready, that track is appended to Queue immediately before the next file starts. The importer yields to the event loop between additions so the interface can render each update instead of batching the whole folder into one visible change. The shared asset cache also defaults metadata parsing and playback source preparation concurrency to one. For a local playable file with no cached data, one file read supplies both `music-metadata` parsing and the retained playback Blob. Queue acquires its lease before preparation so the resulting Blob cannot be evicted while the track remains queued.
 
 ## Metadata and artwork
 

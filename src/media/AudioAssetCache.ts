@@ -78,8 +78,8 @@ const defaultMaxPlaybackBytes = 128 * 1024 * 1024;
 const defaultMaxPlaybackEntries = 256;
 const defaultMaxMetadataBytes = 32 * 1024 * 1024;
 const defaultMaxMetadataEntries = 1024;
-const defaultMetadataConcurrency = 4;
-const defaultSourcePreparationConcurrency = 4;
+const defaultMetadataConcurrency = 1;
+const defaultSourcePreparationConcurrency = 1;
 
 export default class AudioAssetCache {
 	#metadataEntries = new Map<string, MetadataCacheEntry>();
