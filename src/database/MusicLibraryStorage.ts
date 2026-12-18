@@ -41,7 +41,7 @@ function openDatabase(): Promise<IDBDatabase> {
 	}
 	if (databasePromise) return databasePromise;
 
-	databasePromise = new Promise((resolve, reject) => {
+	const openingPromise = new Promise<IDBDatabase>((resolve, reject) => {
 		const request = indexedDB.open(databaseName, databaseVersion);
 
 		request.onupgradeneeded = () => {
@@ -56,10 +56,11 @@ function openDatabase(): Promise<IDBDatabase> {
 		};
 		request.onerror = () =>
 			reject(request.error ?? new Error("Unable to open the music library database."));
-	}).catch((error: unknown) => {
+	});
+	const resolvedPromise = openingPromise.catch((error: unknown) => {
 		databasePromise = null;
 		throw error;
 	});
-
-	return databasePromise;
+	databasePromise = resolvedPromise;
+	return resolvedPromise;
 }
