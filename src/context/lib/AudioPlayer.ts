@@ -1,4 +1,6 @@
 import React from "react";
+import { audioAssetCache } from "src/media/AudioAssetCache";
+import type { AudioSource } from "src/media/AudioAssetCache";
 import type { MusicTrack } from "src/types/MusicTrack";
 import {
 	detachActiveSource,
@@ -6,12 +8,8 @@ import {
 	isNamedError,
 	useAudioPlayerLifecycle
 } from "./AudioPlayerLifecycle";
-import { clearAudioBlobCache, createAudioBlobCache, pruneAudioBlobCache } from "./AudioBlobCache";
-import type { AudioBlobCache } from "./AudioBlobCache";
 import { createShuffleCycle, getProgressionDecision } from "./PlaybackProgression";
 import type { ShuffleCycle } from "./PlaybackProgression";
-import { createAudioSource, releaseAudioSource } from "./TrackFiles";
-import type { AudioSource } from "./TrackFiles";
 
 export interface AudioPlayerState {
 	currentTime: number;
@@ -38,9 +36,6 @@ export function useAudioPlayer(
 	const [duration, setDuration] = React.useState(0);
 	const [isPlaying, setIsPlaying] = React.useState(false);
 
-	const audioBlobCacheRef = React.useRef<AudioBlobCache | null>(null);
-	const audioBlobCache = audioBlobCacheRef.current ?? createAudioBlobCache();
-	audioBlobCacheRef.current = audioBlobCache;
 	const tracksRef = React.useRef(tracks);
 	const shuffleRef = React.useRef(shuffle);
 	const repeatCurrentTrackRef = React.useRef(repeatCurrentTrack);
@@ -72,14 +67,6 @@ export function useAudioPlayer(
 		setError
 	});
 
-	React.useEffect(() => {
-		pruneAudioBlobCache(audioBlobCache, new Set(tracks.map((track) => track.url)));
-	}, [tracks, audioBlobCache]);
-
-	React.useEffect(() => {
-		return () => clearAudioBlobCache(audioBlobCache);
-	}, [audioBlobCache]);
-
 	const loadTrack = React.useCallback(
 		async (trackId: string) => {
 			const track = tracksRef.current.find((item) => item.id === trackId);
@@ -97,7 +84,7 @@ export function useAudioPlayer(
 
 			let source: AudioSource;
 			try {
-				source = await createAudioSource(track.url, audioBlobCache);
+				source = audioAssetCache.createPlaybackSource(track.playbackAssetKey);
 			} catch (sourceError) {
 				if (requestId !== loadRequestRef.current) return;
 				console.error("Unable to create selected audio source", sourceError);
@@ -106,7 +93,7 @@ export function useAudioPlayer(
 			}
 
 			if (requestId !== loadRequestRef.current) {
-				releaseAudioSource(source);
+				source.release();
 				return;
 			}
 
@@ -148,7 +135,7 @@ export function useAudioPlayer(
 				}
 			}
 		},
-		[audioBlobCache, setCurrentTrackId, setError]
+		[setCurrentTrackId, setError]
 	);
 
 	const playTrack = React.useCallback(

@@ -1,4 +1,5 @@
 import React from "react";
+import { audioAssetCache } from "src/media/AudioAssetCache";
 import MusicLibrary from "src/database/MusicLibrary";
 import type { LibraryItem } from "src/types/LibraryItem";
 
@@ -58,6 +59,8 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 					return;
 				}
 
+				const fileReference = await audioAssetCache.getFileReference(selectedItem);
+				await audioAssetCache.getOrCreateMetadata(fileReference);
 				commitLibraryItems([...currentItems, selectedItem], libraryItemsRef, setLibraryItems);
 				return;
 			}

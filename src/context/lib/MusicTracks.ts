@@ -5,7 +5,7 @@ import type { AudioPlayerState } from "./AudioPlayer";
 import { usePlayerPreferences } from "./PlayerControls";
 import type { PlayerPreferences } from "./PlayerControls";
 import { useTrackImporter } from "./TrackImport";
-import type { AudioFileReference } from "./TrackFiles";
+import type { AudioFileReference } from "src/media/AudioFileReference";
 
 interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	tracks: MusicTrack[];
@@ -104,20 +104,20 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 
 			tracksRef.current = updatedTracks;
 			setTracks(updatedTracks);
-			importer.releaseArtworkForTrack(removedTrack, updatedTracks);
+			importer.releaseTrackResources(removedTrack, updatedTracks);
 		},
-		[importer.releaseArtworkForTrack, player.stopPlayback]
+		[importer.releaseTrackResources, player.stopPlayback]
 	);
 
 	const clearTracks = React.useCallback(() => {
-		importer.clearArtwork();
 		player.stopPlayback();
+		importer.clearQueueAssets();
 		tracksRef.current = [];
 		currentTrackIdRef.current = null;
 		setTracks([]);
 		setCurrentTrackId(null);
 		setError(null);
-	}, [importer.clearArtwork, player.stopPlayback]);
+	}, [importer.clearQueueAssets, player.stopPlayback]);
 
 	const currentTrack = React.useMemo(
 		() => tracks.find((track) => track.id === currentTrackId) ?? null,
