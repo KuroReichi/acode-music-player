@@ -82,6 +82,8 @@ export default function scanAudioFolder(
 	const scanPromise = scanAudioFolderInternal(folderUrl, {
 		...options,
 		onProgress: async (progress) => {
+			if (sharedScan.listeners.size === 0) return;
+
 			for (const directory of progress.directories) {
 				sharedScan.directories.set(normalizeAudioFileUrl(directory.url), directory);
 			}

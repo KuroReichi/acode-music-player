@@ -9,9 +9,9 @@ async function readProjectSource(path) {
 test("folder discovery does not stat or preload every audio file", async () => {
 	const scanner = await readProjectSource("src/media/AudioScanner.ts");
 	const library = await readProjectSource("src/database/MusicLibrary.ts");
-	assert.doesNotMatch(scanner, /fileStatConcurrency|readFileFingerprint|\\.stat\\(\\)/);
-	assert.doesNotMatch(library, /scheduleLibraryPreload\\(scanResult\\.files\\)/);
-	assert.match(library, /buildLibraryTree\\(url, scanResult\\.directories, scanResult\\.files\\)/);
+	assert.doesNotMatch(scanner, /fileStatConcurrency|readFileFingerprint|\.stat\(\)/);
+	assert.doesNotMatch(library, /scheduleLibraryPreload\(scanResult\.files\)/);
+	assert.match(library, /buildLibraryTree\(url, scanResult\.directories, scanResult\.files\)/);
 	assert.doesNotMatch(library, /countAudioFiles/);
 });
 
@@ -20,21 +20,21 @@ test("Library tree renders a bounded virtual window", async () => {
 	assert.match(source, /const rowHeight = 56/);
 	assert.match(source, /const overscan = 8/);
 	assert.match(source, /new ResizeObserver/);
-	assert.match(source, /rows\\.slice\\(firstVisibleIndex, lastVisibleIndex\\)/);
+	assert.match(source, /rows\.slice\(firstVisibleIndex, lastVisibleIndex\)/);
 	assert.match(source, /position: "absolute"/);
-	assert.doesNotMatch(source, /sortedItems\\.map/);
+	assert.doesNotMatch(source, /sortedItems\.map/);
 });
 
 test("Library persistence uses IndexedDB and migrates the previous local storage value", async () => {
 	const storage = await readProjectSource("src/database/MusicLibraryStorage.ts");
 	const library = await readProjectSource("src/database/MusicLibrary.ts");
 	const context = await readProjectSource("src/context/lib/MusicLibraryContext.ts");
-	assert.match(storage, /indexedDB\\.open/);
-	assert.match(storage, /objectStore\\(objectStoreName\\)\\.put/);
-	assert.match(library, /readMusicLibrary\\(\\)/);
+	assert.match(storage, /indexedDB\.open/);
+	assert.match(storage, /objectStore\(objectStoreName\)\.put/);
+	assert.match(library, /readMusicLibrary\(\)/);
 	assert.match(library, /legacyLibraryStorageKey/);
-	assert.match(context, /musicLibrary\\.load\\(\\)/);
-	assert.match(context, /publishLibraryItems\\(items, libraryItemsRef, setLibraryItems\\)/);
+	assert.match(context, /musicLibrary\.load\(\)/);
+	assert.match(context, /publishLibraryItems\(items, libraryItemsRef, setLibraryItems\)/);
 });
 
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {
