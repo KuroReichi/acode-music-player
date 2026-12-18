@@ -1,7 +1,6 @@
 import type { AudioFileReference } from "./AudioFileReference";
 import { normalizeAudioFileUrl } from "./AudioFileReference";
 import AudioFormatRegistry from "./AudioFormatRegistry";
-import mapWithConcurrency from "./AudioWork";
 
 export interface AudioScanDirectory {
 	name: string;
@@ -30,8 +29,6 @@ export interface AudioScannerOptions {
 }
 
 const directoryEntryBatchSize = 64;
-const fileStatConcurrency = 4;
-
 
 interface SharedAudioFolderScan {
 	promise: Promise<AudioScanResult>;
@@ -238,13 +235,8 @@ async function scanAudioFolderInternal(
 				fileCandidates.push({ name: entry.name, url: entry.url, parentUrl: directory.url });
 			}
 
-			const fingerprintedFiles = await mapWithConcurrency(
-				fileCandidates,
-				fileStatConcurrency,
-				readFileFingerprint
-			);
-			files.push(...fingerprintedFiles);
-			pendingFiles.push(...fingerprintedFiles);
+			files.push(...fileCandidates);
+			pendingFiles.push(...fileCandidates);
 			await emitProgress();
 			await yieldToEventLoop();
 		}
@@ -267,20 +259,6 @@ async function scanAudioFolderInternal(
 		scanErrorCount,
 		excluded: false
 	};
-}
-
-async function readFileFingerprint(file: AudioFileReference): Promise<AudioFileReference> {
-	try {
-		const stat = await acode.fsOperation(file.url).stat();
-		return {
-			...file,
-			size: stat.size,
-			modifiedDate: stat.modifiedDate,
-			statResolved: true
-		};
-	} catch {
-		return { ...file, statResolved: true };
-	}
 }
 
 function markDirectoryAndAncestorsUnavailable(

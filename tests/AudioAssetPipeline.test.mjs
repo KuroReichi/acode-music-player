@@ -6,45 +6,35 @@ async function readProjectSource(path) {
 	return readFile(new URL("../" + path, import.meta.url), "utf8");
 }
 
-test("Library scan progress publishes the tree before scheduling preload", async () => {
-	const source = await readProjectSource("src/database/MusicLibrary.ts");
-	const callbackStart = source.indexOf("onProgress: (progress) =>");
-	assert.notEqual(callbackStart, -1);
-	const callbackEnd = source.indexOf("\n\t\t\t}\n\t\t});", callbackStart);
-	assert.notEqual(callbackEnd, -1);
-
-	const callback = source.slice(callbackStart, callbackEnd);
-	const publishIndex = callback.indexOf("onProgress?.(progressItem)");
-	const preloadIndex = callback.indexOf("audioAssetCache.scheduleLibraryPreload(progress.files)");
-
-	assert.ok(publishIndex >= 0);
-	assert.ok(preloadIndex > publishIndex);
-	assert.doesNotMatch(callback, /\bawait\b/);
-	assert.doesNotMatch(source, /await mapWithConcurrency/);
+test("folder discovery does not stat or preload every audio file", async () => {
+	const scanner = await readProjectSource("src/media/AudioScanner.ts");
+	const library = await readProjectSource("src/database/MusicLibrary.ts");
+	assert.doesNotMatch(scanner, /fileStatConcurrency|readFileFingerprint|\\.stat\\(\\)/);
+	assert.doesNotMatch(library, /scheduleLibraryPreload\\(scanResult\\.files\\)/);
+	assert.match(library, /buildLibraryTree\\(url, scanResult\\.directories, scanResult\\.files\\)/);
+	assert.doesNotMatch(library, /countAudioFiles/);
 });
 
-test("Queue promotes pending Library preload work and pins the asset before waiting", async () => {
-	const source = await readProjectSource("src/media/AudioAssetCache.ts");
-	const scheduleStart = source.indexOf("scheduleLibraryPreload(files");
-	const queueStart = source.indexOf("async prepareQueueAsset");
-	const queueEnd = source.indexOf("async acquireQueueAsset", queueStart);
-	assert.ok(scheduleStart >= 0);
-	assert.ok(queueStart > scheduleStart);
-	assert.ok(queueEnd > queueStart);
+test("Library tree renders a bounded virtual window", async () => {
+	const source = await readProjectSource("src/interface/components/LibraryTree.tsx");
+	assert.match(source, /const rowHeight = 56/);
+	assert.match(source, /const overscan = 8/);
+	assert.match(source, /new ResizeObserver/);
+	assert.match(source, /rows\\.slice\\(firstVisibleIndex, lastVisibleIndex\\)/);
+	assert.match(source, /position: "absolute"/);
+	assert.doesNotMatch(source, /sortedItems\\.map/);
+});
 
-	const scheduleMethod = source.slice(scheduleStart, queueStart);
-	const queueMethod = source.slice(queueStart, queueEnd);
-	const promotionIndex = queueMethod.indexOf("this.#libraryPreloadQueue.delete(cacheKey)");
-	const leaseIndex = queueMethod.indexOf("entry.queueLeaseCount += 1");
-
-	assert.ok(scheduleMethod.includes("this.#libraryPreloadQueue.has(cacheKey)"));
-	assert.ok(scheduleMethod.includes("entry?.preparationPromise"));
-	assert.ok(promotionIndex >= 0);
-	assert.ok(leaseIndex > promotionIndex);
-	assert.ok(queueMethod.includes("this.#playbackInFlightJoins += 1"));
-	assert.ok(source.includes("await entry.preparationPromise"));
-	assert.ok(source.includes("audioFileReads: this.#audioFileReads"));
-	assert.ok(source.includes("playbackEvictions: this.#playbackEvictions"));
+test("Library persistence uses IndexedDB and migrates the previous local storage value", async () => {
+	const storage = await readProjectSource("src/database/MusicLibraryStorage.ts");
+	const library = await readProjectSource("src/database/MusicLibrary.ts");
+	const context = await readProjectSource("src/context/lib/MusicLibraryContext.ts");
+	assert.match(storage, /indexedDB\\.open/);
+	assert.match(storage, /objectStore\\(objectStoreName\\)\\.put/);
+	assert.match(library, /readMusicLibrary\\(\\)/);
+	assert.match(library, /legacyLibraryStorageKey/);
+	assert.match(context, /musicLibrary\\.load\\(\\)/);
+	assert.match(context, /publishLibraryItems\\(items, libraryItemsRef, setLibraryItems\\)/);
 });
 
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {

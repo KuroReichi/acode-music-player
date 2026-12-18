@@ -5,6 +5,8 @@ import type { LibraryItem } from "src/types/LibraryItem";
 
 interface MusicLibraryContextValue {
 	libraryItems: LibraryItem[];
+	isLoading: boolean;
+	scanningFolderCount: number;
 	addLibraryItem: (type: LibraryItem["type"]) => Promise<void>;
 	toggleLibraryFolder: (folderUrl: string) => Promise<void>;
 	refreshLibraryFolder: (folderUrl: string) => Promise<void>;
@@ -30,13 +32,36 @@ export function useMusicLibrary(): MusicLibraryContextValue {
 }
 
 function useMusicLibraryState(): MusicLibraryContextValue {
-	const [libraryItems, setLibraryItems] = React.useState<LibraryItem[]>(() =>
-		musicLibrary.load()
-	);
+	const [libraryItems, setLibraryItems] = React.useState<LibraryItem[]>([]);
+	const [isLoading, setIsLoading] = React.useState(true);
+	const [scanningFolders, setScanningFolders] = React.useState<Set<string>>(() => new Set());
 	const libraryItemsRef = React.useRef(libraryItems);
+	const isLoadingRef = React.useRef(true);
 	libraryItemsRef.current = libraryItems;
 
+	React.useEffect(() => {
+		let isActive = true;
+
+		void musicLibrary.load().then((items) => {
+			if (!isActive) return;
+			libraryItemsRef.current = items;
+			setLibraryItems(items);
+		}).catch((error) => {
+			console.error("Unable to initialize the music library", error);
+		}).finally(() => {
+			if (!isActive) return;
+			isLoadingRef.current = false;
+			setIsLoading(false);
+		});
+
+		return () => {
+			isActive = false;
+		};
+	}, []);
+
 	const addLibraryItem = React.useCallback(async (type: LibraryItem["type"]) => {
+		if (isLoadingRef.current) return;
+
 		try {
 			const selectedItem = await acode.fileBrowser(
 				type,
@@ -77,18 +102,16 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 				return;
 			}
 
+			setScanningFolders((current) => {
+				const nextFolders = new Set(current);
+				nextFolders.add(selectedItem.url);
+				return nextFolders;
+			});
+
 			try {
 				const scanResult = await musicLibrary.scanFolder(
 					selectedItem.url,
-					selectedItem.name,
-					(progressItem) => {
-						const latestItems = libraryItemsRef.current;
-						publishLibraryItems(
-							replaceLibraryRoot(latestItems, progressItem),
-							libraryItemsRef,
-							setLibraryItems
-						);
-					}
+					selectedItem.name
 				);
 				const latestItems = libraryItemsRef.current;
 				const nextItems = scanResult.item
@@ -126,7 +149,8 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 						"Folder added",
 						"Added " + scanResult.audioCount + " audio " +
 							(scanResult.audioCount === 1 ? "file" : "files") +
-							" from " + selectedItem.name + ".",
+							" from " + selectedItem.name +
+							".",
 						{ type: "success" }
 					);
 				}
@@ -142,6 +166,12 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 					"Check folder access and try again.",
 					{ type: "error" }
 				);
+			} finally {
+				setScanningFolders((current) => {
+					const nextFolders = new Set(current);
+					nextFolders.delete(selectedItem.url);
+					return nextFolders;
+				});
 			}
 		} catch (error) {
 			console.error("Unable to add an item to the music library", error);
@@ -182,15 +212,27 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 		commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
 	}, []);
 
+	const scanningFolderCount = scanningFolders.size;
+
 	return React.useMemo(
 		() => ({
 			libraryItems,
+			isLoading,
+			scanningFolderCount,
 			addLibraryItem,
 			toggleLibraryFolder,
 			refreshLibraryFolder,
 			removeLibraryItem
 		}),
-		[libraryItems, addLibraryItem, toggleLibraryFolder, refreshLibraryFolder, removeLibraryItem]
+		[
+			libraryItems,
+			isLoading,
+			scanningFolderCount,
+			addLibraryItem,
+			toggleLibraryFolder,
+			refreshLibraryFolder,
+			removeLibraryItem
+		]
 	);
 }
 
@@ -199,12 +241,10 @@ function commitLibraryItems(
 	libraryItemsRef: React.RefObject<LibraryItem[]>,
 	setLibraryItems: React.Dispatch<React.SetStateAction<LibraryItem[]>>
 ): void {
-	try {
-		musicLibrary.save(items);
-		publishLibraryItems(items, libraryItemsRef, setLibraryItems);
-	} catch (error) {
+	publishLibraryItems(items, libraryItemsRef, setLibraryItems);
+	void musicLibrary.save(items).catch((error) => {
 		console.error("Unable to save the music library", error);
-	}
+	});
 }
 
 function publishLibraryItems(
