@@ -412,9 +412,11 @@ export default class AudioAssetCache {
 
 			if (preparePlayback && !isRemoteUrl) {
 				if (!audioBytes) throw new Error("Audio bytes were not available for playback preparation.");
+				const blobBuffer = new ArrayBuffer(audioBytes.byteLength);
+				new Uint8Array(blobBuffer).set(audioBytes);
 				entry.source = {
 					kind: "blob",
-					blob: new Blob([audioBytes], { type: getAudioMimeType(file.name) })
+					blob: new Blob([blobBuffer], { type: getAudioMimeType(file.name) })
 				};
 			}
 
@@ -463,13 +465,14 @@ export default class AudioAssetCache {
 		const existingEntry = this.#metadataEntries.get(cacheKey);
 		if (existingEntry) return existingEntry;
 
+		const byteSize = estimateMetadataBytes(metadata);
 		const entry: MetadataCacheEntry = {
 			fileUrl: normalizeAudioFileUrl(file.url),
 			promise: Promise.resolve(metadata),
-			byteSize: estimateMetadataBytes(metadata)
+			byteSize
 		};
 		this.#metadataEntries.set(cacheKey, entry);
-		this.#metadataBytes += entry.byteSize;
+		this.#metadataBytes += byteSize;
 		this.#pruneMetadataEntries();
 		return entry;
 	}
