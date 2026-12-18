@@ -60,7 +60,7 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 				}
 
 				const fileReference = await audioAssetCache.getFileReference(selectedItem);
-				await audioAssetCache.preloadLibraryAsset(fileReference);
+				audioAssetCache.scheduleLibraryPreload([fileReference]);
 				commitLibraryItems(
 					[
 						...currentItems,

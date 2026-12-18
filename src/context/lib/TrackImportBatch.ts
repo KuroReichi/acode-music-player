@@ -20,8 +20,6 @@ export interface TrackImportBatchState {
 	mountedRef: React.RefObject<boolean>;
 }
 
-const importConcurrency = 4;
-
 export async function importAudioFiles(
 	files: AudioFileReference[],
 	generation: number,

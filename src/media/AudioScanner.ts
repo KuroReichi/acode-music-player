@@ -32,9 +32,118 @@ export interface AudioScannerOptions {
 const directoryEntryBatchSize = 64;
 const fileStatConcurrency = 4;
 
-export default async function scanAudioFolder(
+
+interface SharedAudioFolderScan {
+	promise: Promise<AudioScanResult>;
+	listeners: Set<(progress: AudioScanProgress) => void | Promise<void>>;
+	listenerTails: Map<(progress: AudioScanProgress) => void | Promise<void>, Promise<void>>;
+	directories: Map<string, AudioScanDirectory>;
+	files: Map<string, AudioFileReference>;
+	scannedDirectoryCount: number;
+	scanErrorCount: number;
+	hasProgress: boolean;
+}
+
+const activeFolderScans = new Map<string, SharedAudioFolderScan>();
+
+export default function scanAudioFolder(
 	folderUrl: string,
 	options: AudioScannerOptions = {}
+): Promise<AudioScanResult> {
+	const scanKey = normalizeAudioFileUrl(folderUrl);
+	const existingScan = activeFolderScans.get(scanKey);
+	if (existingScan) {
+		if (options.onProgress) {
+			existingScan.listeners.add(options.onProgress);
+			if (existingScan.hasProgress) {
+				void queueScanProgressListener(
+					existingScan,
+					options.onProgress,
+					createScanProgressSnapshot(existingScan)
+				);
+			}
+		}
+		return existingScan.promise;
+	}
+
+	const sharedScan: SharedAudioFolderScan = {
+		promise: Promise.resolve({
+			directories: [],
+			files: [],
+			scanErrorCount: 0,
+			excluded: false
+		}),
+		listeners: new Set(options.onProgress ? [options.onProgress] : []),
+		listenerTails: new Map(),
+		directories: new Map(),
+		files: new Map(),
+		scannedDirectoryCount: 0,
+		scanErrorCount: 0,
+		hasProgress: false
+	};
+
+	const scanPromise = scanAudioFolderInternal(folderUrl, {
+		...options,
+		onProgress: async (progress) => {
+			for (const directory of progress.directories) {
+				sharedScan.directories.set(normalizeAudioFileUrl(directory.url), directory);
+			}
+			for (const file of progress.files) {
+				sharedScan.files.set(normalizeAudioFileUrl(file.url), file);
+			}
+			sharedScan.scannedDirectoryCount = progress.scannedDirectoryCount;
+			sharedScan.scanErrorCount = progress.scanErrorCount;
+			sharedScan.hasProgress = true;
+
+			await Promise.all(
+				Array.from(sharedScan.listeners, (listener) =>
+					queueScanProgressListener(sharedScan, listener, progress)
+				)
+			);
+		}
+	});
+
+	sharedScan.promise = scanPromise;
+	activeFolderScans.set(scanKey, sharedScan);
+	void scanPromise.then(
+		() => {
+			if (activeFolderScans.get(scanKey) === sharedScan) activeFolderScans.delete(scanKey);
+		},
+		() => {
+			if (activeFolderScans.get(scanKey) === sharedScan) activeFolderScans.delete(scanKey);
+		}
+	);
+
+	return scanPromise;
+}
+
+function createScanProgressSnapshot(scan: SharedAudioFolderScan): AudioScanProgress {
+	return {
+		directories: Array.from(scan.directories.values()),
+		files: Array.from(scan.files.values()),
+		scannedDirectoryCount: scan.scannedDirectoryCount,
+		scanErrorCount: scan.scanErrorCount
+	};
+}
+
+function queueScanProgressListener(
+	scan: SharedAudioFolderScan,
+	listener: (progress: AudioScanProgress) => void | Promise<void>,
+	progress: AudioScanProgress
+): Promise<void> {
+	const previous = scan.listenerTails.get(listener) ?? Promise.resolve();
+	const next = previous
+		.then(() => listener(progress))
+		.catch((error) => {
+			console.error("Unable to publish audio scan progress", error);
+		});
+	scan.listenerTails.set(listener, next);
+	return next;
+}
+
+async function scanAudioFolderInternal(
+	folderUrl: string,
+	options: AudioScannerOptions
 ): Promise<AudioScanResult> {
 	const excludedFolders = getExcludedFolders();
 	if (isExcluded(folderUrl, excludedFolders)) {

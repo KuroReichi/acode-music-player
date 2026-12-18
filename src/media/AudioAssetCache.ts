@@ -41,6 +41,13 @@ export interface AudioAssetCacheStats {
 	memoryPressure: boolean;
 	maxPlaybackBytes: number;
 	maxPlaybackEntries: number;
+	playbackHits: number;
+	playbackMisses: number;
+	playbackInFlightJoins: number;
+	playbackEvictions: number;
+	audioFileReads: number;
+	libraryPreloadPending: number;
+	libraryPreloadInFlight: number;
 }
 
 export interface AudioAssetCacheOptions {
@@ -96,6 +103,15 @@ export default class AudioAssetCache {
 	#maxMetadataBytes: number;
 	#maxMetadataEntries: number;
 	#memoryPressureWarningIssued = false;
+	#libraryPreloadQueue = new Map<string, AudioFileReference>();
+	#libraryPreloadActiveKeys = new Set<string>();
+	#libraryPreloadInFlight = 0;
+	#libraryPreloadConcurrency = 1;
+	#playbackHits = 0;
+	#playbackMisses = 0;
+	#playbackInFlightJoins = 0;
+	#playbackEvictions = 0;
+	#audioFileReads = 0;
 
 	constructor(options: AudioAssetCacheOptions = {}) {
 		this.#maxPlaybackBytes = getPositiveLimit(
@@ -209,13 +225,41 @@ export default class AudioAssetCache {
 		}
 	}
 
+	scheduleLibraryPreload(files: readonly AudioFileReference[]): void {
+		for (const file of files) {
+			const cacheKey = getAudioFileCacheKey(file);
+			const entry = this.#playbackEntries.get(cacheKey);
+			if (
+				this.#isLibraryAssetReady(file, cacheKey) ||
+				this.#libraryPreloadQueue.has(cacheKey) ||
+				this.#libraryPreloadActiveKeys.has(cacheKey) ||
+				entry?.preparationPromise
+			) {
+				continue;
+			}
+
+			this.#libraryPreloadQueue.set(cacheKey, file);
+		}
+
+		this.#drainLibraryPreloads();
+	}
+
 	async prepareQueueAsset(file: AudioFileReference): Promise<PreparedQueueAudioAsset> {
 		if (!isPlayableAudioFile(file.name)) {
 			throw new TypeError("The selected audio format is not supported for playback.");
 		}
 
 		const resolvedFile = await this.getFileReference(file);
+		const cacheKey = getAudioFileCacheKey(resolvedFile);
+		this.#libraryPreloadQueue.delete(cacheKey);
+
 		const entry = this.#getOrCreatePlaybackEntry(resolvedFile);
+		if (entry.source) this.#playbackHits += 1;
+		else if (entry.preparationPromise || this.#libraryPreloadActiveKeys.has(cacheKey)) {
+			this.#playbackInFlightJoins += 1;
+		} else {
+			this.#playbackMisses += 1;
+		}
 		entry.queueLeaseCount += 1;
 		this.#touchPlaybackEntry(entry);
 
@@ -278,12 +322,18 @@ export default class AudioAssetCache {
 
 	invalidateMetadataForFile(fileUrl: string): void {
 		const normalizedUrl = normalizeAudioFileUrl(fileUrl);
+		this.#removeQueuedLibraryPreloads((file) =>
+			normalizeAudioFileUrl(file.url) === normalizedUrl
+		);
 		this.#removeMetadataEntries((entry) => entry.fileUrl === normalizedUrl);
 		this.#removeUnownedPlaybackEntries((entry) => entry.normalizedUrl === normalizedUrl);
 	}
 
 	invalidateMetadataForFolder(folderUrl: string): void {
 		const normalizedFolderUrl = normalizeAudioFileUrl(folderUrl);
+		this.#removeQueuedLibraryPreloads((file) =>
+			isWithinFolder(normalizeAudioFileUrl(file.url), normalizedFolderUrl)
+		);
 		this.#removeMetadataEntries((entry) => isWithinFolder(entry.fileUrl, normalizedFolderUrl));
 		this.#removeUnownedPlaybackEntries((entry) =>
 			isWithinFolder(entry.normalizedUrl, normalizedFolderUrl)
@@ -328,7 +378,14 @@ export default class AudioAssetCache {
 				protectedBlobBytes > this.#maxPlaybackBytes ||
 				protectedPlaybackEntries > this.#maxPlaybackEntries,
 			maxPlaybackBytes: this.#maxPlaybackBytes,
-			maxPlaybackEntries: this.#maxPlaybackEntries
+			maxPlaybackEntries: this.#maxPlaybackEntries,
+			playbackHits: this.#playbackHits,
+			playbackMisses: this.#playbackMisses,
+			playbackInFlightJoins: this.#playbackInFlightJoins,
+			playbackEvictions: this.#playbackEvictions,
+			audioFileReads: this.#audioFileReads,
+			libraryPreloadPending: this.#libraryPreloadQueue.size,
+			libraryPreloadInFlight: this.#libraryPreloadInFlight
 		};
 	}
 
@@ -398,6 +455,7 @@ export default class AudioAssetCache {
 					if (prepareMetadata && !preparePlayback && entry.source?.kind === "blob") {
 						audioBytes = new Uint8Array(await entry.source.blob.arrayBuffer());
 					} else {
+						this.#audioFileReads += 1;
 						audioBytes = await readAudioBytes(file);
 					}
 				} catch (error) {
@@ -553,10 +611,10 @@ export default class AudioAssetCache {
 		}
 	}
 
-	#removePlaybackEntry(entry: PlaybackAssetEntry): void {
-		if (this.#playbackEntries.get(entry.assetKey) === entry) {
-			this.#playbackEntries.delete(entry.assetKey);
-		}
+	#removePlaybackEntry(entry: PlaybackAssetEntry, wasEvicted = false): void {
+		if (this.#playbackEntries.get(entry.assetKey) !== entry) return;
+		this.#playbackEntries.delete(entry.assetKey);
+		if (wasEvicted) this.#playbackEvictions += 1;
 	}
 
 	#prunePlaybackEntries(): void {
@@ -573,7 +631,7 @@ export default class AudioAssetCache {
 					(!mustReduceBlobBytes || entry.source?.kind === "blob")
 			);
 			if (!oldestEvictable) break;
-			this.#removePlaybackEntry(oldestEvictable);
+			this.#removePlaybackEntry(oldestEvictable, true);
 		}
 
 		const stats = this.getStats();
@@ -584,6 +642,49 @@ export default class AudioAssetCache {
 			this.#memoryPressureWarningIssued = true;
 		} else if (!stats.memoryPressure) {
 			this.#memoryPressureWarningIssued = false;
+		}
+	}
+
+	#isLibraryAssetReady(file: AudioFileReference, cacheKey: string): boolean {
+		const metadataEntry = this.#metadataEntries.get(cacheKey);
+		if (!metadataEntry) return false;
+		if (!isPlayableAudioFile(file.name)) return true;
+		return Boolean(this.#playbackEntries.get(cacheKey)?.source);
+	}
+
+	#removeQueuedLibraryPreloads(matches: (file: AudioFileReference) => boolean): void {
+		for (const [cacheKey, file] of this.#libraryPreloadQueue) {
+			if (matches(file)) this.#libraryPreloadQueue.delete(cacheKey);
+		}
+	}
+
+	#drainLibraryPreloads(): void {
+		while (
+			this.#libraryPreloadInFlight < this.#libraryPreloadConcurrency &&
+			this.#libraryPreloadQueue.size > 0
+		) {
+			const nextJob = this.#libraryPreloadQueue.entries().next().value as
+				| [string, AudioFileReference]
+				| undefined;
+			if (!nextJob) return;
+
+			const [cacheKey, file] = nextJob;
+			this.#libraryPreloadQueue.delete(cacheKey);
+
+			const entry = this.#playbackEntries.get(cacheKey);
+			if (this.#isLibraryAssetReady(file, cacheKey) || entry?.preparationPromise) continue;
+
+			this.#libraryPreloadInFlight += 1;
+			this.#libraryPreloadActiveKeys.add(cacheKey);
+			void this.preloadLibraryAsset(file)
+				.catch((error) => {
+					console.warn("Unable to preload a Library audio asset", file.name, error);
+				})
+				.finally(() => {
+					this.#libraryPreloadInFlight = Math.max(0, this.#libraryPreloadInFlight - 1);
+					this.#libraryPreloadActiveKeys.delete(cacheKey);
+					this.#drainLibraryPreloads();
+				});
 		}
 	}
 

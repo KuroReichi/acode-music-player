@@ -239,12 +239,12 @@ Default Style(s):
 
 ## Shared audio media architecture
 
-- `src/media/AudioScanner.ts` is the single directory traversal implementation.
+- `src/media/AudioScanner.ts` is the single directory traversal implementation and coalesces concurrent scans for the same normalized folder URL.
 - `src/media/AudioFormatRegistry.ts` is the single source of truth for recognized audio extensions and playback capability.
-- `src/media/AudioAssetCache.ts` owns metadata cache entries, playback Blobs, object-source references, queue leases, and memory-budget eviction.
-- Library scans must call `preloadLibraryAsset()`; do not add another metadata parser or playback Blob cache.
+- `src/media/AudioAssetCache.ts` owns metadata cache entries, playback Blobs, object-source references, background preload scheduling, queue leases, and memory-budget eviction.
+- Library scan progress must be published to the UI before scheduling background preloads. Use `scheduleLibraryPreload()`; never await media preloading from the scanner progress callback.
 - A loaded Library folder must be flattened and passed to `useTracks().addFilesToQueue()`. Do not call `addFolderToQueue(url)` for a folder whose cached tree is already loaded.
-- Queue imports must use `prepareQueueAsset()` so metadata and local playback Blob preparation share one file read. Acquire the Queue lease before preparation and release it on every failure, duplicate, removal, and clear path.
+- Queue imports must use `prepareQueueAsset()` so metadata and local playback Blob preparation share one file read. Queue requests must promote pending background preload jobs or join matching in-flight work. Acquire the Queue lease before awaiting preparation and release it on every failure, duplicate, removal, and clear path.
 - Local playable audio is retained as a Blob in the shared cache. Per-play object URLs are disposable and must not be confused with the Queue-owned Blob.
 - Keep cache implementation details out of UI components. Components use `useTracks()` and `useMusicLibrary()`.
 

@@ -4,7 +4,6 @@ import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
 import { isSupportedAudioFile } from "src/media/AudioFormatRegistry";
 import scanAudioFolder from "src/media/AudioScanner";
 import type { AudioScanDirectory } from "src/media/AudioScanner";
-import mapWithConcurrency from "src/media/AudioWork";
 import type { LibraryItem } from "src/types/LibraryItem";
 import Database from "./index";
 
@@ -55,7 +54,7 @@ export default class MusicLibrary {
 		const filesByUrl = new Map<string, AudioFileReference>();
 		const scanResult = await scanAudioFolder(url, {
 			folderName: name,
-			onProgress: async (progress) => {
+			onProgress: (progress) => {
 				for (const directory of progress.directories) {
 					directoriesByUrl.set(normalizeAudioFileUrl(directory.url), directory);
 				}
@@ -63,16 +62,13 @@ export default class MusicLibrary {
 					filesByUrl.set(normalizeAudioFileUrl(file.url), file);
 				}
 
-				await mapWithConcurrency(progress.files, 4, (file) =>
-					audioAssetCache.preloadLibraryAsset(file)
-				);
-
 				const progressItem = buildLibraryTree(
 					url,
 					directoriesByUrl.values(),
 					filesByUrl.values()
 				);
 				if (progressItem) onProgress?.(progressItem);
+				audioAssetCache.scheduleLibraryPreload(progress.files);
 			}
 		});
 
@@ -86,6 +82,7 @@ export default class MusicLibrary {
 		for (const file of scanResult.files) {
 			filesByUrl.set(normalizeAudioFileUrl(file.url), file);
 		}
+		audioAssetCache.scheduleLibraryPreload(scanResult.files);
 
 		return {
 			item: buildLibraryTree(url, directoriesByUrl.values(), filesByUrl.values()),
@@ -100,7 +97,6 @@ export default class MusicLibrary {
 		if (!folder) return items;
 
 		if (folder.isOpen !== true && folder.isLoaded !== true) {
-			audioAssetCache.invalidateMetadataForFolder(folder.url);
 			const result = await this.scanFolder(folder.url, folder.name);
 			if (!result.item) return this.#removeFolder(items, url);
 
