@@ -55,7 +55,8 @@ export default function QueueList({
 				"&[data-dragging=true]": {
 					opacity: 0.4,
 					transform: "scale(0.98)"
-				},
+				}
+			},
 			"[data-queue-drop-slot]": {
 				flex: "0 0 auto",
 				boxSizing: "border-box",
