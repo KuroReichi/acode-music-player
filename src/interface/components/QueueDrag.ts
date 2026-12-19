@@ -87,28 +87,9 @@ function createDragPreview(
 	};
 }
 
-function createDropIndicator(): HTMLDivElement {
-	const indicator = document.createElement("div");
-	indicator.setAttribute("aria-hidden", "true");
-	Object.assign(indicator.style, {
-		position: "fixed",
-		left: "0",
-		top: "0",
-		width: "0",
-		height: "3px",
-		borderRadius: "3px",
-		background: "var(--active-color)",
-		boxShadow: "0 0 0.65rem var(--active-color)",
-		pointerEvents: "none",
-		zIndex: "10002",
-		opacity: "0"
-	});
-	document.body.appendChild(indicator);
-	return indicator;
-}
-
 export default function useQueueDrag(
 	tracks: MusicTrack[],
+	allTracks: MusicTrack[],
 	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void
 ): QueueDragController {
 	const containerRef = React.useRef<HTMLDivElement>(null);
@@ -122,48 +103,8 @@ export default function useQueueDrag(
 		let isDragging = false;
 		let pointerY = 0;
 		let preview: DragPreview | null = null;
-		let dropIndicator: HTMLDivElement | null = null;
 		let autoScrollFrame: number | null = null;
-		let indicatorFrame: number | null = null;
 		let lastFrameTime = 0;
-
-		const updateDropIndicator = (): void => {
-			if (!dropIndicator) return;
-
-			const slot = container.querySelector<HTMLElement>("[data-queue-drop-slot]");
-			if (!slot) {
-				dropIndicator.style.opacity = "0";
-				return;
-			}
-
-			const slotBounds = slot.getBoundingClientRect();
-			const containerBounds = container.getBoundingClientRect();
-			const indicatorY = slotBounds.top + slotBounds.height / 2;
-			const visible =
-				indicatorY >= containerBounds.top &&
-				indicatorY <= containerBounds.bottom;
-
-			const activeColor = window
-				.getComputedStyle(container)
-				.getPropertyValue("--active-color")
-				.trim();
-
-			dropIndicator.style.left = `${containerBounds.left + 12}px`;
-			dropIndicator.style.top = `${indicatorY - 1.5}px`;
-			dropIndicator.style.width = `${Math.max(0, containerBounds.width - 24)}px`;
-			dropIndicator.style.background = activeColor || "currentColor";
-			dropIndicator.style.boxShadow = `0 0 0.65rem ${activeColor || "currentColor"}`;
-			dropIndicator.style.opacity = visible ? "1" : "0";
-		};
-
-		const scheduleDropIndicator = (): void => {
-			if (indicatorFrame !== null) return;
-
-			indicatorFrame = requestAnimationFrame(() => {
-				indicatorFrame = null;
-				updateDropIndicator();
-			});
-		};
 
 		const setNextDragState = (
 			current: QueueDragState,
@@ -180,7 +121,6 @@ export default function useQueueDrag(
 			const next = { ...current, targetTrackId, placement };
 			dragStateRef.current = next;
 			setDragState(next);
-			scheduleDropIndicator();
 		};
 
 		const getLogicalRowBounds = (
@@ -215,51 +155,71 @@ export default function useQueueDrag(
 			const current = dragStateRef.current;
 			if (!current || !preview) return;
 
-			const previewBounds = preview.element.getBoundingClientRect();
-			const dropY = previewBounds.top + previewBounds.height / 2;
-			const rows = Array.from(
-				container.querySelectorAll<HTMLElement>("[data-queue-track-id]")
+			const sourceIndex = allTracks.findIndex(
+				(track) => track.id === current.sourceTrackId
 			);
-			const sourceRow = rows.find(
-				(row) => row.dataset.queueTrackId === current.sourceTrackId
-			);
-
-			if (sourceRow) {
-				const sourceBounds = getLogicalRowBounds(sourceRow);
-				if (dropY >= sourceBounds.top && dropY <= sourceBounds.bottom) {
-					setNextDragState(current, null, "before");
-					return;
-				}
-			}
-
-			const targets = rows.filter(
-				(row) => row.dataset.queueTrackId !== current.sourceTrackId
-			);
-
-			if (targets.length === 0) {
+			if (sourceIndex < 0) {
 				setNextDragState(current, null, "before");
 				return;
 			}
 
-			let target: HTMLElement | null = null;
+			const remainingTracks = allTracks.filter(
+				(track) => track.id !== current.sourceTrackId
+			);
+			const targetRows = Array.from(
+				container.querySelectorAll<HTMLElement>("[data-queue-track-id]")
+			).filter(
+				(row) => row.dataset.queueTrackId !== current.sourceTrackId
+			);
+
+			if (targetRows.length === 0) {
+				setNextDragState(current, null, "before");
+				return;
+			}
+
+			const previewBounds = preview.element.getBoundingClientRect();
+			const dropY = previewBounds.top + previewBounds.height / 2;
+			let targetRow: HTMLElement | null = null;
 			let placement: "before" | "after" = "after";
 
-			for (const row of targets) {
+			for (const row of targetRows) {
 				const bounds = getLogicalRowBounds(row);
-				if (dropY < bounds.top + (bounds.bottom - bounds.top) / 2) {
-					target = row;
+				const midpoint = bounds.top + (bounds.bottom - bounds.top) / 2;
+
+				if (dropY < midpoint) {
+					targetRow = row;
 					placement = "before";
 					break;
 				}
-				target = row;
+
+				targetRow = row;
 				placement = "after";
 			}
 
-			setNextDragState(
-				current,
-				target?.dataset.queueTrackId ?? null,
-				placement
+			const targetTrackId = targetRow?.dataset.queueTrackId;
+			if (!targetTrackId) {
+				setNextDragState(current, null, "before");
+				return;
+			}
+
+			const targetIndex = remainingTracks.findIndex(
+				(track) => track.id === targetTrackId
 			);
+			if (targetIndex < 0) {
+				setNextDragState(current, null, "before");
+				return;
+			}
+
+			const insertionIndex =
+				targetIndex + (placement === "after" ? 1 : 0);
+
+			// The source's original insertion index is not a move.
+			if (insertionIndex === sourceIndex) {
+				setNextDragState(current, null, "before");
+				return;
+			}
+
+			setNextDragState(current, targetTrackId, placement);
 		};
 
 		const updatePreviewPosition = (): void => {
@@ -355,7 +315,6 @@ export default function useQueueDrag(
 
 			container.scrollTop = nextScrollTop;
 			updateDropTarget();
-			scheduleDropIndicator();
 			autoScrollFrame = requestAnimationFrame(autoScroll);
 		};
 
@@ -369,15 +328,9 @@ export default function useQueueDrag(
 			isDragging = false;
 			stopAutoScroll();
 
-			if (indicatorFrame !== null) {
-				cancelAnimationFrame(indicatorFrame);
-				indicatorFrame = null;
-			}
 
 			preview?.element.remove();
 			preview = null;
-			dropIndicator?.remove();
-			dropIndicator = null;
 		};
 
 		const rowInteractions = Array.from(
@@ -395,7 +348,6 @@ export default function useQueueDrag(
 						pointerY = event.clientY;
 						isDragging = true;
 						preview = createDragPreview(rowElement, pointerY);
-						dropIndicator = createDropIndicator();
 
 						const nextDragState: QueueDragState = {
 							sourceTrackId,
@@ -414,7 +366,6 @@ export default function useQueueDrag(
 						pointerY = event.clientY;
 						updatePreviewPosition();
 						updateDropTarget();
-						scheduleDropIndicator();
 						scheduleAutoScroll();
 					},
 					end: () => {
@@ -440,7 +391,7 @@ export default function useQueueDrag(
 			dragStateRef.current = null;
 			rowInteractions.forEach((interaction) => interaction.unset());
 		};
-	}, [tracks, onReorderTrack]);
+	}, [tracks, allTracks, onReorderTrack]);
 
 	return { containerRef, dragState };
 }

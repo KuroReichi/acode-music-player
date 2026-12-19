@@ -7,6 +7,7 @@ import useQueueDrag from "./QueueDrag";
 
 interface QueueListProps {
 	tracks: MusicTrack[];
+	allTracks: MusicTrack[];
 	currentTrackId: string | null;
 	emptyMessage: string;
 	onSelectTrack: (trackId: string) => void;
@@ -17,6 +18,7 @@ interface QueueListProps {
 
 export default function QueueList({
 	tracks,
+	allTracks,
 	currentTrackId,
 	emptyMessage,
 	onSelectTrack,
@@ -25,7 +27,7 @@ export default function QueueList({
 	onRemoveTrack
 }: QueueListProps): React.JSX.Element {
 	const { togglePlayback } = useTracks();
-	const { containerRef, dragState } = useQueueDrag(tracks, onReorderTrack);
+	const { containerRef, dragState } = useQueueDrag(tracks, allTracks, onReorderTrack);
 	const listClassName =
 		css({
 			display: "flex",
@@ -54,41 +56,14 @@ export default function QueueList({
 					opacity: 0.4,
 					transform: "scale(0.98)"
 				},
-				"&[data-drop-position=before]::before": {
-					content: '""',
-					position: "absolute",
-					top: "-0.2rem",
-					left: "0.75rem",
-					right: "0.75rem",
-					height: "3px",
-					borderRadius: "3px",
-					background: "var(--active-color)",
-					boxShadow: "0 0 0.65rem var(--active-color)",
-					zIndex: 2,
-					pointerEvents: "none"
-				},
-				"&[data-drop-position=after]::after": {
-					content: '""',
-					position: "absolute",
-					bottom: "-0.2rem",
-					left: "0.75rem",
-					right: "0.75rem",
-					height: "3px",
-					borderRadius: "3px",
-					background: "var(--active-color)",
-					boxShadow: "0 0 0.65rem var(--active-color)",
-					zIndex: 2,
-					pointerEvents: "none"
-				}
-			},
 			"[data-queue-drop-slot]": {
 				flex: "0 0 auto",
-				position: "relative",
 				boxSizing: "border-box",
-				minHeight: 0,
-				padding: 0,
-				border: "none",
-				background: "transparent",
+				minHeight: "3.5rem",
+				border: "2px dashed var(--active-color)",
+				borderRadius: "0.5rem",
+				background: "var(--secondary-color)",
+				opacity: 0.8,
 				pointerEvents: "none"
 			},
 			"[data-queue-drag-handle]": {
@@ -147,11 +122,7 @@ export default function QueueList({
 							data-dragging={
 								dragState?.sourceTrackId === track.id ? "true" : undefined
 							}
-							data-drop-position={
-								dragState?.targetTrackId === track.id
-									? dragState.placement
-									: undefined
-							}>
+>
 							<button
 								data-queue-track-id={track.id}
 								type="button"

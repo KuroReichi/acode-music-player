@@ -69,6 +69,7 @@ export function QueuePanel({
 			</label>
 			<QueueList
 				tracks={visibleTracks}
+				allTracks={tracks}
 				currentTrackId={currentTrackId}
 				emptyMessage={tracks.length === 0 ? "Queue is empty." : "No matches found."}
 				onSelectTrack={onSelectTrack}
