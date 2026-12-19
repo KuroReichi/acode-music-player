@@ -83,13 +83,27 @@ export default function QueueList({
 			},
 			"[data-queue-drop-slot]": {
 				flex: "0 0 auto",
+				position: "relative",
 				boxSizing: "border-box",
 				minHeight: "3.5rem",
-				border: "2px dashed var(--active-color)",
-				borderRadius: "0.5rem",
-				background: "var(--secondary-color)",
-				opacity: 0.8,
-				pointerEvents: "none"
+				borderTop: "1px dashed var(--active-color)",
+				borderBottom: "1px dashed var(--active-color)",
+				background: "transparent",
+				opacity: 0.75,
+				pointerEvents: "none",
+				"&::after": {
+					content: '""',
+					position: "absolute",
+					left: "18%",
+					right: "18%",
+					top: "50%",
+					height: "2px",
+					transform: "translateY(-50%)",
+					borderRadius: "2px",
+					background: "var(--active-color)",
+					boxShadow: "0 0 0.5rem var(--active-color)",
+					opacity: 0.45
+				}
 			},
 			"[data-queue-drag-handle]": {
 				display: "flex",

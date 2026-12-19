@@ -3,7 +3,6 @@ import interact from "interactjs";
 import type { MusicTrack } from "src/types/MusicTrack";
 
 const PREVIEW_EDGE_OVERFLOW = 18;
-const AUTO_SCROLL_MAX_OUTSIDE = 64;
 const MAX_AUTO_SCROLL_SPEED = 420;
 const AUTO_SCROLL_MIN_EDGE = 48;
 const AUTO_SCROLL_MAX_EDGE = 88;
@@ -22,7 +21,6 @@ export interface QueueDragController {
 
 interface DragPreview {
 	element: HTMLButtonElement;
-	left: number;
 	height: number;
 	grabOffsetY: number;
 }
@@ -39,7 +37,6 @@ function createDragPreview(
 	const element = sourceElement.cloneNode(true) as HTMLButtonElement;
 
 	element.removeAttribute("data-queue-track-id");
-	element.removeAttribute("data-queue-drag-handle");
 	element.setAttribute("aria-hidden", "true");
 	element.tabIndex = -1;
 	Object.assign(element.style, {
@@ -61,7 +58,6 @@ function createDragPreview(
 
 	return {
 		element,
-		left: bounds.left,
 		height: bounds.height,
 		grabOffsetY: clientY - bounds.top
 	};
@@ -80,7 +76,6 @@ export default function useQueueDrag(
 		if (!container) return;
 
 		let isDragging = false;
-		let pointerX = 0;
 		let pointerY = 0;
 		let preview: DragPreview | null = null;
 		let autoScrollFrame: number | null = null;
@@ -105,34 +100,42 @@ export default function useQueueDrag(
 
 		const updateDropTarget = (): void => {
 			const current = dragStateRef.current;
-			if (!current) return;
+			if (!current || !preview) return;
 
+			const previewBounds = preview.element.getBoundingClientRect();
+			const dropY = previewBounds.top + previewBounds.height / 2;
 			const rows = Array.from(
 				container.querySelectorAll<HTMLElement>("[data-queue-track-id]")
-			).filter(
+			);
+			const sourceRow = rows.find(
+				(row) => row.dataset.queueTrackId === current.sourceTrackId
+			);
+
+			if (sourceRow) {
+				const sourceBounds = sourceRow.getBoundingClientRect();
+				if (dropY >= sourceBounds.top && dropY <= sourceBounds.bottom) {
+					setNextDragState(current, null, "before");
+					return;
+				}
+			}
+
+			const targets = rows.filter(
 				(row) => row.dataset.queueTrackId !== current.sourceTrackId
 			);
 
-			if (rows.length === 0) {
+			if (targets.length === 0) {
 				setNextDragState(current, null, "before");
 				return;
 			}
 
-			let targetIndex = rows.length;
-
-			for (let index = 0; index < rows.length; index++) {
-				const bounds = rows[index].getBoundingClientRect();
-				if (pointerY < bounds.top + bounds.height / 2) {
-					targetIndex = index;
-					break;
-				}
-			}
-
-			const target = rows[
-				Math.min(targetIndex, rows.length - 1)
-			];
+			const targetIndex = targets.findIndex((row) => {
+				const bounds = row.getBoundingClientRect();
+				return dropY < bounds.top + bounds.height / 2;
+			});
+			const target =
+				targetIndex === -1 ? targets[targets.length - 1] : targets[targetIndex];
 			const placement: "before" | "after" =
-				targetIndex === rows.length ? "after" : "before";
+				targetIndex === -1 ? "after" : "before";
 
 			setNextDragState(current, target.dataset.queueTrackId ?? null, placement);
 		};
@@ -152,7 +155,6 @@ export default function useQueueDrag(
 				maxTop
 			);
 
-			preview.element.style.left = `${preview.left}px`;
 			preview.element.style.top = `${top}px`;
 		};
 
@@ -166,21 +168,16 @@ export default function useQueueDrag(
 
 		const autoScroll = (time: number): void => {
 			autoScrollFrame = null;
-			if (!isDragging) return;
+			if (!isDragging || !preview) return;
 
 			const bounds = container.getBoundingClientRect();
-			const outsideDistance =
-				pointerY < bounds.top
-					? bounds.top - pointerY
-					: pointerY > bounds.bottom
-						? pointerY - bounds.bottom
-						: 0;
+			const previewBounds = preview.element.getBoundingClientRect();
+			const overlapsQueue =
+				previewBounds.right > bounds.left &&
+				previewBounds.left < bounds.right;
 
-			if (
-				pointerX < bounds.left ||
-				pointerX > bounds.right ||
-				outsideDistance > AUTO_SCROLL_MAX_OUTSIDE
-			) {
+			if (!overlapsQueue) {
+				lastFrameTime = 0;
 				return;
 			}
 
@@ -189,24 +186,28 @@ export default function useQueueDrag(
 				AUTO_SCROLL_MIN_EDGE,
 				AUTO_SCROLL_MAX_EDGE
 			);
+			const topProximity =
+				(bounds.top + edgeSize - previewBounds.top) / edgeSize;
+			const bottomProximity =
+				(previewBounds.bottom - (bounds.bottom - edgeSize)) / edgeSize;
+
 			let direction = 0;
 			let proximity = 0;
 
-			if (pointerY < bounds.top + edgeSize) {
-				direction = -1;
-				proximity =
-					outsideDistance > 0
-						? 1 - outsideDistance / AUTO_SCROLL_MAX_OUTSIDE
-						: (edgeSize - Math.max(0, pointerY - bounds.top)) / edgeSize;
-			} else if (pointerY > bounds.bottom - edgeSize) {
-				direction = 1;
-				proximity =
-					outsideDistance > 0
-						? 1 - outsideDistance / AUTO_SCROLL_MAX_OUTSIDE
-						: (edgeSize - Math.max(0, bounds.bottom - pointerY)) / edgeSize;
+			if (topProximity > 0 || bottomProximity > 0) {
+				if (topProximity >= bottomProximity) {
+					direction = -1;
+					proximity = topProximity;
+				} else {
+					direction = 1;
+					proximity = bottomProximity;
+				}
 			}
 
-			if (direction === 0) return;
+			if (direction === 0) {
+				lastFrameTime = 0;
+				return;
+			}
 
 			const deltaTime = lastFrameTime
 				? Math.min((time - lastFrameTime) / 1000, 0.05)
@@ -225,11 +226,13 @@ export default function useQueueDrag(
 				maxScrollTop
 			);
 
-			if (nextScrollTop === container.scrollTop) return;
+			if (nextScrollTop === container.scrollTop) {
+				lastFrameTime = 0;
+				return;
+			}
 
 			container.scrollTop = nextScrollTop;
 			updateDropTarget();
-			updatePreviewPosition();
 			autoScrollFrame = requestAnimationFrame(autoScroll);
 		};
 
@@ -241,7 +244,11 @@ export default function useQueueDrag(
 
 		const clearDragVisuals = (): void => {
 			isDragging = false;
-			stopAutoScroll();
+			if (autoScrollFrame !== null) {
+				cancelAnimationFrame(autoScrollFrame);
+				autoScrollFrame = null;
+			}
+			lastFrameTime = 0;
 			preview?.element.remove();
 			preview = null;
 		};
@@ -258,7 +265,6 @@ export default function useQueueDrag(
 						if (!sourceTrackId) return;
 
 						const bounds = rowElement.getBoundingClientRect();
-						pointerX = event.clientX;
 						pointerY = event.clientY;
 						isDragging = true;
 						preview = createDragPreview(rowElement, pointerY);
@@ -273,12 +279,10 @@ export default function useQueueDrag(
 						setDragState(nextDragState);
 						updatePreviewPosition();
 						updateDropTarget();
-						scheduleAutoScroll();
 					},
 					move: (event) => {
 						if (!isDragging || !dragStateRef.current) return;
 
-						pointerX = event.clientX;
 						pointerY = event.clientY;
 						updatePreviewPosition();
 						updateDropTarget();
