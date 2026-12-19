@@ -85,25 +85,11 @@ export default function QueueList({
 				flex: "0 0 auto",
 				position: "relative",
 				boxSizing: "border-box",
-				minHeight: "3.5rem",
-				borderTop: "1px dashed var(--active-color)",
-				borderBottom: "1px dashed var(--active-color)",
+				minHeight: 0,
+				padding: 0,
+				border: "none",
 				background: "transparent",
-				opacity: 0.75,
-				pointerEvents: "none",
-				"&::after": {
-					content: '""',
-					position: "absolute",
-					left: "18%",
-					right: "18%",
-					top: "50%",
-					height: "2px",
-					transform: "translateY(-50%)",
-					borderRadius: "2px",
-					background: "var(--active-color)",
-					boxShadow: "0 0 0.5rem var(--active-color)",
-					opacity: 0.45
-				}
+				pointerEvents: "none"
 			},
 			"[data-queue-drag-handle]": {
 				display: "flex",
