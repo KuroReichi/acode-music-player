@@ -11,25 +11,25 @@ import type React from "react";
 import { useTracks } from "src/context";
 
 function ImportToolbar(): React.JSX.Element {
-	const { addFile, addFolder, isLoading, error } = useTracks();
+  const { addFile, addFolder, isLoading, error } = useTracks();
 
-	return (
-		<section>
-			<button
-				type="button"
-				disabled={isLoading}
-				onClick={() => void addFile()}>
-				Choose audio file
-			</button>
-			<button
-				type="button"
-				disabled={isLoading}
-				onClick={() => void addFolder()}>
-				Scan music folder
-			</button>
-			{error && <p role="alert">{error}</p>}
-		</section>
-	);
+  return (
+    <section>
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={() => void addFile()}>
+        Choose audio file
+      </button>
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={() => void addFolder()}>
+        Scan music folder
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
 }
 ```
 
@@ -42,16 +42,16 @@ import type React from "react";
 import { useTracks } from "src/context";
 
 function AddExistingItems(): React.JSX.Element {
-	const { addFileToQueue, addFolderToQueue } = useTracks();
-	const file = { name: "track.mp3", url: "file:///music/track.mp3" };
-	const folderUrl = "file:///music";
+  const { addFileToQueue, addFolderToQueue } = useTracks();
+  const file = { name: "track.mp3", url: "file:///music/track.mp3" };
+  const folderUrl = "file:///music";
 
-	return (
-		<section>
-			<button onClick={() => void addFileToQueue(file)}>Add file to queue</button>
-			<button onClick={() => void addFolderToQueue(folderUrl)}>Add folder to queue</button>
-		</section>
-	);
+  return (
+    <section>
+      <button onClick={() => void addFileToQueue(file)}>Add file to queue</button>
+      <button onClick={() => void addFolderToQueue(folderUrl)}>Add folder to queue</button>
+    </section>
+  );
 }
 ```
 
@@ -159,7 +159,6 @@ flowchart LR
 3. Use `useMusicLibrary()` for persistent library entries; do not treat saved library items as queue state.
 4. Do not create or revoke artwork URLs from page components.
 5. Use `removeTrack()` or `clearTracks()` so the provider can clean up resources.
-
 
 ## Queue import API
 

@@ -13,11 +13,11 @@ import type { ComponentType } from "react";
 import type { Orientation } from "src/context/lib/Orientation";
 
 export interface PageDefinition {
-	index: number;
-	orientation?: Orientation;
-	label: string;
-	icon: IconTypes;
-	component: ComponentType;
+  index: number;
+  orientation?: Orientation;
+  label: string;
+  icon: IconTypes;
+  component: ComponentType;
 }
 ```
 
@@ -28,17 +28,17 @@ import type React from "react";
 import type { PageRegistration } from "src/types/PageDefinition";
 
 function QueuePage(): React.JSX.Element {
-	return <main>Queue content</main>;
+  return <main>Queue content</main>;
 }
 
 export default (): PageRegistration => ({
-	page: {
-		index: 1,
-		orientation: "landscape",
-		label: "Queue",
-		icon: "queue_music",
-		component: QueuePage
-	}
+  page: {
+    index: 1,
+    orientation: "landscape",
+    label: "Queue",
+    icon: "queue_music",
+    component: QueuePage
+  }
 });
 ```
 
@@ -62,26 +62,26 @@ import type React from "react";
 import { usePage } from "src/context";
 
 function AppContent(): React.JSX.Element {
-	const { registeredPages, activePageIndex } = usePage();
+  const { registeredPages, activePageIndex } = usePage();
 
-	return (
-		<main>
-			{registeredPages.map((page) => {
-				const Page = page.component;
-				const isActive = page.index === activePageIndex;
+  return (
+    <main>
+      {registeredPages.map((page) => {
+        const Page = page.component;
+        const isActive = page.index === activePageIndex;
 
-				return (
-					<div
-						key={page.index}
-						hidden={!isActive}
-						aria-hidden={!isActive}
-						style={{ display: isActive ? "flex" : "none" }}>
-						<Page />
-					</div>
-				);
-			})}
-		</main>
-	);
+        return (
+          <div
+            key={page.index}
+            hidden={!isActive}
+            aria-hidden={!isActive}
+            style={{ display: isActive ? "flex" : "none" }}>
+            <Page />
+          </div>
+        );
+      })}
+    </main>
+  );
 }
 ```
 

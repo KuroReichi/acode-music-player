@@ -21,15 +21,15 @@ The sidebar app composes its providers as **PageProvider → TracksProvider → 
 
 ### Contexts and playback
 
-| Document                                                     | Description                                                                              |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| [Tracks context](docs/context/TracksContext.md)              | Public useTracks API, queue state, import operations, and controls.                      |
-| [Music library context](docs/context/MusicLibraryContext.md) | Saved library tree, folder scanning, persistence, and adding library items to the queue. |
-| [Audio playback](docs/context/AudioPlayback.md)              | Audio lifecycle, source ownership, progression, and error recovery.                      |
-| [Player preferences](docs/context/PlayerPreferences.md)      | Shuffle/repeat-current-track preferences and compatibility behavior.                     |
-| [Track import](docs/context/TrackImport.md)                  | Queue file/folder imports, supported formats, metadata, and artwork resources.           |
-| [Page context](docs/context/PageContext.md)                  | Route registration, orientation filtering, page state, and keep-mounted behavior.        |
-| [Orientation hook](docs/context/OrientationHook.md)          | Orientation API, browser fallbacks, and listener lifecycle.                              |
+| Document                                                       | Description                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Tracks context](./docs/context/TracksContext.md)              | Public useTracks API, queue state, import operations, and controls.                      |
+| [Music library context](./docs/context/MusicLibraryContext.md) | Saved library tree, folder scanning, persistence, and adding library items to the queue. |
+| [Audio playback](./docs/context/AudioPlayback.md)              | Audio lifecycle, source ownership, progression, and error recovery.                      |
+| [Player preferences](./docs/context/PlayerPreferences.md)      | Shuffle/repeat-current-track preferences and compatibility behavior.                     |
+| [Track import](./docs/context/TrackImport.md)                  | Queue file/folder imports, supported formats, metadata, and artwork resources.           |
+| [Page context](./docs/context/PageContext.md)                  | Route registration, orientation filtering, page state, and keep-mounted behavior.        |
+| [Orientation hook](./docs/context/OrientationHook.md)          | Orientation API, browser fallbacks, and listener lifecycle.                              |
 
 ### Persistence
 

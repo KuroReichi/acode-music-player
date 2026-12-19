@@ -11,16 +11,16 @@ import type React from "react";
 import { useTracks } from "src/context";
 
 function ShuffleButton(): React.JSX.Element {
-	const { shuffle, setShuffleState } = useTracks();
+  const { shuffle, setShuffleState } = useTracks();
 
-	return (
-		<button
-			type="button"
-			aria-pressed={shuffle}
-			onClick={() => setShuffleState((value) => !value)}>
-			Shuffle
-		</button>
-	);
+  return (
+    <button
+      type="button"
+      aria-pressed={shuffle}
+      onClick={() => setShuffleState((value) => !value)}>
+      Shuffle
+    </button>
+  );
 }
 ```
 

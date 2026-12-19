@@ -18,8 +18,8 @@ Both **MusicLibraryProvider** and **useMusicLibrary()** are exported from **src/
 | Value                         | Behavior                                                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | **libraryItems**              | Root **LibraryItem[]** entries currently displayed in the library tree.                                    |
-| **isLoading**                 | True while the saved Library is being loaded from persistent storage.                                     |
-| **scanningFolderCount**       | Number of folder additions currently being scanned.                                                       |
+| **isLoading**                 | True while the saved Library is being loaded from persistent storage.                                      |
+| **scanningFolderCount**       | Number of folder additions currently being scanned.                                                        |
 | **addLibraryItem(type)**      | Opens Acode's file or folder picker and adds a supported file or scanned folder to the saved library.      |
 | **toggleLibraryFolder(url)**  | Opens/closes a folder; an unloaded folder is scanned when first opened.                                    |
 | **refreshLibraryFolder(url)** | Rescans a saved folder and retains its prior expansion state where possible.                               |

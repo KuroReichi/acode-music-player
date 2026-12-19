@@ -19,7 +19,7 @@ Do not import `useAudioPlayer()` from a page. Use the public API:
 
 ```tsx
 const { isPlaying, currentTime, duration, togglePlayback, seek, playNext, playPrevious } =
-	useTracks();
+  useTracks();
 ```
 
 ## Load and event lifecycle
@@ -118,7 +118,6 @@ flowchart LR
 - Do not replace the shared Blob cache with a second `TrackFiles` or `AudioBlobCache` implementation.
 - Keep request invalidation and source detachment together when adding new stop/removal paths.
 - Keep queue advancement on `getProgressionDecision()`; apply repeat-current-track only to automatic `ended` events before requesting queue progression.
-
 
 ## Shared asset preparation and Queue ownership
 
