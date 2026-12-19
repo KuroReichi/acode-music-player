@@ -101,9 +101,10 @@ React's type declarations (`@types/react`), not from `acode-plugin-types`.
 ## Playback repeat behavior
 
 Before modifying repeat controls, playback progression, or `useTracks()`, read
-[`Fix Repeat.md`](./Fix%20Repeat.md). It defines the intended contract: queue repeat is the
-default progression behavior, while the repeat toggle means **repeat the current song**.
-Do not reuse the old queue-boundary boolean logic for the repeat toggle.
+[`docs/context/PlayerPreferences.md`](./docs/context/PlayerPreferences.md) and
+[`docs/context/AudioPlayback.md`](./docs/context/AudioPlayback.md). Queue progression wraps by
+default; the repeat toggle means **repeat the current song**. Do not reuse the old
+queue-boundary boolean logic for the repeat toggle.
 
 ## Code Style (Prettier)
 
@@ -234,3 +235,21 @@ Default Style(s):
 - Action Stack: https://docs.acode.app/docs/advanced-apis/action-stack
 - Intent: https://docs.acode.app/docs/advanced-apis/intent
 - WebView: https://docs.acode.app/docs/advanced-apis/webview
+
+
+## Shared audio media architecture
+
+- src/media/AudioScanner.ts is the single directory traversal implementation and coalesces concurrent scans for the same normalized folder URL.
+- src/media/AudioFormatRegistry.ts is the single source of truth for recognized audio extensions and playback capability.
+- src/media/AudioAssetCache.ts owns metadata cache entries, playback Blobs, object-source references, background preload scheduling, Queue leases, and memory-budget eviction.
+- Folder discovery must remain lightweight: do not read audio bytes, parse metadata, preload playback Blobs, or call stat() for every discovered file. Resolve fingerprints on demand through audioAssetCache.getFileReference() when Queue preparation needs them.
+- Bulk folder scans must not schedule Library media preloads. Explicit single-file Library additions may still schedule one preload. Queue preparation must share matching in-flight work and acquire a Queue lease before awaiting preparation.
+- The Library tree must remain virtualized. Do not render an unbounded number of discovered files into the DOM, and do not rebuild the complete tree on every scanner progress batch.
+- A loaded Library folder must be flattened and passed to useTracks().addFilesToQueue(). Do not call addFolderToQueue(url) for a folder whose cached tree is already loaded.
+- Queue imports must use prepareQueueAsset() so metadata and local playback Blob preparation share one file read. Queue requests must join matching in-flight work. Acquire the Queue lease before awaiting preparation and release it on every failure, duplicate, removal, and clear path.
+- Local playable audio is retained as a Blob in the shared cache. Per-play object URLs are disposable and must not be confused with the Queue-owned Blob.
+- Keep cache implementation details out of UI components. Components use useTracks() and useMusicLibrary().
+
+## Documentation synchronization
+
+When a Context API, ownership rule, cache lifecycle, scanner workflow, or `MusicTrack` field changes, update the affected files under `docs/context/` in the same change. Remove references to retired paths or behavior instead of leaving contradictory instructions.

@@ -4,7 +4,7 @@ The database wrapper in **src/database/index.ts** stores JSON values in the brow
 
 ## Key format and API
 
-A logical name is stored under **miawdb?<plugin.id>:<name>**. For example, the current **shuffle** preference uses **miawdb?kuro.music.player:shuffle**. Use the wrapper instead of constructing storage keys in callers.
+A logical name is stored under `miawdb?<plugin.id>:<name>`. For example, the current **shuffle** preference uses **miawdb?kuro.music.player:shuffle**. Use the wrapper instead of constructing storage keys in callers.
 
 | Method               | Behavior                                                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------- |

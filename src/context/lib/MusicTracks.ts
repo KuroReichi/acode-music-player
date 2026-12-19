@@ -5,7 +5,7 @@ import type { AudioPlayerState } from "./AudioPlayer";
 import { usePlayerPreferences } from "./PlayerControls";
 import type { PlayerPreferences } from "./PlayerControls";
 import { useTrackImporter } from "./TrackImport";
-import type { AudioFileReference } from "./TrackFiles";
+import type { AudioFileReference } from "src/media/AudioFileReference";
 
 interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	tracks: MusicTrack[];
@@ -15,6 +15,7 @@ interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	moveTrack: (trackId: string, direction: -1 | 1) => void;
 	reorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
@@ -104,20 +105,20 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 
 			tracksRef.current = updatedTracks;
 			setTracks(updatedTracks);
-			importer.releaseArtworkForTrack(removedTrack, updatedTracks);
+			importer.releaseTrackResources(removedTrack, updatedTracks);
 		},
-		[importer.releaseArtworkForTrack, player.stopPlayback]
+		[importer.releaseTrackResources, player.stopPlayback]
 	);
 
 	const clearTracks = React.useCallback(() => {
-		importer.clearArtwork();
 		player.stopPlayback();
+		importer.clearQueueAssets();
 		tracksRef.current = [];
 		currentTrackIdRef.current = null;
 		setTracks([]);
 		setCurrentTrackId(null);
 		setError(null);
-	}, [importer.clearArtwork, player.stopPlayback]);
+	}, [importer.clearQueueAssets, player.stopPlayback]);
 
 	const currentTrack = React.useMemo(
 		() => tracks.find((track) => track.id === currentTrackId) ?? null,
@@ -134,6 +135,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			addFile: importer.addFile,
 			addFolder: importer.addFolder,
 			addFileToQueue: importer.addFileToQueue,
+			addFilesToQueue: importer.addFilesToQueue,
 			addFolderToQueue: importer.addFolderToQueue,
 			moveTrack,
 			reorderTrack,

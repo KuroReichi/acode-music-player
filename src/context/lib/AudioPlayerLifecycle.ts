@@ -1,6 +1,5 @@
 import React from "react";
-import { releaseAudioSource } from "./TrackFiles";
-import type { AudioSource } from "./TrackFiles";
+import type { AudioSource } from "src/media/AudioAssetCache";
 
 export interface AudioPlayerLifecycleOptions {
 	currentTrackIdRef: React.RefObject<string | null>;
@@ -120,7 +119,7 @@ export function detachActiveSource(
 	activeSourceRef.current = null;
 	loadedTrackIdRef.current = null;
 	loadedRequestIdRef.current = null;
-	if (activeSource) releaseAudioSource(activeSource);
+	if (activeSource) activeSource.release();
 }
 
 export function getPlaybackStartError(error: unknown): string {

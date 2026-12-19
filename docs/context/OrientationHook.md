@@ -11,8 +11,8 @@ import type React from "react";
 import { useOrientation } from "src/context";
 
 function Layout(): React.JSX.Element {
-	const [orientation] = useOrientation();
-	return <main data-orientation={orientation}>...</main>;
+  const [orientation] = useOrientation();
+  return <main data-orientation={orientation}>...</main>;
 }
 ```
 

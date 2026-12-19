@@ -1,12 +1,16 @@
 import React from "react";
+import type { QueueAudioAssetLease } from "src/media/AudioAssetCache";
+import type { AudioFileReference } from "src/media/AudioFileReference";
+import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
+import scanAudioFolder from "src/media/AudioScanner";
 import type { MusicTrack } from "src/types/MusicTrack";
-import { isAudioFile, scanAudioFolder } from "./TrackFiles";
-import type { AudioFileReference } from "./TrackFiles";
 import {
 	getEmptyImportMessage,
 	importAudioFiles,
 	releaseAllArtworkUrls,
-	releaseArtworkForTrack
+	releaseAllQueueAssetLeases,
+	releaseArtworkForTrack,
+	releaseQueueAssetForTrack
 } from "./TrackImportBatch";
 import type { TrackImportBatchState } from "./TrackImportBatch";
 
@@ -15,9 +19,10 @@ export interface TrackImporterState {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
-	clearArtwork: () => void;
-	releaseArtworkForTrack: (track: MusicTrack, retainedTracks: MusicTrack[]) => void;
+	clearQueueAssets: () => void;
+	releaseTrackResources: (track: MusicTrack, retainedTracks: MusicTrack[]) => void;
 }
 
 export function useTrackImporter(
@@ -29,12 +34,11 @@ export function useTrackImporter(
 ): TrackImporterState {
 	const [isLoading, setIsLoading] = React.useState(false);
 	const artworkUrlsRef = React.useRef(new Set<string>());
+	const assetLeasesRef = React.useRef(new Map<string, QueueAudioAssetLease>());
 	const pendingTrackUrlsRef = React.useRef(new Map<string, number>());
 	const importGenerationRef = React.useRef(0);
 	const importRequestIdRef = React.useRef(0);
 	const activeImportCountRef = React.useRef(0);
-	const activeMetadataCountRef = React.useRef(0);
-	const metadataWaitersRef = React.useRef<Array<() => void>>([]);
 	const mountedRef = React.useRef(true);
 
 	const importState = React.useMemo<TrackImportBatchState>(
@@ -45,11 +49,10 @@ export function useTrackImporter(
 			setCurrentTrackId,
 			setError,
 			artworkUrlsRef,
+			assetLeasesRef,
 			pendingTrackUrlsRef,
 			importGenerationRef,
 			importRequestIdRef,
-			activeMetadataCountRef,
-			metadataWaitersRef,
 			mountedRef
 		}),
 		[tracksRef, currentTrackIdRef, setTracks, setCurrentTrackId, setError]
@@ -60,6 +63,7 @@ export function useTrackImporter(
 		return () => {
 			mountedRef.current = false;
 			releaseAllArtworkUrls(artworkUrlsRef.current);
+			releaseAllQueueAssetLeases(assetLeasesRef.current);
 		};
 	}, []);
 
@@ -79,28 +83,33 @@ export function useTrackImporter(
 		[importState]
 	);
 
-	const addFileToQueue = React.useCallback(
-		async (file: AudioFileReference) => {
+	const addFilesToQueue = React.useCallback(
+		async (files: AudioFileReference[]) => {
 			const generation = importGenerationRef.current;
 			beginLoading();
 			setError(null);
-
 			try {
-				if (!isAudioFile(file.name)) {
-					setError("Select a supported audio file.");
+				const playableFiles = files.filter((file) => isPlayableAudioFile(file.name));
+				if (playableFiles.length === 0) {
+					setError("No playable audio files were found in the selection.");
 					return;
 				}
-				await addTracks([file], generation);
-			} catch (fileError) {
-				console.error("Unable to add audio file", fileError);
+				await addTracks(playableFiles, generation);
+			} catch (importError) {
+				console.error("Unable to add audio files to the queue", importError);
 				if (mountedRef.current && generation === importGenerationRef.current) {
-					setError("Unable to add the selected audio file.");
+					setError("Unable to add the selected audio files.");
 				}
 			} finally {
 				finishLoading();
 			}
 		},
 		[addTracks, beginLoading, finishLoading, setError]
+	);
+
+	const addFileToQueue = React.useCallback(
+		(file: AudioFileReference) => addFilesToQueue([file]),
+		[addFilesToQueue]
 	);
 
 	const addFile = React.useCallback(async () => {
@@ -127,6 +136,10 @@ export function useTrackImporter(
 			try {
 				const scanResult = await scanAudioFolder(folderUrl);
 				if (!mountedRef.current || generation !== importGenerationRef.current) return;
+				if (scanResult.excluded) {
+					setError("This folder is excluded by Acode's folder-exclusion setting.");
+					return;
+				}
 				if (scanResult.files.length === 0) {
 					setError(getEmptyImportMessage(false, scanResult.scanErrorCount));
 					return;
@@ -159,15 +172,18 @@ export function useTrackImporter(
 		await addFolderToQueue(selectedFolder.url);
 	}, [addFolderToQueue]);
 
-	const clearArtwork = React.useCallback(() => {
+	const clearQueueAssets = React.useCallback(() => {
 		importGenerationRef.current += 1;
 		pendingTrackUrlsRef.current.clear();
 		releaseAllArtworkUrls(artworkUrlsRef.current);
+		releaseAllQueueAssetLeases(assetLeasesRef.current);
 	}, []);
 
-	const removeTrackArtwork = React.useCallback(
-		(track: MusicTrack, retainedTracks: MusicTrack[]) =>
-			releaseArtworkForTrack(track, retainedTracks, artworkUrlsRef.current),
+	const releaseTrackResources = React.useCallback(
+		(track: MusicTrack, retainedTracks: MusicTrack[]) => {
+			releaseArtworkForTrack(track, retainedTracks, artworkUrlsRef.current);
+			releaseQueueAssetForTrack(track, assetLeasesRef.current);
+		},
 		[]
 	);
 
@@ -177,18 +193,20 @@ export function useTrackImporter(
 			addFile,
 			addFolder,
 			addFileToQueue,
+			addFilesToQueue,
 			addFolderToQueue,
-			clearArtwork,
-			releaseArtworkForTrack: removeTrackArtwork
+			clearQueueAssets,
+			releaseTrackResources
 		}),
 		[
 			isLoading,
 			addFile,
 			addFolder,
 			addFileToQueue,
+			addFilesToQueue,
 			addFolderToQueue,
-			clearArtwork,
-			removeTrackArtwork
+			clearQueueAssets,
+			releaseTrackResources
 		]
 	);
 }

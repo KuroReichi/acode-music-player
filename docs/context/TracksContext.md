@@ -8,13 +8,13 @@ Mount one provider of each kind around components that read or update music stat
 
 ```tsx
 <PageProvider>
-	<TracksProvider>
-		<MusicLibraryProvider>
-			<AppBar />
-			<AppContent />
-			<AppNav />
-		</MusicLibraryProvider>
-	</TracksProvider>
+  <TracksProvider>
+    <MusicLibraryProvider>
+      <AppBar />
+      <AppContent />
+      <AppNav />
+    </MusicLibraryProvider>
+  </TracksProvider>
 </PageProvider>
 ```
 
@@ -30,7 +30,8 @@ All three providers are exported from `src/context`. A component outside the mat
 | `currentTrack`                          | `MusicTrack                                                          | null`                                                           | Derived from the collection and selected track ID.        |
 | `isLoading`, `error`                    | `boolean`, `string                                                   | null`                                                           | Import activity and the latest user-facing context error. |
 | `addFile()`, `addFolder()`              | `() => Promise<void>`                                                | Open Acode pickers and import supported audio into the queue.   |
-| `addFileToQueue(file)`                  | `(file: { name: string; url: string }) => Promise<void>`             | Add a supplied file reference to the queue.                     |
+| `addFileToQueue(file)`                  | `(file: AudioFileReference) => Promise<void>`                        | Add one supplied file reference to the queue.                   |
+| `addFilesToQueue(files)`                | `(files: AudioFileReference[]) => Promise<void>`                     | Add an existing scan result without scanning the folder again.  |
 | `addFolderToQueue(url)`                 | `(url: string) => Promise<void>`                                     | Scan a folder and add supported audio to the queue.             |
 | `removeTrack(id)`, `clearTracks()`      | `void`                                                               | Remove one track or clear the collection and owned resources.   |
 | `moveTrack(id, direction)`              | `(id: string, direction: -1 or 1) => void`                           | Move one track by one queue position.                           |
@@ -44,7 +45,7 @@ All three providers are exported from `src/context`. A component outside the mat
 | `shuffle`, `repeat`                     | `boolean`                                                            | Persistent shuffle and repeat-current-track preferences.        |
 | `setShuffleState`, `setRepeatState`     | React state dispatchers                                              | Set a value directly or with a functional update.               |
 
-`MusicTrack` is defined in `src/types/MusicTrack.d.ts`. It has required `id`, `title`, and `url` fields plus optional `artist`, `album`, and `artworkUrl` metadata. The importer currently uses the source file URL as `id`. The artwork URL is a runtime object URL, not persistent data.
+`MusicTrack` is defined in `src/types/MusicTrack.d.ts`. It has required `id`, `title`, `url`, and `playbackAssetKey` fields plus optional `artist`, `album`, and `artworkUrl` metadata. `AudioFileReference` is defined in `src/media/AudioFileReference.ts` and includes optional `size`, `modifiedDate`, and `statResolved` fingerprint fields. The importer currently uses the source file URL as `id`. The artwork URL is a runtime object URL, not persistent data.
 
 ## Consumer examples
 
@@ -55,28 +56,28 @@ import type React from "react";
 import { useTracks } from "src/context";
 
 function PlaybackActions(): React.JSX.Element {
-	const { currentTrack, isPlaying, togglePlayback, playNext, playPrevious } = useTracks();
+  const { currentTrack, isPlaying, togglePlayback, playNext, playPrevious } = useTracks();
 
-	return (
-		<section>
-			<p>{currentTrack?.title ?? "No track selected"}</p>
-			<button
-				type="button"
-				onClick={playPrevious}>
-				Previous
-			</button>
-			<button
-				type="button"
-				onClick={togglePlayback}>
-				{isPlaying ? "Pause" : "Play"}
-			</button>
-			<button
-				type="button"
-				onClick={playNext}>
-				Next
-			</button>
-		</section>
-	);
+  return (
+    <section>
+      <p>{currentTrack?.title ?? "No track selected"}</p>
+      <button
+        type="button"
+        onClick={playPrevious}>
+        Previous
+      </button>
+      <button
+        type="button"
+        onClick={togglePlayback}>
+        {isPlaying ? "Pause" : "Play"}
+      </button>
+      <button
+        type="button"
+        onClick={playNext}>
+        Next
+      </button>
+    </section>
+  );
 }
 ```
 
@@ -86,25 +87,25 @@ Picker-based import operations are asynchronous. Avoid returning their promises 
 import type React from "react";
 
 function ImportActions(): React.JSX.Element {
-	const { addFile, addFolder, isLoading, error } = useTracks();
+  const { addFile, addFolder, isLoading, error } = useTracks();
 
-	return (
-		<section>
-			<button
-				type="button"
-				disabled={isLoading}
-				onClick={() => void addFile()}>
-				Add file
-			</button>
-			<button
-				type="button"
-				disabled={isLoading}
-				onClick={() => void addFolder()}>
-				Add folder
-			</button>
-			{error && <p role="alert">{error}</p>}
-		</section>
-	);
+  return (
+    <section>
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={() => void addFile()}>
+        Add file
+      </button>
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={() => void addFolder()}>
+        Add folder
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
 }
 ```
 
@@ -122,9 +123,11 @@ setRepeatState((enabled) => !enabled);
 - `currentTrack` is derived from `tracks` and the selected ID; do not maintain another copy in a page.
 - Adding the first imported track selects it but does not automatically start playback.
 - Removing the active track stops and detaches playback, then selects the item at the removed position (or the last remaining item). The replacement is not automatically played.
-- `clearTracks()` invalidates outstanding imports, stops playback, clears selection and errors, and releases artwork URLs owned by the provider.
+- `clearTracks()` invalidates outstanding imports, stops playback, clears selection and errors, and releases artwork URLs and Queue audio leases owned by the provider.
 - Queue progression wraps by default in linear and shuffled modes; `repeat` only replays the current track when media ends naturally. Manual next/previous always navigate the queue regardless of `repeat`.
 - Artwork remains alive if another retained track still refers to the same URL.
+- Every queued playable track owns one `QueueAudioAssetLease`; removing a track releases its lease, while changing the current track does not.
+- Local playback Blobs stay pinned for the entire time their tracks remain in Queue, including during sequential and shuffled playback.
 
 ```mermaid
 flowchart TD
@@ -158,3 +161,7 @@ flowchart TD
 3. Keep only view-local state, such as a search query, in the component.
 4. Use `removeTrack()` or `clearTracks()` rather than editing the collection outside the provider.
 5. Let the provider own media resources and artwork cleanup.
+
+## Audio asset contract
+
+Use `src/media/AudioAssetCache.ts` for metadata and playback asset preparation. Do not read audio files or create playback Blob URLs from UI components. Library scanning preloads reusable assets; Queue acquires a lease through `prepareQueueAsset()` during import. Public Context consumers use file-list and queue methods rather than cache internals.

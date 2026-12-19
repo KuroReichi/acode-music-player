@@ -1,43 +1,15 @@
+import { audioAssetCache } from "src/media/AudioAssetCache";
+import type { AudioFileReference } from "src/media/AudioFileReference";
+import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
+import { isSupportedAudioFile } from "src/media/AudioFormatRegistry";
+import scanAudioFolder from "src/media/AudioScanner";
+import type { AudioScanDirectory } from "src/media/AudioScanner";
 import type { LibraryItem } from "src/types/LibraryItem";
 import Database from "./index";
+import { readMusicLibrary, writeMusicLibrary } from "./MusicLibraryStorage";
 
 const libraryDatabaseKey = "music-library";
 const legacyLibraryStorageKey = "music-player:library:v1";
-const audioExtensions = new Set([
-	".3ga",
-	".aac",
-	".aif",
-	".aifc",
-	".aiff",
-	".alac",
-	".amr",
-	".ape",
-	".au",
-	".caf",
-	".dff",
-	".dsf",
-	".flac",
-	".m4a",
-	".m4b",
-	".m4p",
-	".mid",
-	".midi",
-	".mka",
-	".mp3",
-	".mpc",
-	".oga",
-	".ogg",
-	".opus",
-	".mp1",
-	".mp2",
-	".mpga",
-	".tta",
-	".voc",
-	".wav",
-	".weba",
-	".wma",
-	".wv"
-]);
 
 interface FolderScanResult {
 	item: LibraryItem | null;
@@ -46,28 +18,31 @@ interface FolderScanResult {
 	excluded: boolean;
 }
 
-interface FolderScanState {
-	rootItem: LibraryItem;
-	visitedUrls: Set<string>;
-	excludedFolders: string[];
-	audioCount: number;
-	errorCount: number;
-	onProgress?: (item: LibraryItem) => void;
-}
-
 export default class MusicLibrary {
 	#database = new Database();
+	#saveQueue: Promise<void> = Promise.resolve();
 
-	load(): LibraryItem[] {
+	async load(): Promise<LibraryItem[]> {
+		try {
+			const storedItems = await readMusicLibrary();
+			if (Array.isArray(storedItems)) return this.#normalizeLibraryItems(storedItems);
+		} catch (error) {
+			console.warn("Unable to read the IndexedDB music library; using legacy storage", error);
+		}
+
 		try {
 			const savedItems = this.#database.get(libraryDatabaseKey)?.data;
-			if (Array.isArray(savedItems)) return this.#normalizeLibraryItems(savedItems);
+			if (Array.isArray(savedItems)) {
+				const migratedItems = this.#normalizeLibraryItems(savedItems);
+				await this.save(migratedItems);
+				return migratedItems;
+			}
 
 			const legacyItems = localStorage.getItem(legacyLibraryStorageKey);
 			if (!legacyItems) return [];
 
 			const migratedItems = this.#normalizeLibraryItems(JSON.parse(legacyItems));
-			this.save(migratedItems);
+			await this.save(migratedItems);
 			return migratedItems;
 		} catch (error) {
 			console.error("Unable to load the saved music library", error);
@@ -75,47 +50,33 @@ export default class MusicLibrary {
 		}
 	}
 
-	save(items: LibraryItem[]): void {
-		this.#database.set(libraryDatabaseKey, items);
+	save(items: LibraryItem[]): Promise<void> {
+		const saveTask = this.#saveQueue.catch(() => undefined).then(async () => {
+			try {
+				await writeMusicLibrary(items);
+			} catch (error) {
+				console.warn("Unable to write the IndexedDB music library; using legacy storage", error);
+				this.#database.set(libraryDatabaseKey, items);
+			}
+		});
+		this.#saveQueue = saveTask;
+		return saveTask;
 	}
 
 	isAudioFile(name: string): boolean {
-		const extensionIndex = name.lastIndexOf(".");
-		return extensionIndex >= 0 && audioExtensions.has(name.slice(extensionIndex).toLowerCase());
+		return isSupportedAudioFile(name);
 	}
 
-	async scanFolder(
-		url: string,
-		name: string,
-		onProgress?: (item: LibraryItem) => void
-	): Promise<FolderScanResult> {
-		const excludedFolders = this.#getExcludedFolders();
-		if (this.#isExcluded(url, excludedFolders)) {
+	async scanFolder(url: string, name: string): Promise<FolderScanResult> {
+		const scanResult = await scanAudioFolder(url, { folderName: name });
+		if (scanResult.excluded) {
 			return { item: null, audioCount: 0, errorCount: 0, excluded: true };
 		}
 
-		const rootItem: LibraryItem = {
-			name,
-			type: "folder",
-			url,
-			children: [],
-			isOpen: false,
-			isLoaded: false
-		};
-		const state: FolderScanState = {
-			rootItem,
-			visitedUrls: new Set<string>(),
-			excludedFolders,
-			audioCount: 0,
-			errorCount: 0,
-			onProgress
-		};
-
-		await this.#scanFolderNode(rootItem, state);
 		return {
-			item: state.audioCount > 0 ? rootItem : null,
-			audioCount: state.audioCount,
-			errorCount: state.errorCount,
+			item: buildLibraryTree(url, scanResult.directories, scanResult.files),
+			audioCount: scanResult.files.length,
+			errorCount: scanResult.scanErrorCount,
 			excluded: false
 		};
 	}
@@ -139,6 +100,7 @@ export default class MusicLibrary {
 		const folder = this.#findFolder(items, url);
 		if (!folder) return items;
 
+		audioAssetCache.invalidateMetadataForFolder(folder.url);
 		const result = await this.scanFolder(folder.url, folder.name);
 		if (!result.item) return this.#removeFolder(items, url);
 
@@ -179,82 +141,16 @@ export default class MusicLibrary {
 			}
 
 			return this.isAudioFile(item.name)
-				? [{ name: item.name, type: "file", url: item.url }]
+				? [{
+						name: item.name,
+						type: "file",
+						url: item.url,
+						size: Number.isFinite(item.size) ? item.size : undefined,
+						modifiedDate: Number.isFinite(item.modifiedDate) ? item.modifiedDate : undefined,
+						statResolved: item.statResolved === true || Number.isFinite(item.size)
+					}]
 				: [];
 		});
-	}
-
-	async #scanFolderNode(item: LibraryItem, state: FolderScanState): Promise<void> {
-		if (state.visitedUrls.has(item.url)) return;
-		state.visitedUrls.add(item.url);
-		const errorCountBefore = state.errorCount;
-
-		let entries: Acode.File[];
-		try {
-			entries = await acode.fsOperation(item.url).lsDir();
-		} catch (error) {
-			state.errorCount++;
-			item.isLoaded = false;
-			console.error("Unable to scan music folder", item.url, error);
-			return;
-		}
-
-		for (const entry of entries) {
-			if (entry.isLink) continue;
-
-			if (entry.isDirectory) {
-				if (this.#isExcluded(entry.url, state.excludedFolders)) continue;
-
-				const childFolder: LibraryItem = {
-					name: entry.name,
-					type: "folder",
-					url: entry.url,
-					children: [],
-					isOpen: false,
-					isLoaded: false
-				};
-				const audioCountBefore = state.audioCount;
-				item.children?.push(childFolder);
-				await this.#scanFolderNode(childFolder, state);
-				if (state.audioCount === audioCountBefore) {
-					item.children = item.children?.filter((child) => child.url !== childFolder.url);
-				}
-			} else if (entry.isFile && this.isAudioFile(entry.name)) {
-				item.children?.push({ name: entry.name, type: "file", url: entry.url });
-				state.audioCount++;
-				state.onProgress?.(cloneLibraryItem(state.rootItem));
-				await yieldToEventLoop();
-			}
-		}
-
-		item.isLoaded = state.errorCount === errorCountBefore;
-	}
-
-	#getExcludedFolders(): string[] {
-		try {
-			const value: unknown = acode.require("settings").get("excludeFolders");
-			if (typeof value === "string") {
-				return value.split(/[\r\n,]+/).map(normalizePath).filter(Boolean);
-			}
-			if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) {
-				return value.map(normalizePath).filter(Boolean);
-			}
-			console.warn("Acode folder exclusions have an unsupported format");
-		} catch (error) {
-			console.warn("Unable to read Acode folder exclusions", error);
-		}
-
-		return [];
-	}
-
-	#isExcluded(url: string, exclusions: string[]): boolean {
-		const normalizedUrl = normalizePath(url);
-		const path = normalizedUrl.replace(/^[a-z][a-z\d+.-]*:\/\//i, "");
-		const finalSegment = path.split("/").filter(Boolean).pop() ?? "";
-		const candidates = [normalizedUrl, path, finalSegment, normalizedUrl + "/", path + "/"];
-		return exclusions.some((exclusion) =>
-			candidates.some((candidate) => globMatches(exclusion, candidate))
-		);
 	}
 
 	#findFolder(items: LibraryItem[], url: string): LibraryItem | null {
@@ -319,39 +215,58 @@ export default class MusicLibrary {
 	}
 }
 
-function cloneLibraryItem(item: LibraryItem): LibraryItem {
-	return item.type === "folder"
-		? { ...item, children: (item.children ?? []).map(cloneLibraryItem) }
-		: { ...item };
-}
+function buildLibraryTree(
+	rootUrl: string,
+	directories: Iterable<AudioScanDirectory>,
+	files: Iterable<AudioFileReference>
+): LibraryItem | null {
+	const foldersByUrl = new Map<string, LibraryItem>();
+	const directoryList = Array.from(directories);
+	const foldersWithAudio = new Set<string>();
 
-function normalizePath(path: string): string {
-	return path.trim().replace(/\\/g, "/").replace(/\/+$/g, "");
-}
-
-function globMatches(pattern: string, value: string): boolean {
-	let expression = "^";
-	for (let index = 0; index < pattern.length; index++) {
-		const character = pattern[index];
-		if (character === "*" && pattern[index + 1] === "*") {
-			if (pattern[index + 2] === "/") {
-				expression += "(?:.*/)?";
-				index += 2;
-			} else {
-				expression += ".*";
-				index++;
-			}
-		} else if (character === "*") {
-			expression += "[^/]*";
-		} else if (character === "?") {
-			expression += "[^/]";
-		} else {
-			expression += "\\^$+().|{}[]".includes(character) ? "\\" + character : character;
-		}
+	for (const directory of directoryList) {
+		foldersByUrl.set(normalizeAudioFileUrl(directory.url), {
+			name: directory.name,
+			type: "folder",
+			url: directory.url,
+			children: [],
+			isOpen: false,
+			isLoaded: directory.isLoaded
+		});
 	}
-	return new RegExp(expression + "$").test(value);
-}
 
-function yieldToEventLoop(): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, 0));
+	for (const file of files) {
+		const parentKey = normalizeAudioFileUrl(file.parentUrl ?? rootUrl);
+		const parentFolder = foldersByUrl.get(parentKey);
+		if (!parentFolder) continue;
+
+		parentFolder.children?.push({
+			name: file.name,
+			type: "file",
+			url: file.url,
+			size: file.size,
+			modifiedDate: file.modifiedDate,
+			statResolved: file.statResolved === true
+		});
+		foldersWithAudio.add(parentKey);
+	}
+
+	for (const directory of directoryList.slice(1).reverse()) {
+		const directoryKey = normalizeAudioFileUrl(directory.url);
+		if (!foldersWithAudio.has(directoryKey)) continue;
+
+		const childFolder = foldersByUrl.get(directoryKey);
+		const parentKey = directory.parentUrl
+			? normalizeAudioFileUrl(directory.parentUrl)
+			: null;
+		const parentFolder = parentKey ? foldersByUrl.get(parentKey) : undefined;
+		if (!childFolder || !parentFolder || !parentKey) continue;
+
+		parentFolder.children?.push(childFolder);
+		foldersWithAudio.add(parentKey);
+	}
+
+	const rootKey = normalizeAudioFileUrl(rootUrl);
+	const rootFolder = foldersByUrl.get(rootKey);
+	return rootFolder && foldersWithAudio.has(rootKey) ? rootFolder : null;
 }

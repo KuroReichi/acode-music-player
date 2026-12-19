@@ -1,12 +1,10 @@
 import React from "react";
+import { audioAssetCache } from "src/media/AudioAssetCache";
+import type { QueueAudioAssetLease } from "src/media/AudioAssetCache";
+import type { AudioFileReference } from "src/media/AudioFileReference";
+import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
+import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import type { MusicTrack } from "src/types/MusicTrack";
-import { extractAudioMetadata, isAudioFile } from "./TrackFiles";
-import type { AudioFileReference, AudioMetadataResult } from "./TrackFiles";
-
-interface ImportedTrack {
-	file: AudioFileReference;
-	metadata: AudioMetadataResult;
-}
 
 export interface TrackImportBatchState {
 	tracksRef: React.RefObject<MusicTrack[]>;
@@ -15,15 +13,12 @@ export interface TrackImportBatchState {
 	setCurrentTrackId: React.Dispatch<React.SetStateAction<string | null>>;
 	setError: React.Dispatch<React.SetStateAction<string | null>>;
 	artworkUrlsRef: React.RefObject<Set<string>>;
+	assetLeasesRef: React.RefObject<Map<string, QueueAudioAssetLease>>;
 	pendingTrackUrlsRef: React.RefObject<Map<string, number>>;
 	importGenerationRef: React.RefObject<number>;
 	importRequestIdRef: React.RefObject<number>;
-	activeMetadataCountRef: React.RefObject<number>;
-	metadataWaitersRef: React.RefObject<Array<() => void>>;
 	mountedRef: React.RefObject<boolean>;
 }
-
-const metadataConcurrency = 4;
 
 export async function importAudioFiles(
 	files: AudioFileReference[],
@@ -31,120 +26,138 @@ export async function importAudioFiles(
 	scanErrorCount: number,
 	state: TrackImportBatchState
 ): Promise<void> {
-	if (!state.mountedRef.current || generation !== state.importGenerationRef.current) return;
+	if (!isImportActive(generation, state)) return;
 
 	const requestId = state.importRequestIdRef.current + 1;
 	state.importRequestIdRef.current = requestId;
-	const existingUrls = new Set(state.tracksRef.current.map((track) => track.url));
-	const reservedUrls = new Set<string>();
+	const existingUrlKeys = new Set(
+		state.tracksRef.current.map((track) => normalizeAudioFileUrl(track.url))
+	);
+	const reservedUrlKeys = new Set<string>();
 	const importableFiles: AudioFileReference[] = [];
 
 	for (const file of files) {
+		const normalizedUrl = normalizeAudioFileUrl(file.url);
 		if (
-			!isAudioFile(file.name) ||
-			existingUrls.has(file.url) ||
-			state.pendingTrackUrlsRef.current.has(file.url)
+			!isPlayableAudioFile(file.name) ||
+			existingUrlKeys.has(normalizedUrl) ||
+			state.pendingTrackUrlsRef.current.has(normalizedUrl)
 		) {
 			continue;
 		}
-		existingUrls.add(file.url);
-		reservedUrls.add(file.url);
-		state.pendingTrackUrlsRef.current.set(file.url, requestId);
+		existingUrlKeys.add(normalizedUrl);
+		reservedUrlKeys.add(normalizedUrl);
+		state.pendingTrackUrlsRef.current.set(normalizedUrl, requestId);
 		importableFiles.push(file);
 	}
 
 	if (importableFiles.length === 0) {
-		const hasSupportedFiles = files.some((file) => isAudioFile(file.name));
+		const hasSupportedFiles = files.some((file) => isPlayableAudioFile(file.name));
 		state.setError(getEmptyImportMessage(hasSupportedFiles, scanErrorCount));
 		return;
 	}
 
+	let addedCount = 0;
+	let metadataFailureCount = 0;
+	let preparationFailureCount = 0;
+
 	try {
-		const importedTracks = await mapWithConcurrency(
-			importableFiles,
-			metadataConcurrency,
-			async (file): Promise<ImportedTrack> => {
-				if (!state.mountedRef.current || generation !== state.importGenerationRef.current) {
-					return { file, metadata: {} };
-				}
-
-				const metadata = await runWithConcurrencyLimit<AudioMetadataResult>(
-					async () => {
-						if (
-							!state.mountedRef.current ||
-							generation !== state.importGenerationRef.current
-						) {
-							return {};
-						}
-						return extractAudioMetadata(file);
-					},
-					state.activeMetadataCountRef,
-					state.metadataWaitersRef,
-					metadataConcurrency
-				);
-
-				if (metadata.artworkUrl) {
-					if (
-						state.mountedRef.current &&
-						generation === state.importGenerationRef.current
-					) {
-						state.artworkUrlsRef.current.add(metadata.artworkUrl);
-					} else {
-						URL.revokeObjectURL(metadata.artworkUrl);
-					}
-				}
-				return { file, metadata };
-			}
+		const currentUrlKeys = new Set(
+			state.tracksRef.current.map((track) => normalizeAudioFileUrl(track.url))
 		);
 
-		if (!state.mountedRef.current || generation !== state.importGenerationRef.current) return;
+		for (const file of importableFiles) {
+			if (!isImportActive(generation, state)) break;
 
-		const currentUrls = new Set(state.tracksRef.current.map((track) => track.url));
-		const additions: MusicTrack[] = [];
-		let metadataFailureCount = 0;
+			let assetLease: QueueAudioAssetLease | null = null;
+			let artworkUrl: string | undefined;
 
-		for (const importedTrack of importedTracks) {
-			if (currentUrls.has(importedTrack.file.url)) {
-				releaseArtworkUrl(importedTrack.metadata.artworkUrl, state.artworkUrlsRef.current);
-				continue;
+			try {
+				const resolvedFile = await audioAssetCache.getFileReference(file);
+				if (!isImportActive(generation, state)) break;
+
+				const preparedAsset = await audioAssetCache.prepareQueueAsset(resolvedFile);
+				assetLease = preparedAsset.lease;
+
+				if (!isImportActive(generation, state)) {
+					assetLease.release();
+					assetLease = null;
+					break;
+				}
+
+				const normalizedUrl = normalizeAudioFileUrl(resolvedFile.url);
+				if (currentUrlKeys.has(normalizedUrl)) {
+					assetLease.release();
+					assetLease = null;
+					continue;
+				}
+
+				if (preparedAsset.metadata.warning) metadataFailureCount += 1;
+				artworkUrl = createArtworkUrl(preparedAsset.metadata.artworkBlob);
+				if (preparedAsset.metadata.artworkBlob && !artworkUrl) metadataFailureCount += 1;
+				if (artworkUrl) state.artworkUrlsRef.current.add(artworkUrl);
+
+				const track: MusicTrack = {
+					id: resolvedFile.url,
+					title: preparedAsset.metadata.title ?? getTrackTitle(resolvedFile.name),
+					url: resolvedFile.url,
+					playbackAssetKey: assetLease.assetKey,
+					artist: preparedAsset.metadata.artist,
+					album: preparedAsset.metadata.album,
+					artworkUrl
+				};
+
+				const updatedTracks = [...state.tracksRef.current, track];
+				state.tracksRef.current = updatedTracks;
+				state.setTracks(updatedTracks);
+				state.assetLeasesRef.current.set(track.id, assetLease);
+				assetLease = null;
+				currentUrlKeys.add(normalizedUrl);
+				addedCount += 1;
+
+				if (!state.currentTrackIdRef.current) {
+					state.currentTrackIdRef.current = track.id;
+					state.setCurrentTrackId(track.id);
+				}
+			} catch (error) {
+				console.error("Unable to prepare audio file for playback", file.name, error);
+				assetLease?.release();
+				if (artworkUrl) releaseArtworkUrl(artworkUrl, state.artworkUrlsRef.current);
+				preparationFailureCount += 1;
 			}
 
-			currentUrls.add(importedTrack.file.url);
-			if (importedTrack.metadata.warning) metadataFailureCount += 1;
-			additions.push({
-				id: importedTrack.file.url,
-				title: importedTrack.metadata.title ?? getTrackTitle(importedTrack.file.name),
-				url: importedTrack.file.url,
-				artist: importedTrack.metadata.artist,
-				album: importedTrack.metadata.album,
-				artworkUrl: importedTrack.metadata.artworkUrl
-			});
+			if (!isImportActive(generation, state)) break;
+			await yieldToEventLoop();
 		}
 
-		if (additions.length === 0) {
-			state.setError(getEmptyImportMessage(true, scanErrorCount));
+		if (!isImportActive(generation, state)) return;
+
+		if (addedCount === 0) {
+			state.setError(
+				preparationFailureCount > 0
+					? getPreparationFailureMessage(preparationFailureCount, scanErrorCount)
+					: getEmptyImportMessage(true, scanErrorCount)
+			);
 			return;
 		}
 
-		const updatedTracks = [...state.tracksRef.current, ...additions];
-		state.tracksRef.current = updatedTracks;
-		state.setTracks(updatedTracks);
-
-		if (!state.currentTrackIdRef.current) {
-			state.currentTrackIdRef.current = additions[0].id;
-			state.setCurrentTrackId(additions[0].id);
-		}
-
-		state.setError(getImportWarning(additions.length, metadataFailureCount, scanErrorCount));
+		state.setError(
+			getImportWarning(
+				addedCount,
+				metadataFailureCount,
+				preparationFailureCount,
+				scanErrorCount
+			)
+		);
 	} catch (importError) {
 		console.error("Unable to import audio files", importError);
 		if (state.mountedRef.current && generation === state.importGenerationRef.current) {
 			state.setError("Unable to import the selected audio files.");
 		}
 	} finally {
-		for (const fileUrl of reservedUrls) {
-			if (state.pendingTrackUrlsRef.current.get(fileUrl) === requestId) {
-				state.pendingTrackUrlsRef.current.delete(fileUrl);
+		for (const normalizedUrl of reservedUrlKeys) {
+			if (state.pendingTrackUrlsRef.current.get(normalizedUrl) === requestId) {
+				state.pendingTrackUrlsRef.current.delete(normalizedUrl);
 			}
 		}
 	}
@@ -171,9 +184,36 @@ export function releaseArtworkForTrack(
 	if (!isArtworkRetained) releaseArtworkUrl(track.artworkUrl, ownedArtworkUrls);
 }
 
+export function releaseQueueAssetForTrack(
+	track: MusicTrack,
+	assetLeases: Map<string, QueueAudioAssetLease>
+): void {
+	const assetLease = assetLeases.get(track.id);
+	if (!assetLease) return;
+	assetLeases.delete(track.id);
+	assetLease.release();
+}
+
 export function releaseAllArtworkUrls(ownedArtworkUrls: Set<string>): void {
 	for (const artworkUrl of ownedArtworkUrls) URL.revokeObjectURL(artworkUrl);
 	ownedArtworkUrls.clear();
+}
+
+export function releaseAllQueueAssetLeases(
+	assetLeases: Map<string, QueueAudioAssetLease>
+): void {
+	for (const assetLease of assetLeases.values()) assetLease.release();
+	assetLeases.clear();
+}
+
+function createArtworkUrl(artworkBlob: Blob | undefined): string | undefined {
+	if (!artworkBlob) return undefined;
+	try {
+		return URL.createObjectURL(artworkBlob);
+	} catch (error) {
+		console.error("Unable to create embedded artwork URL", error);
+		return undefined;
+	}
 }
 
 function getTrackTitle(fileName: string): string {
@@ -184,16 +224,31 @@ function getTrackTitle(fileName: string): string {
 function getImportWarning(
 	addedCount: number,
 	metadataFailureCount: number,
+	preparationFailureCount: number,
 	scanErrorCount: number
 ): string | null {
 	const warnings: string[] = [];
 	if (metadataFailureCount > 0) {
-		warnings.push(`Metadata could not be read for ${metadataFailureCount} file(s).`);
+		warnings.push(`Metadata or artwork could not be read for ${metadataFailureCount} file(s).`);
+	}
+	if (preparationFailureCount > 0) {
+		warnings.push(`${preparationFailureCount} file(s) could not be prepared for playback.`);
 	}
 	if (scanErrorCount > 0) {
 		warnings.push(`${scanErrorCount} folder(s) could not be read.`);
 	}
 	return warnings.length > 0 ? `Added ${addedCount} audio file(s). ${warnings.join(" ")}` : null;
+}
+
+function getPreparationFailureMessage(failureCount: number, scanErrorCount: number): string {
+	const message = `Unable to prepare ${failureCount} audio file(s) for playback.`;
+	return scanErrorCount > 0
+		? `${message} ${scanErrorCount} folder(s) could not be read.`
+		: message;
+}
+
+function isImportActive(generation: number, state: TrackImportBatchState): boolean {
+	return state.mountedRef.current && generation === state.importGenerationRef.current;
 }
 
 function releaseArtworkUrl(artworkUrl: string | undefined, ownedArtworkUrls: Set<string>): void {
@@ -202,43 +257,6 @@ function releaseArtworkUrl(artworkUrl: string | undefined, ownedArtworkUrls: Set
 	URL.revokeObjectURL(artworkUrl);
 }
 
-async function runWithConcurrencyLimit<Result>(
-	task: () => Promise<Result>,
-	activeCountRef: React.RefObject<number>,
-	waitersRef: React.RefObject<Array<() => void>>,
-	limit: number
-): Promise<Result> {
-	if (activeCountRef.current >= limit) {
-		await new Promise<void>((resolve) => waitersRef.current.push(resolve));
-	} else {
-		activeCountRef.current += 1;
-	}
-
-	try {
-		return await task();
-	} finally {
-		const nextWaiter = waitersRef.current.shift();
-		if (nextWaiter) nextWaiter();
-		else activeCountRef.current -= 1;
-	}
-}
-
-async function mapWithConcurrency<T, Result>(
-	items: T[],
-	concurrency: number,
-	mapper: (item: T) => Promise<Result>
-): Promise<Result[]> {
-	const results = new Array<Result>(items.length);
-	let nextIndex = 0;
-	const workerCount = Math.min(items.length, concurrency);
-	const workers = Array.from({ length: workerCount }, async () => {
-		while (nextIndex < items.length) {
-			const itemIndex = nextIndex;
-			nextIndex += 1;
-			results[itemIndex] = await mapper(items[itemIndex]);
-		}
-	});
-
-	await Promise.all(workers);
-	return results;
+function yieldToEventLoop(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 0));
 }

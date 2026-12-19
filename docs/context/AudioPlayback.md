@@ -19,7 +19,7 @@ Do not import `useAudioPlayer()` from a page. Use the public API:
 
 ```tsx
 const { isPlaying, currentTime, duration, togglePlayback, seek, playNext, playPrevious } =
-	useTracks();
+  useTracks();
 ```
 
 ## Load and event lifecycle
@@ -60,14 +60,14 @@ The lifecycle hook listens to time updates, metadata/duration changes, play, pau
 
 ## Source ownership and cleanup
 
-`createAudioSource()` in `TrackFiles.ts` follows this order:
+`AudioAssetCache` in `src/media/AudioAssetCache.ts` owns playback asset preparation and source references:
 
-1. Keep HTTP(S) URLs as direct sources.
-2. For local files, try Acode’s internal URL conversion.
-3. If conversion fails, read the file through Acode and create a Blob object URL.
-4. Track ownership so cleanup revokes only URLs created by this context.
+1. Keep remote HTTP(S) URLs as direct sources.
+2. For local playable files, read the file once and retain a Blob in the shared cache.
+3. Parse metadata from the same byte buffer used to create the Blob.
+4. Create a short-lived object URL when attaching a cached Blob to the audio element.
 
-When detaching an owned URL, pause the media, remove `src`, call `load()` so the element releases the file, and then revoke the URL. Normal remote URLs and Acode internal URLs are not revoked. Unmount also removes event listeners and detaches the active source.
+When detaching an owned object URL, pause the media, remove `src`, call `load()` so the element releases the file, and then revoke that object URL. The underlying cached Blob remains available while a Queue lease exists. Removing a queue item releases its lease; clearing Queue releases every lease. Remote URL sources are not revoked. Unmount also removes event listeners and detaches the active source.
 
 ## Errors and recovery
 
@@ -114,6 +114,15 @@ flowchart LR
 
 - Use `useTracks()` in UI components and keep the audio element private to the provider.
 - Route button handlers through `playTrack`, `togglePlayback`, `seek`, and navigation operations.
-- Never revoke a direct HTTP(S) or Acode internal URL.
+- Never revoke a direct HTTP(S) URL.
+- Do not replace the shared Blob cache with a second `TrackFiles` or `AudioBlobCache` implementation.
 - Keep request invalidation and source detachment together when adding new stop/removal paths.
 - Keep queue advancement on `getProgressionDecision()`; apply repeat-current-track only to automatic `ended` events before requesting queue progression.
+
+## Shared asset preparation and Queue ownership
+
+Library scanning calls `audioAssetCache.preloadLibraryAsset(file)`. For browser-playable local files, the cache prepares metadata and the retained playback Blob from one Acode file read. Queue import calls `prepareQueueAsset(file)`, which acquires a lease before preparation and returns both the metadata and the lease.
+
+A Queue lease pins the corresponding Blob against LRU eviction until that track is removed or Queue is cleared. Switching tracks, pausing, seeking, sequential playback, and shuffle do not release the Queue lease. The playback controller owns only the short-lived object URL/reference attached to the current `HTMLAudioElement`.
+
+Library-preloaded Blobs that are not yet in Queue are unpinned and remain subject to the cache budget. If an unpinned Blob was evicted before Queue acquires it, Queue prepares it again and then pins it. Cache pressure must be reported when pinned assets exceed the configured budget; pinned assets must not be silently evicted.
