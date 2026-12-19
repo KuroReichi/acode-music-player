@@ -37,7 +37,7 @@ export default (): PageRegistration => {
 								width: "100%",
 								aspectRatio: 1,
 								"> * ": {
-									borderRadius: "1.5rem"
+									borderRadius: "1.5rem !important"
 								}
 							})}>
 							{tracks.currentTrack ? (
