@@ -60,10 +60,12 @@ export default function QueueList({
 					top: "-0.2rem",
 					left: "0.75rem",
 					right: "0.75rem",
-					height: "2px",
-					borderRadius: "2px",
+					height: "3px",
+					borderRadius: "3px",
 					background: "var(--active-color)",
-					zIndex: 1
+					boxShadow: "0 0 0.65rem var(--active-color)",
+					zIndex: 2,
+					pointerEvents: "none"
 				},
 				"&[data-drop-position=after]::after": {
 					content: '""',
@@ -71,11 +73,23 @@ export default function QueueList({
 					bottom: "-0.2rem",
 					left: "0.75rem",
 					right: "0.75rem",
-					height: "2px",
-					borderRadius: "2px",
+					height: "3px",
+					borderRadius: "3px",
 					background: "var(--active-color)",
-					zIndex: 1
+					boxShadow: "0 0 0.65rem var(--active-color)",
+					zIndex: 2,
+					pointerEvents: "none"
 				}
+			},
+			"[data-queue-drop-slot]": {
+				flex: "0 0 auto",
+				boxSizing: "border-box",
+				minHeight: "3.5rem",
+				border: "2px dashed var(--active-color)",
+				borderRadius: "0.5rem",
+				background: "var(--secondary-color)",
+				opacity: 0.8,
+				pointerEvents: "none"
 			},
 			"[data-queue-drag-handle]": {
 				display: "flex",
@@ -127,9 +141,8 @@ export default function QueueList({
 			) : (
 				tracks.map((track) => {
 					const selected = track.id === currentTrackId;
-					return (
+					const row = (
 						<li
-							key={track.id}
 							{...(selected && { "data-active": "" })}
 							data-dragging={
 								dragState?.sourceTrackId === track.id ? "true" : undefined
@@ -274,6 +287,28 @@ export default function QueueList({
 								/>
 							</button>
 						</li>
+					);
+
+					return (
+						<React.Fragment key={track.id}>
+							{dragState?.targetTrackId === track.id &&
+								dragState.placement === "before" && (
+									<li
+										data-queue-drop-slot=""
+										aria-hidden="true"
+										style={{ height: `${dragState.placeholderHeight}px` }}
+									/>
+								)}
+							{row}
+							{dragState?.targetTrackId === track.id &&
+								dragState.placement === "after" && (
+									<li
+										data-queue-drop-slot=""
+										aria-hidden="true"
+										style={{ height: `${dragState.placeholderHeight}px` }}
+									/>
+								)}
+						</React.Fragment>
 					);
 				})
 			)}
