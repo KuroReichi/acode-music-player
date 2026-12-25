@@ -1,8 +1,13 @@
 import React from "react";
+import { createPortal as Portal } from "react-dom";
+import { useFloatingPlayer } from "src/context";
+import { FloatingPlayer } from "src/interface/windows/FloatingPlayer";
 import { css } from "@kuro/css";
 import Icon from "@kuro/icon";
 
 export default (): React.JSX.Element => {
+	const [floatingOpen, setFloatingOpen] = useFloatingPlayer();
+
 	return (
 		<header
 			className={css({
@@ -94,9 +99,15 @@ export default (): React.JSX.Element => {
 				</div>
 			</div>
 			<div>
-				<button aria-label="Open Floating Player">
-					<Icon name="pip" />
-				</button>
+				{!floatingOpen ? (
+					<button
+						aria-label="Open Floating Player"
+						onClick={() => setFloatingOpen(true)}>
+						<Icon name="pip" />
+					</button>
+				) : (
+					<a></a>
+				)}
 			</div>
 		</header>
 	);

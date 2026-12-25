@@ -15,7 +15,7 @@ interface FloatingPlayerProps {
 	onClose: () => void;
 }
 
-export default function FloatingPlayer({
+export function FloatingPlayer({
 	open,
 	track,
 	isPlaying,
