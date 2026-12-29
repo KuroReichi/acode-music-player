@@ -200,7 +200,7 @@ test("player footer and playback controls stay aligned and overflow safely", asy
 	assert.match(controls, /minWidth: 0/);
 	assert.match(controls, /overflowX: "auto"/);
 	assert.match(controls, /overscrollBehaviorX: "contain"/);
-	assert.match(controls, /flex: "0 0 auto"/);
+	assert.match(controls, /flex: "0 0 2\.65rem"/);
 	assert.match(progress, /width: "100%"/);
 	assert.match(progress, /boxSizing: "border-box"/);
 });
@@ -283,7 +283,9 @@ test("App navigation footer follows the live Acode user icon container height", 
 test("artwork seek and hold gestures provide visible on-artwork feedback", async () => {
 	const main = await readProjectSource("src/interface/routes/Main.tsx");
 	assert.match(main, /artworkSeekFeedbackTimerRef/);
-	assert.match(main, /setArtworkSeekFeedback\(\{/);
+	assert.match(main, /setArtworkSeekFeedback\(feedback\)/);
+	assert.match(main, /previous\?\.direction === visualDirection/);
+	assert.match(main, /previous\.seconds \+ tracks\.artworkSeekSeconds/);
 	assert.match(main, /artworkSeekFeedback\.direction === "backward"/);
 	assert.match(main, /"fast_rewind"/);
 	assert.match(main, /"fast_forward"/);
