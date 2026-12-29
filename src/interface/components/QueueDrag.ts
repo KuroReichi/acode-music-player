@@ -20,7 +20,7 @@ export interface QueueDragController {
 }
 
 interface DragPreview {
-	element: HTMLButtonElement;
+	element: HTMLElement;
 	height: number;
 	grabOffsetY: number;
 }
@@ -31,26 +31,47 @@ function clamp(value: number, min: number, max: number): number {
 
 function createDragPreview(
 	sourceElement: HTMLElement,
-	clientY: number
+	clientY: number,
+	container: HTMLElement
 ): DragPreview {
-	const bounds = sourceElement.getBoundingClientRect();
-	const element = sourceElement.cloneNode(true) as HTMLButtonElement;
+	const sourceRow = sourceElement.parentElement;
+	const bounds = (sourceRow ?? sourceElement).getBoundingClientRect();
+	const element = document.createElement("div");
+	element.className = container.className;
 
-	element.removeAttribute("data-queue-track-id");
-	element.setAttribute("aria-hidden", "true");
-	element.tabIndex = -1;
+	if (sourceRow) {
+		const row = sourceRow.cloneNode(true) as HTMLElement;
+		row.removeAttribute("data-active");
+		row.removeAttribute("data-dragging");
+		row.setAttribute("aria-hidden", "true");
+		const button = row.querySelector<HTMLElement>("[data-queue-track-id]");
+		button?.removeAttribute("data-queue-track-id");
+		if (button) button.tabIndex = -1;
+		element.appendChild(row);
+	} else {
+		const row = sourceElement.cloneNode(true) as HTMLElement;
+		row.removeAttribute("data-queue-track-id");
+		row.setAttribute("aria-hidden", "true");
+		row.tabIndex = -1;
+		element.appendChild(row);
+	}
 
 	Object.assign(element.style, {
 		position: "fixed",
+		display: "flex",
+		flex: "0 0 auto",
 		left: `${bounds.left}px`,
 		top: `${bounds.top}px`,
 		width: `${bounds.width}px`,
 		height: `${bounds.height}px`,
+		minHeight: `${bounds.height}px`,
 		margin: "0",
+		padding: "0",
 		boxSizing: "border-box",
 		pointerEvents: "none",
 		zIndex: "10000",
 		opacity: "0.96",
+		overflow: "visible",
 		transform: "translate3d(0, 0, 0)",
 		boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)"
 	});
@@ -330,14 +351,14 @@ export default function useQueueDrag(
 						const bounds = rowElement.getBoundingClientRect();
 						pointerY = event.clientY;
 						isDragging = true;
-						preview = createDragPreview(rowElement, pointerY);
-						dragOriginTop = bounds.top;
+						preview = createDragPreview(rowElement, pointerY, container);
+						dragOriginTop = preview.element.getBoundingClientRect().top;
 
 						const nextDragState: QueueDragState = {
 							sourceTrackId,
 							targetTrackId: null,
 							placement: "before",
-							placeholderHeight: bounds.height
+							placeholderHeight: preview.height
 						};
 						dragStateRef.current = nextDragState;
 						setDragState(nextDragState);

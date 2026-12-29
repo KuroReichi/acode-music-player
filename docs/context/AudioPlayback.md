@@ -121,7 +121,7 @@ flowchart LR
 
 ## Shared asset preparation and Queue ownership
 
-Library scanning calls `audioAssetCache.preloadLibraryAsset(file)`. For browser-playable local files, the cache prepares metadata and the retained playback Blob from one Acode file read. Queue import calls `prepareQueueAsset(file)`, which acquires a lease before preparation and returns both the metadata and the lease.
+Bulk folder scans are discovery-only and do not call `preloadLibraryAsset()` or schedule media preparation. An explicit single-file Library addition may schedule one background preload. For browser-playable local files, the cache prepares metadata and the retained playback Blob from one Acode file read. Queue import calls `prepareQueueAsset(file)`, which acquires a lease before preparation and returns both the metadata and the lease. If Queue requests a file while an explicit single-file preload is already in flight, it joins that preparation and promotes it to Queue-owned work.
 
 A Queue lease pins the corresponding Blob against LRU eviction until that track is removed or Queue is cleared. Switching tracks, pausing, seeking, sequential playback, and shuffle do not release the Queue lease. The playback controller owns only the short-lived object URL/reference attached to the current `HTMLAudioElement`.
 

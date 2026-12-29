@@ -94,14 +94,28 @@ test("expanding a folder preserves warm cache while explicit refresh invalidates
 	assert.match(refreshMethod, /invalidateMetadataForFolder/);
 });
 
-test("Floating Player uses the shared player context and persists clamped viewport position", async () => {
+test("Floating Player uses the shared player context and Acode viewport resize lifecycle", async () => {
 	const source = await readProjectSource("src/interface/windows/FloatingPlayer.tsx");
 	assert.match(source, /useTracks\(\)/);
 	assert.match(source, /tracks\.playPrevious/);
 	assert.match(source, /tracks\.playNext/);
 	assert.match(source, /tracks\.togglePlayback/);
 	assert.match(source, /sessionStorage/);
-	assert.match(source, /window\.addEventListener\("resize"/);
+	assert.match(source, /positionRef\.current/);
+	assert.match(source, /acode\.require\("windowResize"\)/);
+	assert.match(source, /windowResize\?\.on\("resize"/);
+	assert.match(source, /windowResize\?\.off\("resize"/);
 	assert.match(source, /page\.setActivePageIndex\(0\)/);
+	assert.match(source, /clamped\.x \+ bounds\.width \/ 2 < window\.innerWidth \/ 2/);
 	assert.doesNotMatch(source, /new Audio\(/);
+});
+
+test("Queue drag previews preserve queue-scoped styles without copying computed styles", async () => {
+	const source = await readProjectSource("src/interface/components/QueueDrag.ts");
+	assert.match(source, /element\.className = container\.className/);
+	assert.match(source, /sourceRow\.cloneNode\(true\)/);
+	assert.match(source, /pendingPointerY = event\.clientY/);
+	assert.match(source, /requestAnimationFrame\(\(\) =>/);
+	assert.match(source, /translate3d\(0, \$\{top - dragOriginTop\}px, 0\)/);
+	assert.doesNotMatch(source, /copyComputedStyles|getComputedStyle\(source\)/);
 });

@@ -22,7 +22,9 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 	const dragFrameRef = React.useRef<number | null>(null);
 	const pendingPositionRef = React.useRef<FloatingPosition | null>(null);
 	const [position, setPosition] = React.useState<FloatingPosition>(readPosition);
+	const positionRef = React.useRef(position);
 	const [dragging, setDragging] = React.useState(false);
+	positionRef.current = position;
 	const tracks = useTracks();
 	const page = usePage();
 	const currentTrack = tracks.currentTrack;
@@ -36,15 +38,30 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		const resize = () => {
 			const bounds = element.getBoundingClientRect();
-			const next = clampPosition(position, bounds.width, bounds.height);
+			const next = clampPosition(positionRef.current, bounds.width, bounds.height);
+			if (next.x === positionRef.current.x && next.y === positionRef.current.y) return;
+			positionRef.current = next;
 			element.style.left = `${next.x}px`;
 			element.style.top = `${next.y}px`;
 			setPosition(next);
 		};
+
+		let windowResize: {
+			on: (event: string, callback: () => void) => void;
+			off: (event: string, callback: () => void) => void;
+		} | null = null;
+		try {
+			windowResize = acode.require("windowResize");
+		} catch (error) {
+			console.warn("Acode window resize API is unavailable", error);
+		}
+
 		resize();
 		window.addEventListener("resize", resize);
+		windowResize?.on("resize", resize);
 		return () => {
 			window.removeEventListener("resize", resize);
+			windowResize?.off("resize", resize);
 			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
 			dragFrameRef.current = null;
 		};
@@ -81,11 +98,22 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
 			dragFrameRef.current = null;
 			const bounds = element.getBoundingClientRect();
-			const next = clampPosition(
+			const clamped = clampPosition(
 				{ x: bounds.left, y: bounds.top },
 				bounds.width,
 				bounds.height
 			);
+			const maxX = Math.max(
+				WINDOW_MARGIN,
+				window.innerWidth - bounds.width - WINDOW_MARGIN
+			);
+			const next = {
+				x: clamped.x + bounds.width / 2 < window.innerWidth / 2
+					? WINDOW_MARGIN
+					: maxX,
+				y: clamped.y
+			};
+			positionRef.current = next;
 			setPosition(next);
 			writePosition(next);
 		};
