@@ -10,6 +10,8 @@ export interface PlayerPreferences {
 	setArtworkSeekEnabled: React.Dispatch<React.SetStateAction<boolean>>;
 	artworkSeekSeconds: number;
 	setArtworkSeekSeconds: React.Dispatch<React.SetStateAction<number>>;
+	playbackSpeed: number;
+	setPlaybackSpeed: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const database = new Database();
@@ -24,6 +26,9 @@ export function usePlayerPreferences(): PlayerPreferences {
 	);
 	const [artworkSeekSeconds, setArtworkSeekSeconds] = React.useState(() =>
 		readNumberPreference("artworkSeekSeconds", 10)
+	);
+	const [playbackSpeed, setPlaybackSpeed] = React.useState(() =>
+		readPlaybackSpeedPreference()
 	);
 
 	React.useEffect(() => {
@@ -41,6 +46,10 @@ export function usePlayerPreferences(): PlayerPreferences {
 	React.useEffect(() => {
 		persistNumberPreference("artworkSeekSeconds", clampSeekSeconds(artworkSeekSeconds));
 	}, [artworkSeekSeconds]);
+
+	React.useEffect(() => {
+		persistNumberPreference("playbackSpeed", normalizePlaybackSpeed(playbackSpeed));
+	}, [playbackSpeed]);
 
 	React.useEffect(() => {
 		try {
@@ -67,9 +76,11 @@ export function usePlayerPreferences(): PlayerPreferences {
 			artworkSeekEnabled,
 			setArtworkSeekEnabled,
 			artworkSeekSeconds,
-			setArtworkSeekSeconds
+			setArtworkSeekSeconds,
+			playbackSpeed,
+			setPlaybackSpeed
 		}),
-		[shuffle, repeatCurrentTrack, artworkSeekEnabled, artworkSeekSeconds]
+		[shuffle, repeatCurrentTrack, artworkSeekEnabled, artworkSeekSeconds, playbackSpeed]
 	);
 }
 
@@ -113,4 +124,22 @@ function persistNumberPreference(name: string, value: number): void {
 
 function clampSeekSeconds(value: number): number {
 	return Math.min(60, Math.max(1, Math.round(value)));
+}
+
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
+function readPlaybackSpeedPreference(): number {
+	try {
+		const value = database.get("playbackSpeed")?.data;
+		return typeof value === "number" && PLAYBACK_SPEEDS.includes(value as (typeof PLAYBACK_SPEEDS)[number])
+			? value
+			: 1;
+	} catch (error) {
+		console.error("Unable to read playback speed preference", error);
+		return 1;
+	}
+}
+
+function normalizePlaybackSpeed(value: number): number {
+	return PLAYBACK_SPEEDS.includes(value as (typeof PLAYBACK_SPEEDS)[number]) ? value : 1;
 }
