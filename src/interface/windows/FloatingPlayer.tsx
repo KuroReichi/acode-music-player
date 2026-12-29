@@ -6,6 +6,54 @@ import { usePage, useTracks } from "src/context";
 const WINDOW_MARGIN = 8;
 const DEFAULT_POSITION = { x: 16, y: 16 };
 
+const floatingPlayerButton = css({
+	all: "unset !important",
+	display: "grid !important",
+	placeItems: "center !important",
+	flex: "0 0 auto !important",
+	width: "2rem !important",
+	height: "2rem !important",
+	boxSizing: "border-box !important",
+	margin: "0 !important",
+	padding: "0 !important",
+	appearance: "none !important",
+	WebkitAppearance: "none !important",
+	background: "var(--button-background-color) !important",
+	color: "var(--button-text-color) !important",
+	border: "1px solid var(--border-color) !important",
+	borderRadius: "0.5rem !important",
+	boxShadow: "none !important",
+	font: "inherit !important",
+	lineHeight: "1 !important",
+	cursor: "pointer !important",
+	"&:hover:not(:disabled)": {
+		filter: "brightness(1.08) !important"
+	},
+	"&:focus-visible": {
+		outline: "2px solid var(--active-color) !important",
+		outlineOffset: "2px !important"
+	},
+	"&:disabled": {
+		opacity: "0.45 !important",
+		cursor: "not-allowed !important"
+	},
+	"& > svg": {
+		display: "block !important",
+		width: "1.1rem !important",
+		height: "1.1rem !important",
+		color: "inherit !important"
+	}
+});
+
+const floatingPlayerActionButton = css({
+	width: "1.75rem !important",
+	height: "1.75rem !important",
+	"& > svg": {
+		width: "0.95rem !important",
+		height: "0.95rem !important"
+	}
+});
+
 interface FloatingPlayerProps {
 	open: boolean;
 	onClose: () => void;
@@ -182,10 +230,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 					Kuro Music · Floating Player
 				</p>
 				<div style={{ display: "flex", gap: "0.25rem" }}>
-					<button type="button" aria-label="Open main player" onClick={expand}>
+					<button className={floatingPlayerButton} type="button" aria-label="Open main player" onClick={expand}>
 						<Icon name="open_in_full" size="1rem" />
 					</button>
-					<button type="button" aria-label="Close floating player" onClick={onClose}>
+					<button className={floatingPlayerButton} type="button" aria-label="Close floating player" onClick={onClose}>
 						<Icon name="close" size="1rem" />
 					</button>
 				</div>
@@ -223,15 +271,15 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 					</span>
 				</div>
 				<div style={{ display: "flex", flex: "0 0 auto", alignItems: "center", gap: "0.1rem" }}>
-					<button type="button" aria-label="Previous track" disabled={!currentTrack}
+					<button className={floatingPlayerButton} type="button" aria-label="Previous track" disabled={!currentTrack}
 						onClick={tracks.playPrevious}>
 						<Icon name="skip_previous" size="1.2rem" />
 					</button>
-					<button type="button" aria-label={tracks.isPlaying ? "Pause playback" : "Start playback"}
+					<button className={floatingPlayerButton} type="button" aria-label={tracks.isPlaying ? "Pause playback" : "Start playback"}
 						aria-pressed={tracks.isPlaying} disabled={!currentTrack} onClick={tracks.togglePlayback}>
 						<Icon name={tracks.isPlaying ? "pause" : "play_arrow"} size="1.2rem" />
 					</button>
-					<button type="button" aria-label="Next track" disabled={!currentTrack}
+					<button className={floatingPlayerButton} type="button" aria-label="Next track" disabled={!currentTrack}
 						onClick={tracks.playNext}>
 						<Icon name="skip_next" size="1.2rem" />
 					</button>
