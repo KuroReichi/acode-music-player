@@ -5,15 +5,63 @@ import Icon from "@kuro/icon";
 
 export default function AppNav(): React.JSX.Element {
 	const { activePageIndex, setActivePageIndex, pages } = usePage();
+	const [footerHeight, setFooterHeight] = React.useState(60);
+
+	React.useLayoutEffect(() => {
+		let target: HTMLElement | null = null;
+		let resizeObserver: ResizeObserver | null = null;
+
+		const updateHeight = () => {
+			if (!target) return;
+			const height = target.getBoundingClientRect().height;
+			if (height > 0) {
+				setFooterHeight((current) =>
+					Math.abs(current - height) > 0.01 ? height : current
+				);
+			}
+		};
+
+		const observeReference = () => {
+			const nextTarget = document.querySelector<HTMLElement>(
+				"#sidebar > .apps > .user-icon-container"
+			);
+			if (nextTarget === target) {
+				updateHeight();
+				return;
+			}
+
+			resizeObserver?.disconnect();
+			target = nextTarget;
+			if (!target) return;
+
+			updateHeight();
+			if (typeof ResizeObserver !== "undefined") {
+				resizeObserver = new ResizeObserver(updateHeight);
+				resizeObserver.observe(target);
+			}
+		};
+
+		const sidebar = document.querySelector("#sidebar") ?? document.body;
+		const mutationObserver = new MutationObserver(observeReference);
+		mutationObserver.observe(sidebar, { childList: true, subtree: true });
+		window.addEventListener("resize", observeReference);
+		observeReference();
+
+		return () => {
+			mutationObserver.disconnect();
+			resizeObserver?.disconnect();
+			window.removeEventListener("resize", observeReference);
+		};
+	}, []);
 
 	return (
 		<footer
 			className={css({
 				display: "flex",
-				flex: "0 0 60px",
-				height: "60px",
-				minHeight: "60px",
-				maxHeight: "60px",
+				flex: `0 0 ${footerHeight}px`,
+				height: `${footerHeight}px`,
+				minHeight: `${footerHeight}px`,
+				maxHeight: `${footerHeight}px`,
 				boxSizing: "border-box",
 				flexDirection: "row",
 				justifyContent: "space-around",
@@ -33,7 +81,10 @@ export default function AppNav(): React.JSX.Element {
 					className={css({
 						display: "flex",
 						flex: "1 1 auto",
-						height: "calc(36px + 24px)",
+						height: "100%",
+						maxHeight: "100%",
+						minHeight: 0,
+						boxSizing: "border-box",
 						justifyContent: "center",
 						alignItems: "center",
 						border: "none",
