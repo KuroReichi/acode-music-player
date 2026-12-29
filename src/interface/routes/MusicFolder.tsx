@@ -24,8 +24,11 @@ export default (): PageRegistration => {
 							flexDirection: "column",
 							minHeight: 0,
 							boxSizing: "border-box",
-							"> *": { width: "100%" },
+							"> *": { minWidth: 0 },
 							button: {
+								flex: "0 0 auto",
+								minWidth: "max-content",
+								whiteSpace: "nowrap",
 								appearance: "none",
 								WebkitAppearance: "none",
 								display: "flex",
@@ -63,36 +66,48 @@ export default (): PageRegistration => {
 							className={css({
 								display: "flex",
 								flexDirection: "row",
+								minWidth: 0,
 								boxSizing: "border-box",
-								justifyContent: "center",
+								justifyContent: "space-between",
 								alignItems: "center",
 								padding: "1rem",
 								gap: "0.75rem",
-								"> *": { width: "100%" }
-							})}>
-							<h2
-								style={{
+								"> h2": {
 									display: "flex",
+									flex: "1 1 auto",
+									width: "auto",
+									minWidth: 0,
 									flexDirection: "row",
 									alignItems: "center",
 									justifyContent: "flex-start",
-									gap: "0.5rem"
-								}}>
+									gap: "0.5rem",
+									overflow: "hidden",
+									whiteSpace: "nowrap",
+									textOverflow: "ellipsis"
+								}
+							})}>
+							<h2>
 								<Icon name="newsstand" />
 								Library
 							</h2>
 							<div
-								style={{
+								className={css({
 									display: "flex",
-									flex: "1 1 auto",
-									flexWrap: "nowrap",
-									whiteSpace: "nowrap",
-									textOverflow: "ellipsis",
+									flex: "0 1 auto",
 									flexDirection: "row",
+									flexWrap: "nowrap",
 									alignItems: "center",
 									justifyContent: "flex-end",
-									gap: "0.5rem"
-								}}>
+									gap: "0.5rem",
+									width: "auto",
+									minWidth: 0,
+									maxWidth: "58%",
+									overflowX: "auto",
+									overflowY: "hidden",
+									overscrollBehaviorX: "contain",
+									scrollbarWidth: "none",
+									"&::-webkit-scrollbar": { display: "none" }
+								})}>
 								<button
 									aria-label="Add Folder"
 									onClick={() => void library.addLibraryItem("folder")}>
