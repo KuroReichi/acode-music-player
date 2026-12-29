@@ -7,6 +7,47 @@ import { PlayerControls } from "components/PlayerControls";
 import { QueuePanel } from "components/QueuePanel";
 import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
+
+const artworkImageClass = css`
+	display: block !important;
+	width: 100% !important;
+	height: 100% !important;
+	min-width: 0 !important;
+	min-height: 0 !important;
+	object-fit: cover !important;
+	user-select: none !important;
+	-webkit-user-drag: none !important;
+`;
+
+const artworkFrameClass = css`
+	display: flex !important;
+	position: relative !important;
+	flex: 0 0 auto !important;
+	width: 100% !important;
+	min-width: 0 !important;
+	height: auto !important;
+	aspect-ratio: 1 / 1 !important;
+	overflow: hidden !important;
+	border-radius: 1.5rem !important;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+
+	& > * {
+		width: 100% !important;
+		height: 100% !important;
+		min-width: 0 !important;
+		min-height: 0 !important;
+		flex: 1 1 auto !important;
+	}
+
+	& > img {
+		display: block !important;
+		object-fit: cover !important;
+		-webkit-user-drag: none !important;
+	}
+`;
 export default (): PageRegistration => {
 	return {
 		page: {
@@ -16,12 +57,45 @@ export default (): PageRegistration => {
 			component: (): React.JSX.Element => {
 				const { orientation } = usePage();
 				const tracks = useTracks();
+				const artworkHoldTimerRef = React.useRef<number | null>(null);
+				const artworkBoostActiveRef = React.useRef(false);
+				const cancelArtworkHold = React.useCallback(() => {
+					if (artworkHoldTimerRef.current !== null) {
+						window.clearTimeout(artworkHoldTimerRef.current);
+						artworkHoldTimerRef.current = null;
+					}
+					if (artworkBoostActiveRef.current) {
+						artworkBoostActiveRef.current = false;
+						tracks.setPlaybackRateOverride(null);
+					}
+				}, [tracks.setPlaybackRateOverride]);
+				const handleArtworkPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+					if (
+						!tracks.artworkHoldBoostEnabled ||
+						!tracks.currentTrack ||
+						event.button !== 0
+					) return;
+
+					cancelArtworkHold();
+					try {
+						event.currentTarget.setPointerCapture(event.pointerId);
+					} catch (error) {
+						console.warn("Unable to capture artwork pointer", error);
+					}
+					artworkHoldTimerRef.current = window.setTimeout(() => {
+						artworkHoldTimerRef.current = null;
+						artworkBoostActiveRef.current = true;
+						tracks.setPlaybackRateOverride(tracks.artworkHoldPlaybackRate);
+					}, tracks.artworkHoldDurationMs);
+				};
 				const handleArtworkDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
 					if (!tracks.artworkSeekEnabled || !tracks.currentTrack) return;
 					const bounds = event.currentTarget.getBoundingClientRect();
 					const direction = event.clientX - bounds.left < bounds.width / 2 ? -1 : 1;
 					tracks.seekBy(direction * tracks.artworkSeekSeconds);
 				};
+
+				React.useEffect(() => () => cancelArtworkHold(), [cancelArtworkHold]);
 
 				return (
 					<div
@@ -39,17 +113,12 @@ export default (): PageRegistration => {
 							"> *": { width: "100%" }
 						})}>
 						<div
-							className={css({
-								display: "flex",
-								width: "100%",
-								minWidth: 0,
-								aspectRatio: 1,
-								overflow: "hidden",
-								touchAction: "manipulation",
-								"> * ": {
-									borderRadius: "1.5rem !important"
-								}
-							})}
+							className={artworkFrameClass}
+							onPointerDown={handleArtworkPointerDown}
+							onPointerUp={cancelArtworkHold}
+							onPointerCancel={cancelArtworkHold}
+							onLostPointerCapture={cancelArtworkHold}
+							onContextMenu={(event) => event.preventDefault()}
 							onDoubleClick={handleArtworkDoubleClick}
 							aria-label={tracks.artworkSeekEnabled
 								? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
@@ -57,10 +126,10 @@ export default (): PageRegistration => {
 							{tracks.currentTrack ? (
 								tracks.currentTrack.artworkUrl ? (
 									<img
-										width="100%"
+										className={artworkImageClass}
 										src={tracks.currentTrack.artworkUrl}
+										alt=""
 										draggable={false}
-										style={{ objectFit: "cover", userSelect: "none" }}
 									/>
 								) : (
 									<div
