@@ -10,10 +10,20 @@ export function PlayerControls(): React.JSX.Element {
 		<div
 			className={css({
 				display: "flex",
+				width: "100%",
+				minWidth: 0,
+				boxSizing: "border-box",
 				flexDirection: "row",
 				flexWrap: "nowrap",
 				justifyContent: "space-around",
 				alignItems: "center",
+				gap: "0.25rem",
+				overflowX: "auto",
+				overflowY: "hidden",
+				overscrollBehaviorX: "contain",
+				scrollbarWidth: "none",
+				"&::-webkit-scrollbar": { display: "none" },
+				"> button": { flex: "0 0 auto", minWidth: "2.5rem" },
 				"button": {
 					WebkitAppearance: "none",
 					appearance: "none",
