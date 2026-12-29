@@ -7,7 +7,6 @@ const WINDOW_MARGIN = 8;
 const DEFAULT_POSITION = { x: 16, y: 16 };
 
 const floatingPlayerButton = css({
-	all: "unset !important",
 	display: "grid !important",
 	placeItems: "center !important",
 	flex: "0 0 auto !important",
@@ -45,14 +44,6 @@ const floatingPlayerButton = css({
 	}
 });
 
-const floatingPlayerActionButton = css({
-	width: "1.75rem !important",
-	height: "1.75rem !important",
-	"& > svg": {
-		width: "0.95rem !important",
-		height: "0.95rem !important"
-	}
-});
 
 interface FloatingPlayerProps {
 	open: boolean;
