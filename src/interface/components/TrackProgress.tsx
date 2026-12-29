@@ -10,6 +10,9 @@ export function TrackProgress(): React.JSX.Element {
 		<div
 			className={css({
 				display: "flex",
+				width: "100%",
+				minWidth: 0,
+				boxSizing: "border-box",
 				flexDirection: "column",
 				justifyContent: "center",
 				alignItems: "center",
