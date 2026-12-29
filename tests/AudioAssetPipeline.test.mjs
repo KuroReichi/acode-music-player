@@ -297,3 +297,47 @@ test("artwork seek and hold gestures provide visible on-artwork feedback", async
 	assert.match(main, /@keyframes artwork-feedback-in/);
 	assert.match(main, /pointer-events: none !important/);
 });
+
+
+test("responsive navigation keeps tab targets usable and scrolls when crowded", async () => {
+	const source = await readProjectSource("src/interface/layout/AppNav.tsx");
+	assert.match(source, /overflowX: "auto"/);
+	assert.match(source, /overscrollBehaviorX: "contain"/);
+	assert.match(source, /width: "max-content"/);
+	assert.match(source, /minWidth: "100%"/);
+	assert.match(source, /flex: "0 0 3\.5rem"/);
+	assert.match(source, /scrollbarWidth: "none"/);
+});
+
+test("main player controls use compact icons and preserve usable scroll targets", async () => {
+	const source = await readProjectSource("src/interface/components/PlayerControls.tsx");
+	assert.match(source, /overflowX: "auto"/);
+	assert.match(source, /flex: "0 0 2\.65rem"/);
+	assert.match(source, /width: "1\.25rem !important"/);
+	assert.match(source, /data-primary="true"/);
+	assert.match(source, /flex: "0 0 3rem"/);
+	assert.match(source, /scrollbarWidth: "none"/);
+});
+
+test("Library header actions remain reachable on narrow sidebars", async () => {
+	const source = await readProjectSource("src/interface/routes/MusicFolder.tsx");
+	assert.match(source, /maxWidth: "58%"/);
+	assert.match(source, /overflowX: "auto"/);
+	assert.match(source, /overscrollBehaviorX: "contain"/);
+	assert.match(source, /minWidth: "max-content"/);
+	assert.match(source, /"> h2":/);
+	assert.match(source, /minWidth: 0/);
+});
+
+test("Main route expands to its content height and matches the seek feedback reference", async () => {
+	const source = await readProjectSource("src/interface/routes/Main.tsx");
+	assert.match(source, /flex: "1 0 auto !important"/);
+	assert.match(source, /minHeight: "max-content !important"/);
+	assert.match(source, /overflow: "visible"/);
+	assert.match(source, /background: rgba\(0, 0, 0, 0\.34\) !important/);
+	assert.match(source, /radial-gradient\(/);
+	assert.match(source, /previous\?\.direction === visualDirection/);
+	assert.match(source, /previous\.seconds \+ tracks\.artworkSeekSeconds/);
+	assert.match(source, /detik/);
+	assert.match(source, /Speed boost/);
+});
