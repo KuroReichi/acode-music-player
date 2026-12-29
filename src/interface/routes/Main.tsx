@@ -210,7 +210,9 @@ export default (): PageRegistration => {
 					const bounds = event.currentTarget.getBoundingClientRect();
 					const isBackward = event.clientX - bounds.left < bounds.width / 2;
 					const direction = isBackward ? -1 : 1;
-					const visualDirection = isBackward ? "backward" : "forward";
+					const visualDirection: "backward" | "forward" = isBackward
+						? "backward"
+						: "forward";
 					const sequence = ++artworkSeekFeedbackSequenceRef.current;
 					tracks.seekBy(direction * tracks.artworkSeekSeconds);
 					if (artworkSeekFeedbackTimerRef.current !== null) {
