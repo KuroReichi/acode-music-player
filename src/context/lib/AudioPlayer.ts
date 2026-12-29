@@ -18,6 +18,7 @@ export interface AudioPlayerState {
 	playTrack: (trackId: string) => Promise<void>;
 	togglePlayback: () => void;
 	seek: (time: number) => void;
+	seekBy: (offset: number) => void;
 	playPrevious: () => void;
 	playNext: () => void;
 	stopPlayback: () => void;
@@ -233,8 +234,16 @@ export function useAudioPlayer(
 		setCurrentTime(nextTime);
 	}, []);
 
+	const seekBy = React.useCallback((offset: number) => {
+		const audio = audioRef.current;
+		if (!audio || !Number.isFinite(offset) || !Number.isFinite(audio.duration)) return;
+		const nextTime = Math.max(0, Math.min(audio.currentTime + offset, audio.duration));
+		audio.currentTime = nextTime;
+		setCurrentTime(nextTime);
+	}, []);
+
 	const navigateTrack = React.useCallback(
-		(direction: -1 | 1, automatic = false) => {
+ 		(direction: -1 | 1, automatic = false) => {
 			if (automatic && repeatCurrentTrackRef.current) {
 				restartCurrentTrack();
 				return;
@@ -282,6 +291,7 @@ export function useAudioPlayer(
 			playTrack,
 			togglePlayback,
 			seek,
+			seekBy,
 			playPrevious,
 			playNext,
 			stopPlayback
@@ -293,6 +303,7 @@ export function useAudioPlayer(
 			playTrack,
 			togglePlayback,
 			seek,
+			seekBy,
 			playPrevious,
 			playNext,
 			stopPlayback
