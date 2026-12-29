@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { flattenVisibleItems } from "../src/interface/components/LibraryTreeModel.ts";
+
 
 async function readProjectSource(path) {
 	return readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -118,4 +120,67 @@ test("Queue drag previews preserve queue-scoped styles without copying computed 
 	assert.match(source, /requestAnimationFrame\(\(\) =>/);
 	assert.match(source, /translate3d\(0, \$\{top - dragOriginTop\}px, 0\)/);
 	assert.doesNotMatch(source, /copyComputedStyles|getComputedStyle\(source\)/);
+});
+
+test("flattenVisibleItems orders directories first and visits only expanded descendants", () => {
+	const items = [
+		{
+			name: "z-track.mp3",
+			type: "file",
+			url: "file:///music/z-track.mp3"
+		},
+		{
+			name: "Open",
+			type: "folder",
+			url: "file:///music/Open",
+			isOpen: true,
+			children: [
+				{
+					name: "track.mp3",
+					type: "file",
+					url: "file:///music/Open/track.mp3"
+				},
+				{
+					name: "Nested",
+					type: "folder",
+					url: "file:///music/Open/Nested",
+					isOpen: true,
+					children: [
+						{
+							name: "inner.ogg",
+							type: "file",
+							url: "file:///music/Open/Nested/inner.ogg"
+						}
+					]
+				}
+			]
+		},
+		{
+			name: "Closed",
+			type: "folder",
+			url: "file:///music/Closed",
+			isOpen: false,
+			children: [
+				{
+					name: "hidden.mp3",
+					type: "file",
+					url: "file:///music/Closed/hidden.mp3"
+				}
+			]
+		}
+	];
+
+	const flattened = flattenVisibleItems(items);
+	assert.deepEqual(
+		flattened.map(({ item, depth }) => ({ name: item.name, depth })),
+		[
+			{ name: "Closed", depth: 0 },
+			{ name: "Open", depth: 0 },
+			{ name: "Nested", depth: 1 },
+			{ name: "inner.ogg", depth: 2 },
+			{ name: "track.mp3", depth: 1 },
+			{ name: "z-track.mp3", depth: 0 }
+		]
+	);
+	assert.equal(new Set(flattened.map(({ key }) => key)).size, flattened.length);
 });
