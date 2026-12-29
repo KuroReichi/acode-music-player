@@ -16,9 +16,7 @@ export default function AppNav(): React.JSX.Element {
 			const height = target.getBoundingClientRect().height;
 			if (height > 0) {
 				setFooterHeight((current) =>
-					current !== null && Math.abs(current - height) <= 0.01
-						? current
-						: height
+					current !== null && Math.abs(current - height) <= 0.01 ? current : height
 				);
 			}
 		};
@@ -99,7 +97,7 @@ export default function AppNav(): React.JSX.Element {
 					})}>
 					<Icon
 						name={page.icon}
-						size="1.5rem"
+						size="1.27rem"
 					/>
 				</button>
 			))}

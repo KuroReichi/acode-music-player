@@ -122,8 +122,7 @@ export default function QueueList({
 							{...(selected && { "data-active": "" })}
 							data-dragging={
 								dragState?.sourceTrackId === track.id ? "true" : undefined
-							}
->
+							}>
 							<button
 								data-queue-track-id={track.id}
 								type="button"

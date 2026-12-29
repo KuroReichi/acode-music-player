@@ -7,6 +7,54 @@ import Icon from "@kuro/icon";
 
 export default function AppBar(): React.JSX.Element {
 	const [floatingOpen, setFloatingOpen] = useFloatingPlayer();
+	const [footerHeight, setFooterHeight] = React.useState<number | null>(null);
+
+	React.useLayoutEffect(() => {
+		let target: HTMLElement | null = null;
+		let resizeObserver: ResizeObserver | null = null;
+
+		const updateHeight = () => {
+			if (!target) return;
+			const height = target.getBoundingClientRect().height;
+			if (height > 0) {
+				setFooterHeight((current) =>
+					current !== null && Math.abs(current - height) <= 0.01 ? current : height
+				);
+			}
+		};
+
+		const observeReference = () => {
+			const nextTarget = document.querySelector<HTMLElement>(
+				"#sidebar > .apps > .user-icon-container"
+			);
+			if (nextTarget === target) {
+				updateHeight();
+				return;
+			}
+
+			resizeObserver?.disconnect();
+			target = nextTarget;
+			if (!target) return;
+
+			updateHeight();
+			if (typeof ResizeObserver !== "undefined") {
+				resizeObserver = new ResizeObserver(updateHeight);
+				resizeObserver.observe(target);
+			}
+		};
+
+		const sidebar = document.querySelector("#sidebar") ?? document.body;
+		const mutationObserver = new MutationObserver(observeReference);
+		mutationObserver.observe(sidebar, { childList: true, subtree: true });
+		window.addEventListener("resize", observeReference);
+		observeReference();
+
+		return () => {
+			mutationObserver.disconnect();
+			resizeObserver?.disconnect();
+			window.removeEventListener("resize", observeReference);
+		};
+	}, []);
 
 	return (
 		<>
@@ -14,6 +62,7 @@ export default function AppBar(): React.JSX.Element {
 				className={css({
 					display: "flex",
 					flexDirection: "row",
+					maxHeight: footerHeight === null ? "61px" : `${footerHeight - 31}px`,
 					flexWrap: "nowrap",
 					justifyContent: "space-between",
 					alignItems: "center",
@@ -83,9 +132,13 @@ export default function AppBar(): React.JSX.Element {
 					</button>
 				</div>
 			</header>
-			{floatingOpen && typeof document !== "undefined" &&
+			{floatingOpen &&
+				typeof document !== "undefined" &&
 				Portal(
-					<FloatingPlayer open onClose={() => setFloatingOpen(false)} />,
+					<FloatingPlayer
+						open
+						onClose={() => setFloatingOpen(false)}
+					/>,
 					document.body
 				)}
 		</>

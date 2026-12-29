@@ -84,6 +84,10 @@ export default (): PageRegistration => {
 							<div
 								style={{
 									display: "flex",
+									flex: "1 1 auto",
+									flexWrap: "nowrap",
+									whiteSpace: "nowrap",
+									textOverflow: "ellipsis",
 									flexDirection: "row",
 									alignItems: "center",
 									justifyContent: "flex-end",
@@ -148,13 +152,15 @@ export default (): PageRegistration => {
 
 function collectLibraryAudioFiles(item: LibraryItem): AudioFileReference[] {
 	if (item.type === "file") {
-		return [{
-			name: item.name,
-			url: item.url,
-			size: item.size,
-			modifiedDate: item.modifiedDate,
-			statResolved: item.statResolved === true
-		}];
+		return [
+			{
+				name: item.name,
+				url: item.url,
+				size: item.size,
+				modifiedDate: item.modifiedDate,
+				statResolved: item.statResolved === true
+			}
+		];
 	}
 	return (item.children ?? []).flatMap(collectLibraryAudioFiles);
 }

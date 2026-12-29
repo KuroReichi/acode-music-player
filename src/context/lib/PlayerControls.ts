@@ -33,14 +33,12 @@ export function usePlayerPreferences(): PlayerPreferences {
 	const [artworkSeekSeconds, setArtworkSeekSeconds] = React.useState(() =>
 		readNumberPreference("artworkSeekSeconds", 10)
 	);
-	const [playbackSpeed, setPlaybackSpeed] = React.useState(() =>
-		readPlaybackSpeedPreference()
-	);
+	const [playbackSpeed, setPlaybackSpeed] = React.useState(() => readPlaybackSpeedPreference());
 	const [artworkHoldBoostEnabled, setArtworkHoldBoostEnabled] = React.useState(() =>
 		readBooleanPreference("artworkHoldBoostEnabled", true)
 	);
 	const [artworkHoldDurationMs, setArtworkHoldDurationMs] = React.useState(() =>
-		readBoundedNumberPreference("artworkHoldDurationMs", 1500, 500, 5000)
+		readBoundedNumberPreference("artworkHoldDurationMs", 500, 500, 5000)
 	);
 	const [artworkHoldPlaybackRate, setArtworkHoldPlaybackRate] = React.useState(() =>
 		readArtworkHoldRatePreference()
@@ -179,7 +177,8 @@ const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 function readPlaybackSpeedPreference(): number {
 	try {
 		const value = database.get("playbackSpeed")?.data;
-		return typeof value === "number" && PLAYBACK_SPEEDS.includes(value as (typeof PLAYBACK_SPEEDS)[number])
+		return typeof value === "number" &&
+			PLAYBACK_SPEEDS.includes(value as (typeof PLAYBACK_SPEEDS)[number])
 			? value
 			: 1;
 	} catch (error) {
@@ -225,9 +224,7 @@ function readArtworkHoldRatePreference(): number {
 }
 
 function normalizeArtworkHoldRate(value: number): number {
-	return ARTWORK_HOLD_RATES.includes(value as (typeof ARTWORK_HOLD_RATES)[number])
-		? value
-		: 2;
+	return ARTWORK_HOLD_RATES.includes(value as (typeof ARTWORK_HOLD_RATES)[number]) ? value : 2;
 }
 
 function normalizeArtworkHoldDuration(value: number): number {
