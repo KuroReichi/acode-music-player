@@ -120,9 +120,14 @@ export default (): PageRegistration => {
 							onLostPointerCapture={cancelArtworkHold}
 							onContextMenu={(event) => event.preventDefault()}
 							onDoubleClick={handleArtworkDoubleClick}
-							aria-label={tracks.artworkSeekEnabled
-								? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
-								: "Track artwork"}>
+							aria-label={[
+								tracks.artworkSeekEnabled
+									? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
+									: "",
+								tracks.artworkHoldBoostEnabled
+									? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
+									: ""
+							].filter(Boolean).join(". ") || "Track artwork"}>
 							{tracks.currentTrack ? (
 								tracks.currentTrack.artworkUrl ? (
 									<img
