@@ -218,3 +218,46 @@ test("artwork double tap seeks relative to the tapped side using context prefere
 	assert.match(preferences, /readNumberPreference\("artworkSeekSeconds", 10\)/);
 	assert.match(preferences, /Math\.min\(60, Math\.max\(1, Math\.round\(value\)\)\)/);
 });
+
+
+test("playback speed is applied through the shared audio engine and context", async () => {
+	const audio = await readProjectSource("src/context/lib/AudioPlayer.ts");
+	const context = await readProjectSource("src/context/lib/MusicTracks.ts");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	assert.match(audio, /playbackSpeed: number/);
+	assert.match(audio, /audio\.playbackRate = playbackRateOverrideRef\.current \?\? playbackSpeed/);
+	assert.match(audio, /setPlaybackRateOverride: \(rate: number \| null\) => void/);
+	assert.match(audio, /audio\.playbackRate = nextRate \?\? playbackSpeed/);
+	assert.match(context, /preferences\.playbackSpeed/);
+	assert.match(preferences, /readPlaybackSpeedPreference\(\)/);
+	assert.match(preferences, /setPlaybackSpeed/);
+});
+
+test("artwork hold temporarily boosts playback and restores the configured rate on release", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	const audio = await readProjectSource("src/context/lib/AudioPlayer.ts");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	assert.match(main, /artworkHoldBoostEnabled/);
+	assert.match(main, /window\.setTimeout/);
+	assert.match(main, /tracks\.artworkHoldDurationMs/);
+	assert.match(main, /tracks\.setPlaybackRateOverride\(tracks\.artworkHoldPlaybackRate\)/);
+	assert.match(main, /onPointerUp={cancelArtworkHold}/);
+	assert.match(main, /onPointerCancel={cancelArtworkHold}/);
+	assert.match(main, /onLostPointerCapture={cancelArtworkHold}/);
+	assert.match(main, /tracks\.setPlaybackRateOverride\(null\)/);
+	assert.match(main, /onDoubleClick={handleArtworkDoubleClick}/);
+	assert.match(audio, /playbackRateOverrideRef\.current \?\? playbackSpeed/);
+	assert.match(preferences, /artworkHoldBoostEnabled/);
+	assert.match(preferences, /artworkHoldDurationMs/);
+	assert.match(preferences, /artworkHoldPlaybackRate/);
+	assert.match(preferences, /readBoundedNumberPreference\("artworkHoldDurationMs", 1500, 500, 5000\)/);
+});
+
+test("artwork frame and image force square cover dimensions against Acode styles", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	assert.match(main, /aspect-ratio: 1 \/ 1 !important/);
+	assert.match(main, /height: auto !important/);
+	assert.match(main, /height: 100% !important/);
+	assert.match(main, /object-fit: cover !important/);
+	assert.match(main, /flex: 0 0 auto !important/);
+});
