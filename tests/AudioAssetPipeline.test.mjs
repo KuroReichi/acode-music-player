@@ -15,19 +15,18 @@ test("folder discovery does not stat or preload every audio file", async () => {
 	assert.doesNotMatch(library, /countAudioFiles/);
 });
 
-test("Library tree preserves the original nested collapsible presentation", async () => {
+test("Library tree renders only the expanded visible range", async () => {
 	const source = await readProjectSource("src/interface/components/LibraryTree.tsx");
-	assert.match(source, /className={clsx\("list collapsible", isOpen && "open"\)}/);
-	assert.match(source, /const indentGuideClass = css/);
-	assert.match(source, /isRootChild/);
-	assert.match(source, /"scroll folder-content file-tree"/);
-	assert.match(source, /position: "sticky"/);
-	assert.match(source, /<LibraryTree\s+items={item\.children \?\? \[\]}/);
-	assert.doesNotMatch(source, /rowHeight|flattenLibraryItems|ResizeObserver/);
+	assert.match(source, /flattenVisibleItems\(items\)/);
+	assert.match(source, /const ROW_HEIGHT = 48/);
+	assert.match(source, /OVERSCAN_ROWS/);
+	assert.match(source, /new ResizeObserver\(updateViewport\)/);
+	assert.match(source, /visibleItems\.slice\(startIndex, endIndex\)/);
+	assert.doesNotMatch(source, /<LibraryTree\s+items={item\.children/);
+	assert.match(source, /aria-expanded={isFolder \? isOpen : undefined}/);
 
 	const route = await readProjectSource("src/interface/routes/MusicFolder.tsx");
-	assert.doesNotMatch(route, /scanningFolderCount|Scanning music folder/);
-	assert.doesNotMatch(route, /disabled={library\.isLoading}/);
+	assert.match(route, /addFilesToQueue\(files\)/);
 });
 
 test("Library persistence uses IndexedDB and migrates the previous local storage value", async () => {
@@ -93,4 +92,16 @@ test("expanding a folder preserves warm cache while explicit refresh invalidates
 
 	assert.doesNotMatch(toggleMethod, /invalidateMetadataForFolder/);
 	assert.match(refreshMethod, /invalidateMetadataForFolder/);
+});
+
+test("Floating Player uses the shared player context and persists clamped viewport position", async () => {
+	const source = await readProjectSource("src/interface/windows/FloatingPlayer.tsx");
+	assert.match(source, /useTracks\(\)/);
+	assert.match(source, /tracks\.playPrevious/);
+	assert.match(source, /tracks\.playNext/);
+	assert.match(source, /tracks\.togglePlayback/);
+	assert.match(source, /sessionStorage/);
+	assert.match(source, /window\.addEventListener\("resize"/);
+	assert.match(source, /page\.setActivePageIndex\(0\)/);
+	assert.doesNotMatch(source, /new Audio\(/);
 });

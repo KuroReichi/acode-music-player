@@ -29,28 +29,6 @@ function clamp(value: number, min: number, max: number): number {
 	return Math.min(Math.max(value, min), max);
 }
 
-function copyComputedStyles(source: Element, target: Element): void {
-	const computed = window.getComputedStyle(source);
-
-	for (let index = 0; index < computed.length; index++) {
-		const property = computed.item(index);
-		target instanceof HTMLElement &&
-			target.style.setProperty(
-				property,
-				computed.getPropertyValue(property),
-				computed.getPropertyPriority(property)
-			);
-	}
-
-	const sourceChildren = Array.from(source.children);
-	const targetChildren = Array.from(target.children);
-
-	sourceChildren.forEach((child, index) => {
-		const targetChild = targetChildren[index];
-		if (targetChild) copyComputedStyles(child, targetChild);
-	});
-}
-
 function createDragPreview(
 	sourceElement: HTMLElement,
 	clientY: number
@@ -58,7 +36,6 @@ function createDragPreview(
 	const bounds = sourceElement.getBoundingClientRect();
 	const element = sourceElement.cloneNode(true) as HTMLButtonElement;
 
-	copyComputedStyles(sourceElement, element);
 	element.removeAttribute("data-queue-track-id");
 	element.setAttribute("aria-hidden", "true");
 	element.tabIndex = -1;
@@ -74,7 +51,7 @@ function createDragPreview(
 		pointerEvents: "none",
 		zIndex: "10000",
 		opacity: "0.96",
-		transform: "none",
+		transform: "translate3d(0, 0, 0)",
 		boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)"
 	});
 
@@ -102,6 +79,9 @@ export default function useQueueDrag(
 
 		let isDragging = false;
 		let pointerY = 0;
+		let pendingPointerY: number | null = null;
+		let moveFrame: number | null = null;
+		let dragOriginTop = 0;
 		let preview: DragPreview | null = null;
 		let autoScrollFrame: number | null = null;
 		let lastFrameTime = 0;
@@ -237,7 +217,7 @@ export default function useQueueDrag(
 				maxTop
 			);
 
-			preview.element.style.top = `${top}px`;
+			preview.element.style.transform = `translate3d(0, ${top - dragOriginTop}px, 0)`;
 		};
 
 		const stopAutoScroll = (): void => {
@@ -329,6 +309,9 @@ export default function useQueueDrag(
 			stopAutoScroll();
 
 
+			if (moveFrame !== null) cancelAnimationFrame(moveFrame);
+			moveFrame = null;
+			pendingPointerY = null;
 			preview?.element.remove();
 			preview = null;
 		};
@@ -348,6 +331,7 @@ export default function useQueueDrag(
 						pointerY = event.clientY;
 						isDragging = true;
 						preview = createDragPreview(rowElement, pointerY);
+						dragOriginTop = bounds.top;
 
 						const nextDragState: QueueDragState = {
 							sourceTrackId,
@@ -362,11 +346,17 @@ export default function useQueueDrag(
 					},
 					move: (event) => {
 						if (!isDragging || !dragStateRef.current) return;
-
-						pointerY = event.clientY;
-						updatePreviewPosition();
-						updateDropTarget();
-						scheduleAutoScroll();
+						pendingPointerY = event.clientY;
+						if (moveFrame !== null) return;
+						moveFrame = requestAnimationFrame(() => {
+							moveFrame = null;
+							if (pendingPointerY === null) return;
+							pointerY = pendingPointerY;
+							pendingPointerY = null;
+							updatePreviewPosition();
+							updateDropTarget();
+							scheduleAutoScroll();
+						});
 					},
 					end: () => {
 						const completedDrag = dragStateRef.current;

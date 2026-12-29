@@ -5,110 +5,89 @@ import { FloatingPlayer } from "src/interface/windows/FloatingPlayer";
 import { css } from "@kuro/css";
 import Icon from "@kuro/icon";
 
-export default (): React.JSX.Element => {
+export default function AppBar(): React.JSX.Element {
 	const [floatingOpen, setFloatingOpen] = useFloatingPlayer();
 
 	return (
-		<header
-			className={css({
-				display: "flex",
-				flexDirection: "row",
-				flexWrap: "nowrap",
-				justifyContent: "space-between",
-				alignItems: "center",
-				gap: "0.75rem",
-				padding: "0.75rem",
-				background: "var(--secondary-color)",
-				borderBottom: "0.1rem solid var(--border-color)",
-				"& > div:first-of-type": {
+		<>
+			<header
+				className={css({
 					display: "flex",
-					flex: "1 1 auto",
 					flexDirection: "row",
 					flexWrap: "nowrap",
-					justifyContent: "flex-start",
+					justifyContent: "space-between",
 					alignItems: "center",
 					gap: "0.75rem",
-					minWidth: 0,
-					"> svg": {
-						flexShrink: 0,
-						color: "var(--active-color)"
-					},
-					"> div": {
+					padding: "0.75rem",
+					background: "var(--secondary-color)",
+					borderBottom: "0.1rem solid var(--border-color)",
+					"& > div:first-of-type": {
 						display: "flex",
 						flex: "1 1 auto",
-						flexDirection: "column",
-						justifyContent: "center",
-						alignItems: "flex-start",
+						flexDirection: "row",
+						alignItems: "center",
+						gap: "0.75rem",
 						minWidth: 0,
-						"> span": {
-							display: "block",
-							width: "100%",
-							overflow: "hidden",
-							whiteSpace: "nowrap",
-							textOverflow: "ellipsis",
-							"&:first-of-type": {
-								fontSize: "1rem"
+						"> svg": { flexShrink: 0, color: "var(--active-color)" },
+						"> div": {
+							display: "flex",
+							flex: "1 1 auto",
+							flexDirection: "column",
+							minWidth: 0,
+							"> span": {
+								display: "block",
+								width: "100%",
+								overflow: "hidden",
+								whiteSpace: "nowrap",
+								textOverflow: "ellipsis"
 							},
-							"&:last-of-type": {
+							"> span:first-of-type": { fontSize: "1rem" },
+							"> span:last-of-type": {
 								fontSize: "0.88rem",
 								color: "var(--text-color)",
 								opacity: 0.6
 							}
 						}
-					}
-				},
-				"& > div:last-of-type": {
-					display: "flex",
-					flex: "0 0 auto",
-					flexDirection: "row",
-					justifyContent: "center",
-					alignItems: "center",
-					"> button": {
-						WebkitTapHighlightColor: "transparent",
+					},
+					"& > div:last-of-type": {
 						display: "flex",
-						flexDirection: "row",
-						flexWrap: "nowrap",
-						justifyContent: "center",
+						flex: "0 0 auto",
 						alignItems: "center",
-						gap: "0.5rem",
-						padding: "0.25rem 0.5rem",
-						background: "var(--button-background-color)",
-						color: "var(--button-text-color)",
-						border: "0.1rem solid var(--border-color)",
-						borderRadius: "0.5rem",
-						transition:
-							"background 0.1s ease-in-out, color 0.1s ease-in-out, transform 0.1s ease-in-out",
-						"&:active": {
-							background: "var(--button-active-color)",
-							transform: "scale(0.98)"
-						},
-						"> span": {
-							maxWidth: "90%",
-							overflow: "hidden",
-							whiteSpace: "nowrap",
-							textOverflow: "ellipsis"
+						"> button": {
+							display: "grid",
+							placeItems: "center",
+							width: "2.25rem",
+							height: "2.25rem",
+							padding: 0,
+							background: "var(--button-background-color)",
+							color: "var(--button-text-color)",
+							border: "1px solid var(--border-color)",
+							borderRadius: "0.55rem"
 						}
 					}
-				}
-			})}>
-			<div>
-				<Icon name="books_movies_and_music" />
+				})}>
 				<div>
-					<span>Music Player</span>
-					<span>Your comfortable workspace. </span>
+					<Icon name="books_movies_and_music" />
+					<div>
+						<span>Music Player</span>
+						<span>Your comfortable workspace.</span>
+					</div>
 				</div>
-			</div>
-			<div>
-				{!floatingOpen ? (
+				<div>
 					<button
-						aria-label="Open Floating Player"
-						onClick={() => setFloatingOpen(true)}>
+						type="button"
+						aria-label={floatingOpen ? "Close Floating Player" : "Open Floating Player"}
+						aria-pressed={floatingOpen}
+						onClick={() => setFloatingOpen((current) => !current)}>
 						<Icon name="pip" />
 					</button>
-				) : (
-					<a></a>
+				</div>
+			</header>
+			{floatingOpen && typeof document !== "undefined" &&
+				Portal(
+					<FloatingPlayer open onClose={() => setFloatingOpen(false)} />,
+					document.body
 				)}
-			</div>
-		</header>
+		</>
 	);
-};
+}

@@ -1,115 +1,267 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import interact from "interactjs";
+import React from "react";
+import { css } from "@kuro/css";
+import Icon from "@kuro/icon";
+import { usePage, useTracks } from "src/context";
 
-interface Track {
-	title: string;
-	artist: string;
-	colors: [string, string];
-}
+const WINDOW_MARGIN = 8;
+const DEFAULT_POSITION = { x: 16, y: 16 };
 
 interface FloatingPlayerProps {
 	open: boolean;
-	track: Track;
-	isPlaying: boolean;
-	onTogglePlayback: () => void;
 	onClose: () => void;
 }
 
-export function FloatingPlayer({
-	open,
-	track,
-	isPlaying,
-	onTogglePlayback,
-	onClose
-}: FloatingPlayerProps) {
-	const windowRef = useRef<HTMLElement>(null);
-	const dragOrigin = useRef({ x: 0, y: 0 });
+interface FloatingPosition {
+	x: number;
+	y: number;
+}
 
-	useEffect(() => {
+export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JSX.Element | null {
+	const windowRef = React.useRef<HTMLElement>(null);
+	const dragOrigin = React.useRef({ x: 0, y: 0, pointerX: 0, pointerY: 0 });
+	const dragFrameRef = React.useRef<number | null>(null);
+	const pendingPositionRef = React.useRef<FloatingPosition | null>(null);
+	const [position, setPosition] = React.useState<FloatingPosition>(readPosition);
+	const [dragging, setDragging] = React.useState(false);
+	const tracks = useTracks();
+	const page = usePage();
+	const currentTrack = tracks.currentTrack;
+	const progress = tracks.duration > 0
+		? Math.min(100, Math.max(0, (tracks.currentTime / tracks.duration) * 100))
+		: 0;
+
+	React.useEffect(() => {
 		const element = windowRef.current;
 		if (!open || !element) return;
 
-		const interaction = interact(element).draggable({
-			allowFrom: ".music-floating__header",
-			ignoreFrom: "button",
-			inertia: false,
-			listeners: {
-				start: () => {
-					const rect = element.getBoundingClientRect();
-					dragOrigin.current = { x: rect.left, y: rect.top };
-				},
-				move: (event) => {
-					const maxLeft = Math.max(8, window.innerWidth - element.offsetWidth - 8);
-					const maxTop = Math.max(8, window.innerHeight - element.offsetHeight - 8);
-					const left = Math.min(maxLeft, Math.max(8, dragOrigin.current.x + event.dx));
-					const top = Math.min(maxTop, Math.max(8, dragOrigin.current.y + event.dy));
-					dragOrigin.current = { x: left, y: top };
-					element.style.left = left + "px";
-					element.style.top = top + "px";
-					element.style.right = "auto";
-					element.style.bottom = "auto";
-				}
-			}
-		});
-
-		return () => interaction.unset();
+		const resize = () => {
+			const bounds = element.getBoundingClientRect();
+			const next = clampPosition(position, bounds.width, bounds.height);
+			element.style.left = `${next.x}px`;
+			element.style.top = `${next.y}px`;
+			setPosition(next);
+		};
+		resize();
+		window.addEventListener("resize", resize);
+		return () => {
+			window.removeEventListener("resize", resize);
+			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
+			dragFrameRef.current = null;
+		};
 	}, [open]);
 
+	React.useEffect(() => {
+		if (open) writePosition(position);
+	}, [open, position]);
+
+	React.useEffect(() => {
+		const element = windowRef.current;
+		if (!open || !element) return;
+
+		const handleMove = (event: PointerEvent) => {
+			if (!dragging) return;
+			pendingPositionRef.current = {
+				x: dragOrigin.current.x + event.clientX - dragOrigin.current.pointerX,
+				y: dragOrigin.current.y + event.clientY - dragOrigin.current.pointerY
+			};
+			if (dragFrameRef.current !== null) return;
+			dragFrameRef.current = requestAnimationFrame(() => {
+				dragFrameRef.current = null;
+				const requested = pendingPositionRef.current;
+				pendingPositionRef.current = null;
+				if (!requested) return;
+				const next = clampPosition(requested, element.offsetWidth, element.offsetHeight);
+				element.style.left = `${next.x}px`;
+				element.style.top = `${next.y}px`;
+			});
+		};
+		const handleEnd = () => {
+			if (!dragging) return;
+			setDragging(false);
+			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
+			dragFrameRef.current = null;
+			const bounds = element.getBoundingClientRect();
+			const next = clampPosition(
+				{ x: bounds.left, y: bounds.top },
+				bounds.width,
+				bounds.height
+			);
+			setPosition(next);
+			writePosition(next);
+		};
+
+		window.addEventListener("pointermove", handleMove);
+		window.addEventListener("pointerup", handleEnd);
+		window.addEventListener("pointercancel", handleEnd);
+		return () => {
+			window.removeEventListener("pointermove", handleMove);
+			window.removeEventListener("pointerup", handleEnd);
+			window.removeEventListener("pointercancel", handleEnd);
+		};
+	}, [dragging, open]);
+
 	if (!open) return null;
+
+	const startDrag = (event: React.PointerEvent<HTMLElement>) => {
+		if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+		const element = windowRef.current;
+		if (!element) return;
+		const bounds = element.getBoundingClientRect();
+		dragOrigin.current = {
+			x: bounds.left,
+			y: bounds.top,
+			pointerX: event.clientX,
+			pointerY: event.clientY
+		};
+		setDragging(true);
+	};
+
+	const expand = () => page.setActivePageIndex(0);
 
 	return (
 		<section
 			ref={windowRef}
-			className={"music-floating" + (isPlaying ? " music-floating--playing" : "")}
-			style={
-				{
-					"--art-start": track.colors[0],
-					"--art-end": track.colors[1]
-				} as CSSProperties
-			}
+			className={css({
+				position: "fixed",
+				zIndex: 10000,
+				display: "flex",
+				flexDirection: "column",
+				width: "min(320px, calc(100vw - 16px))",
+				minHeight: "112px",
+				padding: "0.75rem",
+				gap: "0.65rem",
+				boxSizing: "border-box",
+				border: "1px solid var(--border-color)",
+				borderRadius: "1rem",
+				background: "color-mix(in srgb, var(--secondary-color) 94%, black)",
+				color: "var(--primary-text-color)",
+				boxShadow: "0 12px 36px rgba(0, 0, 0, 0.32)",
+				userSelect: "none"
+			})}
 			role="dialog"
-			aria-label="Floating music player">
-			<header className="music-floating__header">
-				<p className="music-floating__eyebrow">
-					<span className="music-floating__live-dot" />
-					Floating player · drag to move
+			aria-label="Floating music player"
+			style={{ left: position.x, top: position.y }}>
+			<header
+				onPointerDown={startDrag}
+				style={{
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+					minHeight: "1.25rem",
+					cursor: dragging ? "grabbing" : "grab",
+					touchAction: "none"
+				}}>
+				<p style={{ margin: 0, fontSize: "0.68rem", letterSpacing: "0.08em", opacity: 0.58 }}>
+					Kuro Music · Floating Player
 				</p>
-				<button
-					className="music-floating__close"
-					type="button"
-					onClick={onClose}
-					aria-label="Close floating player">
-					×
-				</button>
+				<div style={{ display: "flex", gap: "0.25rem" }}>
+					<button type="button" aria-label="Open main player" onClick={expand}>
+						<Icon name="open_in_full" size="1rem" />
+					</button>
+					<button type="button" aria-label="Close floating player" onClick={onClose}>
+						<Icon name="close" size="1rem" />
+					</button>
+				</div>
 			</header>
-			<div className="music-floating__body">
-				<div
-					className="music-floating__art"
-					aria-hidden="true">
-					♫
+			<div style={{ display: "flex", alignItems: "center", gap: "0.7rem", minWidth: 0 }}>
+				<div style={{
+					display: "grid",
+					flex: "0 0 3.25rem",
+					width: "3.25rem",
+					height: "3.25rem",
+					placeItems: "center",
+					overflow: "hidden",
+					borderRadius: "0.65rem",
+					background: "color-mix(in srgb, var(--active-color) 22%, var(--secondary-color))"
+				}}>
+					{currentTrack?.artworkUrl ? (
+						<img src={currentTrack.artworkUrl} alt="" draggable={false}
+							style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+					) : (
+						<Icon name="music_note_2" color="var(--active-color)" size="1.5rem" />
+					)}
 				</div>
-				<div className="music-floating__track-copy">
-					<span className="music-floating__title">{track.title}</span>
-					<span className="music-floating__artist">{track.artist}</span>
-				</div>
-				<div className="music-floating__actions">
-					<span
-						className="music-floating__equalizer"
-						aria-hidden="true">
-						<span />
-						<span />
-						<span />
+				<div style={{
+					display: "flex",
+					flex: "1 1 auto",
+					flexDirection: "column",
+					minWidth: 0,
+					gap: "0.25rem"
+				}}>
+					<span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.86rem", fontWeight: 600 }}>
+						{currentTrack?.title ?? "Nothing playing"}
 					</span>
-					<button
-						className="music-floating__play"
-						type="button"
-						onClick={onTogglePlayback}
-						aria-label={isPlaying ? "Pause playback" : "Start playback"}
-						aria-pressed={isPlaying}>
-						{isPlaying ? "Ⅱ" : "▶"}
+					<span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.72rem", opacity: 0.62 }}>
+						{currentTrack?.artist ?? "Choose a track from your library"}
+					</span>
+				</div>
+				<div style={{ display: "flex", flex: "0 0 auto", alignItems: "center", gap: "0.1rem" }}>
+					<button type="button" aria-label="Previous track" disabled={!currentTrack}
+						onClick={tracks.playPrevious}>
+						<Icon name="skip_previous" size="1.2rem" />
+					</button>
+					<button type="button" aria-label={tracks.isPlaying ? "Pause playback" : "Start playback"}
+						aria-pressed={tracks.isPlaying} disabled={!currentTrack} onClick={tracks.togglePlayback}>
+						<Icon name={tracks.isPlaying ? "pause" : "play_arrow"} size="1.2rem" />
+					</button>
+					<button type="button" aria-label="Next track" disabled={!currentTrack}
+						onClick={tracks.playNext}>
+						<Icon name="skip_next" size="1.2rem" />
 					</button>
 				</div>
 			</div>
+			<div style={{
+				width: "100%",
+				height: 3,
+				overflow: "hidden",
+				borderRadius: 4,
+				background: "color-mix(in srgb, var(--primary-text-color) 14%, transparent)"
+			}} aria-label="Playback progress">
+				<span style={{
+					display: "block",
+					width: `${progress}%`,
+					height: "100%",
+					background: "var(--active-color)"
+				}} />
+			</div>
 		</section>
 	);
+}
+
+function readPosition(): FloatingPosition {
+	try {
+		const value = sessionStorage.getItem("kuro-music-floating-position");
+		if (value) {
+			const parsed = JSON.parse(value) as Partial<FloatingPosition>;
+			if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+				return { x: parsed.x as number, y: parsed.y as number };
+			}
+		}
+	} catch (error) {
+		console.warn("Unable to read floating player position", error);
+	}
+	return { ...DEFAULT_POSITION };
+}
+
+function writePosition(position: FloatingPosition): void {
+	try {
+		sessionStorage.setItem("kuro-music-floating-position", JSON.stringify(position));
+	} catch (error) {
+		console.warn("Unable to save floating player position", error);
+	}
+}
+
+function clampPosition(
+	position: FloatingPosition,
+	width: number,
+	height: number
+): FloatingPosition {
+	return {
+		x: clamp(position.x, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, window.innerWidth - width - WINDOW_MARGIN)),
+		y: clamp(position.y, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, window.innerHeight - height - WINDOW_MARGIN))
+	};
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+	return Math.min(maximum, Math.max(minimum, value));
 }
