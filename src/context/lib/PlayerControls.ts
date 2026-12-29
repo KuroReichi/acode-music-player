@@ -6,6 +6,10 @@ export interface PlayerPreferences {
 	setShuffleState: React.Dispatch<React.SetStateAction<boolean>>;
 	repeat: boolean;
 	setRepeatState: React.Dispatch<React.SetStateAction<boolean>>;
+	artworkSeekEnabled: boolean;
+	setArtworkSeekEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+	artworkSeekSeconds: number;
+	setArtworkSeekSeconds: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const database = new Database();
@@ -15,6 +19,12 @@ export function usePlayerPreferences(): PlayerPreferences {
 	const [repeatCurrentTrack, setRepeatState] = React.useState(() =>
 		readBooleanPreference("repeatOne")
 	);
+	const [artworkSeekEnabled, setArtworkSeekEnabled] = React.useState(() =>
+		readBooleanPreference("artworkSeekEnabled", true)
+	);
+	const [artworkSeekSeconds, setArtworkSeekSeconds] = React.useState(() =>
+		readNumberPreference("artworkSeekSeconds", 10)
+	);
 
 	React.useEffect(() => {
 		persistBooleanPreference("shuffle", shuffle);
@@ -23,6 +33,14 @@ export function usePlayerPreferences(): PlayerPreferences {
 	React.useEffect(() => {
 		persistBooleanPreference("repeatOne", repeatCurrentTrack);
 	}, [repeatCurrentTrack]);
+
+	React.useEffect(() => {
+		persistBooleanPreference("artworkSeekEnabled", artworkSeekEnabled);
+	}, [artworkSeekEnabled]);
+
+	React.useEffect(() => {
+		persistNumberPreference("artworkSeekSeconds", clampSeekSeconds(artworkSeekSeconds));
+	}, [artworkSeekSeconds]);
 
 	React.useEffect(() => {
 		try {
@@ -41,8 +59,17 @@ export function usePlayerPreferences(): PlayerPreferences {
 	}, []);
 
 	return React.useMemo(
-		() => ({ shuffle, setShuffleState, repeat: repeatCurrentTrack, setRepeatState }),
-		[shuffle, repeatCurrentTrack]
+		() => ({
+			shuffle,
+			setShuffleState,
+			repeat: repeatCurrentTrack,
+			setRepeatState,
+			artworkSeekEnabled,
+			setArtworkSeekEnabled,
+			artworkSeekSeconds,
+			setArtworkSeekSeconds
+		}),
+		[shuffle, repeatCurrentTrack, artworkSeekEnabled, artworkSeekSeconds]
 	);
 }
 
@@ -62,4 +89,28 @@ function persistBooleanPreference(name: string, value: boolean): void {
 	} catch (error) {
 		console.error("Unable to save player preference", error);
 	}
+}
+
+function readNumberPreference(name: string, fallback: number): number {
+	try {
+		const value = database.get(name)?.data;
+		return typeof value === "number" && Number.isFinite(value)
+			? clampSeekSeconds(value)
+			: fallback;
+	} catch (error) {
+		console.error("Unable to read numeric player preference", error);
+		return fallback;
+	}
+}
+
+function persistNumberPreference(name: string, value: number): void {
+	try {
+		database.set(name, value);
+	} catch (error) {
+		console.error("Unable to save numeric player preference", error);
+	}
+}
+
+function clampSeekSeconds(value: number): number {
+	return Math.min(60, Math.max(1, Math.round(value)));
 }
