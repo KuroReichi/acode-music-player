@@ -64,43 +64,63 @@ export default function AppNav(): React.JSX.Element {
 				maxHeight: footerHeight === null ? "61px" : `${footerHeight}px`,
 				boxSizing: "border-box",
 				flexDirection: "row",
-				justifyContent: "space-around",
+				justifyContent: "flex-start",
 				alignItems: "center",
+				overflowX: "auto",
+				overflowY: "hidden",
+				overscrollBehaviorX: "contain",
+				scrollbarWidth: "none",
+				"&::-webkit-scrollbar": { display: "none" },
 				background: "rgba(0, 0, 0, 0.225)",
 				borderTopWidth: "1px",
 				borderTopStyle: "solid",
 				borderTopColor: "rgba(255, 255, 255, 0.08)"
 			})}>
-			{pages.map((page) => (
-				<button
-					key={page.index}
-					type="button"
-					aria-label={page.label}
-					aria-current={page.index === activePageIndex ? "page" : undefined}
-					onClick={() => setActivePageIndex(page.index)}
-					className={css({
-						display: "flex",
-						flex: "1 1 auto",
-						height: "100%",
-						maxHeight: "100%",
-						minHeight: 0,
-						boxSizing: "border-box",
-						justifyContent: "center",
-						alignItems: "center",
-						border: "none",
-						borderRadius: "0.5rem",
-						background: "transparent",
-						color:
-							page.index === activePageIndex
-								? "var(--active-color)"
-								: "var(--text-color)"
-					})}>
-					<Icon
-						name={page.icon}
-						size="1.27rem"
-					/>
-				</button>
-			))}
+			<div
+				className={css({
+					display: "flex",
+					flex: "0 0 auto",
+					flexDirection: "row",
+					alignItems: "stretch",
+					justifyContent: "space-around",
+					width: "max-content",
+					minWidth: "100%",
+					height: "100%",
+					minHeight: 0
+				})}>
+				{pages.map((page) => (
+					<button
+						key={page.index}
+						type="button"
+						aria-label={page.label}
+						aria-current={page.index === activePageIndex ? "page" : undefined}
+						onClick={() => setActivePageIndex(page.index)}
+						className={css({
+							display: "flex",
+							flex: "0 0 3.5rem",
+							width: "3.5rem",
+							minWidth: "3.5rem",
+							height: "100%",
+							maxHeight: "100%",
+							minHeight: 0,
+							boxSizing: "border-box",
+							justifyContent: "center",
+							alignItems: "center",
+							border: "none",
+							borderRadius: "0.5rem",
+							background: "transparent",
+							color:
+								page.index === activePageIndex
+									? "var(--active-color)"
+									: "var(--text-color)"
+						})}>
+						<Icon
+							name={page.icon}
+							size="1.27rem"
+						/>
+					</button>
+				))}
+			</div>
 		</footer>
 	);
 }
