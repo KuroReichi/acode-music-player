@@ -6,43 +6,48 @@ import { usePage, useTracks } from "src/context";
 const WINDOW_MARGIN = 8;
 const DEFAULT_POSITION = { x: 16, y: 16 };
 
-const floatingPlayerButton = css({
-	display: "grid !important",
-	placeItems: "center !important",
-	flex: "0 0 auto !important",
-	width: "2rem !important",
-	height: "2rem !important",
-	boxSizing: "border-box !important",
-	margin: "0 !important",
-	padding: "0 !important",
-	appearance: "none !important",
-	WebkitAppearance: "none !important",
-	background: "var(--button-background-color) !important",
-	color: "var(--button-text-color) !important",
-	border: "1px solid var(--border-color) !important",
-	borderRadius: "0.5rem !important",
-	boxShadow: "none !important",
-	font: "inherit !important",
-	lineHeight: "1 !important",
-	cursor: "pointer !important",
-	"&:hover:not(:disabled)": {
-		filter: "brightness(1.08) !important"
-	},
-	"&:focus-visible": {
-		outline: "2px solid var(--active-color) !important",
-		outlineOffset: "2px !important"
-	},
-	"&:disabled": {
-		opacity: "0.45 !important",
-		cursor: "not-allowed !important"
-	},
-	"& > svg": {
-		display: "block !important",
-		width: "1.1rem !important",
-		height: "1.1rem !important",
-		color: "inherit !important"
+const floatingPlayerButton = css`
+	all: unset !important;
+	display: grid !important;
+	place-items: center !important;
+	flex: 0 0 auto !important;
+	width: 2rem !important;
+	height: 2rem !important;
+	box-sizing: border-box !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	appearance: none !important;
+	-webkit-appearance: none !important;
+	background: var(--button-background-color) !important;
+	color: var(--button-text-color) !important;
+	border: 1px solid var(--border-color) !important;
+	border-radius: 0.5rem !important;
+	box-shadow: none !important;
+	font: inherit !important;
+	line-height: 1 !important;
+	cursor: pointer !important;
+
+	&:hover:not(:disabled) {
+		filter: brightness(1.08) !important;
 	}
-});
+
+	&:focus-visible {
+		outline: 2px solid var(--active-color) !important;
+		outline-offset: 2px !important;
+	}
+
+	&:disabled {
+		opacity: 0.45 !important;
+		cursor: not-allowed !important;
+	}
+
+	& > svg {
+		display: block !important;
+		width: 1.1rem !important;
+		height: 1.1rem !important;
+		color: inherit !important;
+	}
+`;
 
 
 interface FloatingPlayerProps {
