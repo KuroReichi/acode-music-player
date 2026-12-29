@@ -251,7 +251,7 @@ test("artwork hold temporarily boosts playback and restores the configured rate 
 	assert.match(preferences, /artworkHoldBoostEnabled/);
 	assert.match(preferences, /artworkHoldDurationMs/);
 	assert.match(preferences, /artworkHoldPlaybackRate/);
-	assert.match(preferences, /readBoundedNumberPreference\("artworkHoldDurationMs", 1500, 500, 5000\)/);
+	assert.match(preferences, /readBoundedNumberPreference\("artworkHoldDurationMs", 500, 500, 5000\)/);
 });
 
 test("artwork frame and image force square cover dimensions against Acode styles", async () => {
