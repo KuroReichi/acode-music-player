@@ -278,3 +278,22 @@ test("App navigation footer follows the live Acode user icon container height", 
 	assert.doesNotMatch(source, /flex: "0 0 60px"/);
 	assert.doesNotMatch(source, /height: "60px"/);
 });
+
+
+test("artwork seek and hold gestures provide visible on-artwork feedback", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	assert.match(main, /artworkSeekFeedbackTimerRef/);
+	assert.match(main, /setArtworkSeekFeedback\(\{/);
+	assert.match(main, /artworkSeekFeedback\.direction === "backward"/);
+	assert.match(main, /"fast_rewind"/);
+	assert.match(main, /"fast_forward"/);
+	assert.match(main, /artworkSeekFeedback\.seconds/);
+	assert.match(main, /role="status"/);
+	assert.match(main, /artworkBoostActive &&/);
+	assert.match(main, /tracks\.artworkHoldPlaybackRate/);
+	assert.match(main, /Speed boost/);
+	assert.match(main, /setArtworkBoostActive\(true\)/);
+	assert.match(main, /setArtworkBoostActive\(false\)/);
+	assert.match(main, /@keyframes artwork-feedback-in/);
+	assert.match(main, /pointer-events: none !important/);
+});
