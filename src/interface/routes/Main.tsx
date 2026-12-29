@@ -183,6 +183,7 @@ export default (): PageRegistration => {
 				const handleArtworkPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
 					if (
 						!tracks.artworkHoldBoostEnabled ||
+						!tracks.isPlaying ||
 						!tracks.currentTrack ||
 						event.button !== 0
 					) return;
@@ -200,12 +201,13 @@ export default (): PageRegistration => {
 							window.clearTimeout(artworkSeekFeedbackTimerRef.current);
 							artworkSeekFeedbackTimerRef.current = null;
 						}
+						artworkSeekFeedbackRef.current = null;
 						setArtworkSeekFeedback(null);
 						setArtworkBoostActive(true);
 						tracks.setPlaybackRateOverride(tracks.artworkHoldPlaybackRate);
 					}, tracks.artworkHoldDurationMs);
 				};
-				const handleArtworkDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+				const applyArtworkSeek = (event: React.MouseEvent<HTMLDivElement>) => {
 					if (!tracks.artworkSeekEnabled || !tracks.currentTrack) return;
 					const bounds = event.currentTarget.getBoundingClientRect();
 					const isBackward = event.clientX - bounds.left < bounds.width / 2;
@@ -237,6 +239,14 @@ export default (): PageRegistration => {
 						}
 					}, 750);
 				};
+				const handleArtworkClick = (event: React.MouseEvent<HTMLDivElement>) => {
+					if (!artworkSeekFeedbackRef.current) return;
+					applyArtworkSeek(event);
+				};
+				const handleArtworkDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+					if (artworkSeekFeedbackRef.current) return;
+					applyArtworkSeek(event);
+				};
 
 				React.useEffect(
 					() => () => {
@@ -247,6 +257,9 @@ export default (): PageRegistration => {
 					},
 					[cancelArtworkHold]
 				);
+				React.useEffect(() => {
+					if (!tracks.isPlaying) cancelArtworkHold();
+				}, [tracks.isPlaying, cancelArtworkHold]);
 
 				return (
 					<div
@@ -272,6 +285,7 @@ export default (): PageRegistration => {
 							onPointerCancel={cancelArtworkHold}
 							onLostPointerCapture={cancelArtworkHold}
 							onContextMenu={(event) => event.preventDefault()}
+							onClick={handleArtworkClick}
 							onDoubleClick={handleArtworkDoubleClick}
 							aria-label={[
 								tracks.artworkSeekEnabled
@@ -311,7 +325,7 @@ export default (): PageRegistration => {
 									</div>
 								</div>
 							)}
-							{artworkBoostActive && (
+							{artworkBoostActive && tracks.isPlaying && (
 								<div
 									className={artworkFeedbackLayerClass}
 									role="status"
