@@ -16,6 +16,12 @@ export default (): PageRegistration => {
 			component: (): React.JSX.Element => {
 				const { orientation } = usePage();
 				const tracks = useTracks();
+				const handleArtworkDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+					if (!tracks.artworkSeekEnabled || !tracks.currentTrack) return;
+					const bounds = event.currentTarget.getBoundingClientRect();
+					const direction = event.clientX - bounds.left < bounds.width / 2 ? -1 : 1;
+					tracks.seekBy(direction * tracks.artworkSeekSeconds);
+				};
 
 				return (
 					<div
@@ -35,16 +41,25 @@ export default (): PageRegistration => {
 							className={css({
 								display: "flex",
 								width: "100%",
+								minWidth: 0,
 								aspectRatio: 1,
+								overflow: "hidden",
+								touchAction: "manipulation",
 								"> * ": {
 									borderRadius: "1.5rem !important"
 								}
-							})}>
+							})}
+							onDoubleClick={handleArtworkDoubleClick}
+							aria-label={tracks.artworkSeekEnabled
+								? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
+								: "Track artwork"}>
 							{tracks.currentTrack ? (
 								tracks.currentTrack.artworkUrl ? (
 									<img
 										width="100%"
 										src={tracks.currentTrack.artworkUrl}
+										draggable={false}
+										style={{ objectFit: "cover", userSelect: "none" }}
 									/>
 								) : (
 									<div
