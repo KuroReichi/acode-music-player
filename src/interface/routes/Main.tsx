@@ -29,6 +29,20 @@ const artworkFeedbackLayerClass = css`
 	justify-content: center !important;
 	pointer-events: none !important;
 	color: #fff !important;
+	animation: artwork-feedback-in 160ms ease-out both;
+
+	@keyframes artwork-feedback-in {
+		from {
+			opacity: 0;
+			filter: blur(3px);
+			scale: 0.9;
+		}
+		to {
+			opacity: 1;
+			filter: blur(0);
+			scale: 1;
+		}
+	}
 `;
 
 const artworkSeekBadgeClass = css`
@@ -48,7 +62,6 @@ const artworkSeekBadgeClass = css`
 	backdrop-filter: blur(8px) !important;
 	-webkit-backdrop-filter: blur(8px) !important;
 	transform: translateY(-50%) !important;
-	animation: artwork-feedback-in 160ms ease-out both;
 
 	& svg {
 		width: 1.8rem !important;
@@ -72,7 +85,6 @@ const artworkBoostBadgeClass = css`
 	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28) !important;
 	backdrop-filter: blur(10px) !important;
 	-webkit-backdrop-filter: blur(10px) !important;
-	animation: artwork-feedback-in 140ms ease-out both;
 
 	& svg {
 		width: 1.35rem !important;
@@ -91,21 +103,6 @@ const artworkBoostBadgeClass = css`
 		font-size: 0.72rem !important;
 		font-weight: 600 !important;
 		color: rgba(255, 255, 255, 0.82) !important;
-	}
-`;
-
-const artworkFeedbackAnimation = css`
-	@keyframes artwork-feedback-in {
-		from {
-			opacity: 0;
-			filter: blur(3px);
-			scale: 0.9;
-		}
-		to {
-			opacity: 1;
-			filter: blur(0);
-			scale: 1;
-		}
 	}
 `;
 
@@ -184,6 +181,11 @@ export default (): PageRegistration => {
 					artworkHoldTimerRef.current = window.setTimeout(() => {
 						artworkHoldTimerRef.current = null;
 						artworkBoostActiveRef.current = true;
+						if (artworkSeekFeedbackTimerRef.current !== null) {
+							window.clearTimeout(artworkSeekFeedbackTimerRef.current);
+							artworkSeekFeedbackTimerRef.current = null;
+						}
+						setArtworkSeekFeedback(null);
 						setArtworkBoostActive(true);
 						tracks.setPlaybackRateOverride(tracks.artworkHoldPlaybackRate);
 					}, tracks.artworkHoldDurationMs);
