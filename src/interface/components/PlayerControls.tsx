@@ -57,7 +57,6 @@ export function PlayerControls(): React.JSX.Element {
 					transitionTimingFunction: "ease",
 					"*": {
 						display: "flex",
-						flex: 1,
 						flex: "0 0 auto !important",
 						width: "1.25rem !important",
 						height: "1.25rem !important",
