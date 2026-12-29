@@ -29,6 +29,7 @@ export default (): PageRegistration => {
 							display: "flex",
 							flexDirection: "column",
 							minHeight: 0,
+							minWidth: 0,
 							gap: "0.75rem",
 							...(orientation === "landscape" && {
 								justifyContent: "center"
@@ -119,6 +120,9 @@ export default (): PageRegistration => {
 						<div
 							className={css({
 								display: "flex",
+								width: "100%",
+								minWidth: 0,
+								boxSizing: "border-box",
 								flexDirection: "column",
 								flexWrap: "nowrap",
 								gap: "0.75rem"
