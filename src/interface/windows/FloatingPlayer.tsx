@@ -46,15 +46,14 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			setPosition(next);
 		};
 
-		let windowResize: {
-			on: (event: string, callback: () => void) => void;
-			off: (event: string, callback: () => void) => void;
-		} | null = null;
-		try {
-			windowResize = acode.require("windowResize");
-		} catch (error) {
-			console.warn("Acode window resize API is unavailable", error);
-		}
+		const windowResize = (() => {
+			try {
+				return acode.require("windowResize");
+			} catch (error) {
+				console.warn("Acode window resize API is unavailable", error);
+				return null;
+			}
+		})();
 
 		resize();
 		window.addEventListener("resize", resize);
