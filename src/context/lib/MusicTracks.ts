@@ -51,7 +51,8 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		setCurrentTrackId,
 		setError,
 		preferences.shuffle,
-		repeatCurrentTrack
+		repeatCurrentTrack,
+		preferences.playbackSpeed
 	);
 
 	const reorderTrack = React.useCallback(
