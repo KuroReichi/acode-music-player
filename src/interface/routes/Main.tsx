@@ -19,6 +19,96 @@ const artworkImageClass = css`
 	-webkit-user-drag: none !important;
 `;
 
+
+const artworkFeedbackLayerClass = css`
+	position: absolute !important;
+	inset: 0 !important;
+	z-index: 3 !important;
+	display: flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	pointer-events: none !important;
+	color: #fff !important;
+`;
+
+const artworkSeekBadgeClass = css`
+	position: absolute !important;
+	top: 50% !important;
+	display: flex !important;
+	width: 34% !important;
+	height: 42% !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 0.35rem !important;
+	border: 1px solid rgba(255, 255, 255, 0.16) !important;
+	border-radius: 1rem !important;
+	background: rgba(0, 0, 0, 0.62) !important;
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24) !important;
+	backdrop-filter: blur(8px) !important;
+	-webkit-backdrop-filter: blur(8px) !important;
+	transform: translateY(-50%) !important;
+	animation: artwork-feedback-in 160ms ease-out both;
+
+	& svg {
+		width: 1.8rem !important;
+		height: 1.8rem !important;
+		color: #fff !important;
+	}
+`;
+
+const artworkBoostBadgeClass = css`
+	display: flex !important;
+	min-width: 6.5rem !important;
+	min-height: 5.5rem !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 0.3rem !important;
+	padding: 0.75rem 1rem !important;
+	border: 1px solid rgba(255, 255, 255, 0.2) !important;
+	border-radius: 1.25rem !important;
+	background: rgba(0, 0, 0, 0.68) !important;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28) !important;
+	backdrop-filter: blur(10px) !important;
+	-webkit-backdrop-filter: blur(10px) !important;
+	animation: artwork-feedback-in 140ms ease-out both;
+
+	& svg {
+		width: 1.35rem !important;
+		height: 1.35rem !important;
+		color: #fff !important;
+	}
+
+	& strong {
+		font-size: 1.6rem !important;
+		font-weight: 700 !important;
+		line-height: 1 !important;
+		color: #fff !important;
+	}
+
+	& span {
+		font-size: 0.72rem !important;
+		font-weight: 600 !important;
+		color: rgba(255, 255, 255, 0.82) !important;
+	}
+`;
+
+const artworkFeedbackAnimation = css`
+	@keyframes artwork-feedback-in {
+		from {
+			opacity: 0;
+			filter: blur(3px);
+			scale: 0.9;
+		}
+		to {
+			opacity: 1;
+			filter: blur(0);
+			scale: 1;
+		}
+	}
+`;
+
 const artworkFrameClass = css`
 	display: flex !important;
 	position: relative !important;
@@ -58,7 +148,15 @@ export default (): PageRegistration => {
 				const { orientation } = usePage();
 				const tracks = useTracks();
 				const artworkHoldTimerRef = React.useRef<number | null>(null);
+				const artworkSeekFeedbackTimerRef = React.useRef<number | null>(null);
+				const artworkSeekFeedbackSequenceRef = React.useRef(0);
 				const artworkBoostActiveRef = React.useRef(false);
+				const [artworkSeekFeedback, setArtworkSeekFeedback] = React.useState<{
+					direction: "backward" | "forward";
+					seconds: number;
+					sequence: number;
+				} | null>(null);
+				const [artworkBoostActive, setArtworkBoostActive] = React.useState(false);
 				const cancelArtworkHold = React.useCallback(() => {
 					if (artworkHoldTimerRef.current !== null) {
 						window.clearTimeout(artworkHoldTimerRef.current);
@@ -66,6 +164,7 @@ export default (): PageRegistration => {
 					}
 					if (artworkBoostActiveRef.current) {
 						artworkBoostActiveRef.current = false;
+						setArtworkBoostActive(false);
 						tracks.setPlaybackRateOverride(null);
 					}
 				}, [tracks.setPlaybackRateOverride]);
@@ -85,17 +184,42 @@ export default (): PageRegistration => {
 					artworkHoldTimerRef.current = window.setTimeout(() => {
 						artworkHoldTimerRef.current = null;
 						artworkBoostActiveRef.current = true;
+						setArtworkBoostActive(true);
 						tracks.setPlaybackRateOverride(tracks.artworkHoldPlaybackRate);
 					}, tracks.artworkHoldDurationMs);
 				};
 				const handleArtworkDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
 					if (!tracks.artworkSeekEnabled || !tracks.currentTrack) return;
 					const bounds = event.currentTarget.getBoundingClientRect();
-					const direction = event.clientX - bounds.left < bounds.width / 2 ? -1 : 1;
-					tracks.seekBy(direction * tracks.artworkSeekSeconds);
+					const isBackward = event.clientX - bounds.left < bounds.width / 2;
+					const direction = isBackward ? "backward" : "forward";
+					const sequence = ++artworkSeekFeedbackSequenceRef.current;
+					tracks.seekBy((isBackward ? -1 : 1) * tracks.artworkSeekSeconds);
+					if (artworkSeekFeedbackTimerRef.current !== null) {
+						window.clearTimeout(artworkSeekFeedbackTimerRef.current);
+					}
+					setArtworkSeekFeedback({
+						direction,
+						seconds: tracks.artworkSeekSeconds,
+						sequence
+					});
+					artworkSeekFeedbackTimerRef.current = window.setTimeout(() => {
+						artworkSeekFeedbackTimerRef.current = null;
+						setArtworkSeekFeedback((current) =>
+							current?.sequence === sequence ? null : current
+						);
+					}, 750);
 				};
 
-				React.useEffect(() => () => cancelArtworkHold(), [cancelArtworkHold]);
+				React.useEffect(
+					() => () => {
+						cancelArtworkHold();
+						if (artworkSeekFeedbackTimerRef.current !== null) {
+							window.clearTimeout(artworkSeekFeedbackTimerRef.current);
+						}
+					},
+					[cancelArtworkHold]
+				);
 
 				return (
 					<div
@@ -128,6 +252,49 @@ export default (): PageRegistration => {
 									? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
 									: ""
 							].filter(Boolean).join(". ") || "Track artwork"}>
+
+							{artworkSeekFeedback && !artworkBoostActive && (
+								<div
+									key={artworkSeekFeedback.sequence}
+									className={artworkFeedbackLayerClass}
+									role="status"
+									aria-live="polite">
+									<div
+										className={artworkSeekBadgeClass}
+										style={{
+											...(artworkSeekFeedback.direction === "backward"
+												? { left: "0.75rem" }
+												: { right: "0.75rem" })
+										}}>
+										<Icon
+											name={
+												artworkSeekFeedback.direction === "backward"
+													? "fast_rewind"
+													: "fast_forward"
+											}
+											size="1.8rem"
+											color="#fff"
+										/>
+										<strong>
+											{artworkSeekFeedback.direction === "backward" ? "−" : "+"}
+											{artworkSeekFeedback.seconds}s
+										</strong>
+									</div>
+								</div>
+							)}
+							{artworkBoostActive && (
+								<div
+									className={artworkFeedbackLayerClass}
+									role="status"
+									aria-live="assertive">
+									<div className={artworkBoostBadgeClass}>
+										<Icon name="speed" size="1.35rem" color="#fff" />
+										<strong>{tracks.artworkHoldPlaybackRate}×</strong>
+										<span>Speed boost</span>
+									</div>
+								</div>
+							)}
+
 							{tracks.currentTrack ? (
 								tracks.currentTrack.artworkUrl ? (
 									<img
