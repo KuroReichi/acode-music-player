@@ -193,8 +193,9 @@ test("player footer and playback controls stay aligned and overflow safely", asy
 	const footer = await readProjectSource("src/interface/layout/AppNav.tsx");
 	const controls = await readProjectSource("src/interface/components/PlayerControls.tsx");
 	const progress = await readProjectSource("src/interface/components/TrackProgress.tsx");
-	assert.match(footer, /flex: "0 0 60px"/);
-	assert.match(footer, /height: "60px"/);
+	assert.match(footer, /#sidebar > \.apps > \.user-icon-container/);
+	assert.match(footer, /getBoundingClientRect\\(\\)\\.height/);
+	assert.match(footer, /new ResizeObserver\\(updateHeight\\)/);
 	assert.match(controls, /width: "100%"/);
 	assert.match(controls, /minWidth: 0/);
 	assert.match(controls, /overflowX: "auto"/);
@@ -269,8 +270,10 @@ test("App navigation footer follows the live Acode user icon container height", 
 	assert.match(source, /getBoundingClientRect\(\)\.height/);
 	assert.match(source, /new ResizeObserver\(updateHeight\)/);
 	assert.match(source, /mutationObserver\.observe\(sidebar, \{ childList: true, subtree: true \}\)/);
-	assert.match(source, /flex: `0 0 \$\{footerHeight\}px`/);
-	assert.match(source, /height: `\$\{footerHeight\}px`/);
+	assert.match(source, /footerHeight === null \\? "0 0 auto" : `0 0 \\$\\{footerHeight\\}px`/);
+	assert.match(source, /footerHeight === null \\? "auto" : `\\$\\{footerHeight\\}px`/);
+	assert.match(source, /height: "100%"/);
+	assert.doesNotMatch(source, /useState\\(60\\)/);
 	assert.match(source, /resizeObserver\?\.disconnect\(\)/);
 	assert.doesNotMatch(source, /flex: "0 0 60px"/);
 	assert.doesNotMatch(source, /height: "60px"/);
