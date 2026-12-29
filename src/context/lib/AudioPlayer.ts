@@ -31,7 +31,8 @@ export function useAudioPlayer(
 	setCurrentTrackId: React.Dispatch<React.SetStateAction<string | null>>,
 	setError: React.Dispatch<React.SetStateAction<string | null>>,
 	shuffle: boolean,
-	repeatCurrentTrack: boolean
+	repeatCurrentTrack: boolean,
+	playbackSpeed: number
 ): AudioPlayerState {
 	const [currentTime, setCurrentTime] = React.useState(0);
 	const [duration, setDuration] = React.useState(0);
@@ -67,6 +68,11 @@ export function useAudioPlayer(
 		setIsPlaying,
 		setError
 	});
+
+	React.useEffect(() => {
+		const audio = audioRef.current;
+		if (audio) audio.playbackRate = playbackSpeed;
+	}, [playbackSpeed]);
 
 	const loadTrack = React.useCallback(
 		async (trackId: string) => {
