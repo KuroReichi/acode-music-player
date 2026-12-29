@@ -17,15 +17,18 @@ test("folder discovery does not stat or preload every audio file", async () => {
 	assert.doesNotMatch(library, /countAudioFiles/);
 });
 
-test("Library tree renders only the expanded visible range", async () => {
+test("Library tree preserves the original Acode file-tree structure", async () => {
 	const source = await readProjectSource("src/interface/components/LibraryTree.tsx");
-	assert.match(source, /flattenVisibleItems\(items\)/);
-	assert.match(source, /const ROW_HEIGHT = 48/);
-	assert.match(source, /OVERSCAN_ROWS/);
-	assert.match(source, /new ResizeObserver\(updateViewport\)/);
-	assert.match(source, /visibleItems\.slice\(startIndex, endIndex\)/);
-	assert.doesNotMatch(source, /<LibraryTree\s+items={item\.children/);
-	assert.match(source, /aria-expanded={isFolder \? isOpen : undefined}/);
+	assert.match(source, /isRootChild = false/);
+	assert.match(source, /const indentGuideClass = css/);
+	assert.match(source, /overflowY: "scroll"/);
+	assert.ok(source.includes('".tile[data-root]":'));
+	assert.ok(source.includes('"scroll folder-content file-tree"'));
+	assert.ok(source.includes("items={item.children ?? []}"));
+	assert.match(source, /clsx\(\s*"list collapsible"/);
+	assert.ok(source.includes('className="tile light"'));
+	assert.ok(source.includes("data-root"));
+	assert.match(source, /onToggleFolder\(item\.url\)/);
 
 	const route = await readProjectSource("src/interface/routes/MusicFolder.tsx");
 	assert.match(route, /addFilesToQueue\(files\)/);
