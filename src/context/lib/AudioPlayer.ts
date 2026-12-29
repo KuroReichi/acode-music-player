@@ -19,6 +19,7 @@ export interface AudioPlayerState {
 	togglePlayback: () => void;
 	seek: (time: number) => void;
 	seekBy: (offset: number) => void;
+	setPlaybackRateOverride: (rate: number | null) => void;
 	playPrevious: () => void;
 	playNext: () => void;
 	stopPlayback: () => void;
@@ -37,6 +38,7 @@ export function useAudioPlayer(
 	const [currentTime, setCurrentTime] = React.useState(0);
 	const [duration, setDuration] = React.useState(0);
 	const [isPlaying, setIsPlaying] = React.useState(false);
+	const playbackRateOverrideRef = React.useRef<number | null>(null);
 
 	const tracksRef = React.useRef(tracks);
 	const shuffleRef = React.useRef(shuffle);
@@ -71,7 +73,18 @@ export function useAudioPlayer(
 
 	React.useEffect(() => {
 		const audio = audioRef.current;
-		if (audio) audio.playbackRate = playbackSpeed;
+		if (audio) audio.playbackRate = playbackRateOverrideRef.current ?? playbackSpeed;
+	}, [playbackSpeed]);
+
+	const setPlaybackRateOverride = React.useCallback((rate: number | null) => {
+		const nextRate = rate === null
+			? null
+			: Number.isFinite(rate)
+				? Math.min(4, Math.max(0.25, rate))
+				: null;
+		playbackRateOverrideRef.current = nextRate;
+		const audio = audioRef.current;
+		if (audio) audio.playbackRate = nextRate ?? playbackSpeed;
 	}, [playbackSpeed]);
 
 	const loadTrack = React.useCallback(
@@ -108,6 +121,7 @@ export function useAudioPlayer(
 			loadedTrackIdRef.current = trackId;
 			loadedRequestIdRef.current = requestId;
 			try {
+				audio.playbackRate = playbackRateOverrideRef.current ?? playbackSpeed;
 				audio.src = source.url;
 				audio.load();
 			} catch (sourceError) {
@@ -142,7 +156,7 @@ export function useAudioPlayer(
 				}
 			}
 		},
-		[setCurrentTrackId, setError]
+		[playbackSpeed, setCurrentTrackId, setError]
 	);
 
 	const playTrack = React.useCallback(
@@ -298,6 +312,7 @@ export function useAudioPlayer(
 			togglePlayback,
 			seek,
 			seekBy,
+			setPlaybackRateOverride,
 			playPrevious,
 			playNext,
 			stopPlayback
@@ -310,6 +325,7 @@ export function useAudioPlayer(
 			togglePlayback,
 			seek,
 			seekBy,
+			setPlaybackRateOverride,
 			playPrevious,
 			playNext,
 			stopPlayback
