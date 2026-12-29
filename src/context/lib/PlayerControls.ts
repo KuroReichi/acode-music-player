@@ -73,13 +73,13 @@ export function usePlayerPreferences(): PlayerPreferences {
 	);
 }
 
-function readBooleanPreference(name: string): boolean {
+function readBooleanPreference(name: string, fallback = false): boolean {
 	try {
 		const value = database.get(name)?.data;
-		return typeof value === "boolean" ? value : false;
+		return typeof value === "boolean" ? value : fallback;
 	} catch (error) {
 		console.error("Unable to read player preference", error);
-		return false;
+		return fallback;
 	}
 }
 
