@@ -29,6 +29,7 @@ const artworkFeedbackLayerClass = css`
 	justify-content: center !important;
 	pointer-events: none !important;
 	color: #fff !important;
+	background: rgba(0, 0, 0, 0.34) !important;
 	animation: artwork-feedback-in 160ms ease-out both;
 
 	@keyframes artwork-feedback-in {
@@ -47,26 +48,35 @@ const artworkFeedbackLayerClass = css`
 
 const artworkSeekBadgeClass = css`
 	position: absolute !important;
-	top: 50% !important;
+	top: 0 !important;
 	display: flex !important;
-	width: 34% !important;
-	height: 42% !important;
+	width: 50% !important;
+	height: 100% !important;
 	flex-direction: column !important;
 	align-items: center !important;
 	justify-content: center !important;
-	gap: 0.35rem !important;
-	border: 1px solid rgba(255, 255, 255, 0.16) !important;
-	border-radius: 1rem !important;
-	background: rgba(0, 0, 0, 0.62) !important;
-	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24) !important;
-	backdrop-filter: blur(8px) !important;
-	-webkit-backdrop-filter: blur(8px) !important;
-	transform: translateY(-50%) !important;
+	gap: 0.4rem !important;
+	border: none !important;
+	border-radius: 0 !important;
+	background: radial-gradient(
+		circle at center,
+		rgba(255, 255, 255, 0.14) 0 28%,
+		rgba(255, 255, 255, 0.06) 29% 52%,
+		transparent 53%
+	) !important;
 
 	& svg {
-		width: 1.8rem !important;
-		height: 1.8rem !important;
+		width: 1.55rem !important;
+		height: 1.55rem !important;
 		color: #fff !important;
+	}
+
+	& strong {
+		font-size: 0.78rem !important;
+		font-weight: 500 !important;
+		line-height: 1 !important;
+		color: #fff !important;
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
 	}
 `;
 
@@ -147,6 +157,11 @@ export default (): PageRegistration => {
 				const artworkHoldTimerRef = React.useRef<number | null>(null);
 				const artworkSeekFeedbackTimerRef = React.useRef<number | null>(null);
 				const artworkSeekFeedbackSequenceRef = React.useRef(0);
+				const artworkSeekFeedbackRef = React.useRef<{
+					direction: "backward" | "forward";
+					seconds: number;
+					sequence: number;
+				} | null>(null);
 				const artworkBoostActiveRef = React.useRef(false);
 				const [artworkSeekFeedback, setArtworkSeekFeedback] = React.useState<{
 					direction: "backward" | "forward";
@@ -195,21 +210,29 @@ export default (): PageRegistration => {
 					const bounds = event.currentTarget.getBoundingClientRect();
 					const isBackward = event.clientX - bounds.left < bounds.width / 2;
 					const direction = isBackward ? -1 : 1;
+					const visualDirection = isBackward ? "backward" : "forward";
 					const sequence = ++artworkSeekFeedbackSequenceRef.current;
 					tracks.seekBy(direction * tracks.artworkSeekSeconds);
 					if (artworkSeekFeedbackTimerRef.current !== null) {
 						window.clearTimeout(artworkSeekFeedbackTimerRef.current);
 					}
-					setArtworkSeekFeedback({
-						direction: isBackward ? "backward" : "forward",
-						seconds: tracks.artworkSeekSeconds,
+					const previous = artworkSeekFeedbackRef.current;
+					const feedback = {
+						direction: visualDirection,
+						seconds:
+							previous?.direction === visualDirection
+								? previous.seconds + tracks.artworkSeekSeconds
+								: tracks.artworkSeekSeconds,
 						sequence
-					});
+					};
+					artworkSeekFeedbackRef.current = feedback;
+					setArtworkSeekFeedback(feedback);
 					artworkSeekFeedbackTimerRef.current = window.setTimeout(() => {
 						artworkSeekFeedbackTimerRef.current = null;
-						setArtworkSeekFeedback((current) =>
-							current?.sequence === sequence ? null : current
-						);
+						if (artworkSeekFeedbackRef.current?.sequence === sequence) {
+							artworkSeekFeedbackRef.current = null;
+							setArtworkSeekFeedback(null);
+						}
 					}, 750);
 				};
 
@@ -227,9 +250,11 @@ export default (): PageRegistration => {
 					<div
 						className={css({
 							display: "flex",
+							flex: "1 0 auto !important",
 							flexDirection: "column",
-							minHeight: 0,
+							minHeight: "max-content !important",
 							minWidth: 0,
+							overflow: "visible",
 							gap: "0.75rem",
 							...(orientation === "landscape" && {
 								justifyContent: "center"
@@ -265,8 +290,8 @@ export default (): PageRegistration => {
 										className={artworkSeekBadgeClass}
 										style={{
 											...(artworkSeekFeedback.direction === "backward"
-												? { left: "0.75rem" }
-												: { right: "0.75rem" })
+												? { left: 0 }
+												: { right: 0 })
 										}}>
 										<Icon
 											name={
@@ -279,7 +304,7 @@ export default (): PageRegistration => {
 										/>
 										<strong>
 											{artworkSeekFeedback.direction === "backward" ? "−" : "+"}
-											{artworkSeekFeedback.seconds}s
+											{artworkSeekFeedback.seconds} detik
 										</strong>
 									</div>
 								</div>
