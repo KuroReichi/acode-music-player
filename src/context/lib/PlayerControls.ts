@@ -12,6 +12,12 @@ export interface PlayerPreferences {
 	setArtworkSeekSeconds: React.Dispatch<React.SetStateAction<number>>;
 	playbackSpeed: number;
 	setPlaybackSpeed: React.Dispatch<React.SetStateAction<number>>;
+	artworkHoldBoostEnabled: boolean;
+	setArtworkHoldBoostEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+	artworkHoldDurationMs: number;
+	setArtworkHoldDurationMs: React.Dispatch<React.SetStateAction<number>>;
+	artworkHoldPlaybackRate: number;
+	setArtworkHoldPlaybackRate: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const database = new Database();
@@ -29,6 +35,15 @@ export function usePlayerPreferences(): PlayerPreferences {
 	);
 	const [playbackSpeed, setPlaybackSpeed] = React.useState(() =>
 		readPlaybackSpeedPreference()
+	);
+	const [artworkHoldBoostEnabled, setArtworkHoldBoostEnabled] = React.useState(() =>
+		readBooleanPreference("artworkHoldBoostEnabled", true)
+	);
+	const [artworkHoldDurationMs, setArtworkHoldDurationMs] = React.useState(() =>
+		readBoundedNumberPreference("artworkHoldDurationMs", 1500, 500, 5000)
+	);
+	const [artworkHoldPlaybackRate, setArtworkHoldPlaybackRate] = React.useState(() =>
+		readArtworkHoldRatePreference()
 	);
 
 	React.useEffect(() => {
@@ -50,6 +65,24 @@ export function usePlayerPreferences(): PlayerPreferences {
 	React.useEffect(() => {
 		persistNumberPreference("playbackSpeed", normalizePlaybackSpeed(playbackSpeed));
 	}, [playbackSpeed]);
+
+	React.useEffect(() => {
+		persistBooleanPreference("artworkHoldBoostEnabled", artworkHoldBoostEnabled);
+	}, [artworkHoldBoostEnabled]);
+
+	React.useEffect(() => {
+		persistNumberPreference(
+			"artworkHoldDurationMs",
+			normalizeArtworkHoldDuration(artworkHoldDurationMs)
+		);
+	}, [artworkHoldDurationMs]);
+
+	React.useEffect(() => {
+		persistNumberPreference(
+			"artworkHoldPlaybackRate",
+			normalizeArtworkHoldRate(artworkHoldPlaybackRate)
+		);
+	}, [artworkHoldPlaybackRate]);
 
 	React.useEffect(() => {
 		try {
@@ -78,9 +111,24 @@ export function usePlayerPreferences(): PlayerPreferences {
 			artworkSeekSeconds,
 			setArtworkSeekSeconds,
 			playbackSpeed,
-			setPlaybackSpeed
+			setPlaybackSpeed,
+			artworkHoldBoostEnabled,
+			setArtworkHoldBoostEnabled,
+			artworkHoldDurationMs,
+			setArtworkHoldDurationMs,
+			artworkHoldPlaybackRate,
+			setArtworkHoldPlaybackRate
 		}),
-		[shuffle, repeatCurrentTrack, artworkSeekEnabled, artworkSeekSeconds, playbackSpeed]
+		[
+			shuffle,
+			repeatCurrentTrack,
+			artworkSeekEnabled,
+			artworkSeekSeconds,
+			playbackSpeed,
+			artworkHoldBoostEnabled,
+			artworkHoldDurationMs,
+			artworkHoldPlaybackRate
+		]
 	);
 }
 
@@ -142,4 +190,46 @@ function readPlaybackSpeedPreference(): number {
 
 function normalizePlaybackSpeed(value: number): number {
 	return PLAYBACK_SPEEDS.includes(value as (typeof PLAYBACK_SPEEDS)[number]) ? value : 1;
+}
+
+function readBoundedNumberPreference(
+	name: string,
+	fallback: number,
+	minimum: number,
+	maximum: number
+): number {
+	try {
+		const value = database.get(name)?.data;
+		return typeof value === "number" && Number.isFinite(value)
+			? Math.min(maximum, Math.max(minimum, value))
+			: fallback;
+	} catch (error) {
+		console.error("Unable to read bounded player preference", error);
+		return fallback;
+	}
+}
+
+const ARTWORK_HOLD_RATES = [1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
+
+function readArtworkHoldRatePreference(): number {
+	try {
+		const value = database.get("artworkHoldPlaybackRate")?.data;
+		return typeof value === "number" &&
+			ARTWORK_HOLD_RATES.includes(value as (typeof ARTWORK_HOLD_RATES)[number])
+			? value
+			: 2;
+	} catch (error) {
+		console.error("Unable to read artwork hold playback rate", error);
+		return 2;
+	}
+}
+
+function normalizeArtworkHoldRate(value: number): number {
+	return ARTWORK_HOLD_RATES.includes(value as (typeof ARTWORK_HOLD_RATES)[number])
+		? value
+		: 2;
+}
+
+function normalizeArtworkHoldDuration(value: number): number {
+	return Math.min(5000, Math.max(500, Math.round(value)));
 }
