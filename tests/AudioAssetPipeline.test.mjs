@@ -209,7 +209,10 @@ test("artwork double tap seeks relative to the tapped side using context prefere
 	const main = await readProjectSource("src/interface/routes/Main.tsx");
 	const player = await readProjectSource("src/context/lib/AudioPlayer.ts");
 	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	assert.match(main, /onClick={handleArtworkClick}/);
 	assert.match(main, /onDoubleClick={handleArtworkDoubleClick}/);
+	assert.match(main, /if \(!artworkSeekFeedbackRef\.current\) return/);
+	assert.match(main, /if \(artworkSeekFeedbackRef\.current\) return/);
 	assert.match(main, /event\.clientX - bounds\.left < bounds\.width \/ 2/);
 	assert.match(main, /tracks\.seekBy\(direction \* tracks\.artworkSeekSeconds\)/);
 	assert.match(player, /seekBy: \(offset: number\) => void/);
@@ -247,6 +250,9 @@ test("artwork hold temporarily boosts playback and restores the configured rate 
 	assert.match(main, /onLostPointerCapture={cancelArtworkHold}/);
 	assert.match(main, /tracks\.setPlaybackRateOverride\(null\)/);
 	assert.match(main, /onDoubleClick={handleArtworkDoubleClick}/);
+	assert.match(main, /!tracks\.isPlaying/);
+	assert.match(main, /artworkBoostActive && tracks\.isPlaying &&/);
+	assert.match(main, /artworkSeekFeedbackRef\.current = null/);
 	assert.match(audio, /playbackRateOverrideRef\.current \?\? playbackSpeed/);
 	assert.match(preferences, /artworkHoldBoostEnabled/);
 	assert.match(preferences, /artworkHoldDurationMs/);
