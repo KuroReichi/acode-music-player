@@ -194,14 +194,14 @@ export default (): PageRegistration => {
 					if (!tracks.artworkSeekEnabled || !tracks.currentTrack) return;
 					const bounds = event.currentTarget.getBoundingClientRect();
 					const isBackward = event.clientX - bounds.left < bounds.width / 2;
-					const direction = isBackward ? "backward" : "forward";
+					const direction = isBackward ? -1 : 1;
 					const sequence = ++artworkSeekFeedbackSequenceRef.current;
-					tracks.seekBy((isBackward ? -1 : 1) * tracks.artworkSeekSeconds);
+					tracks.seekBy(direction * tracks.artworkSeekSeconds);
 					if (artworkSeekFeedbackTimerRef.current !== null) {
 						window.clearTimeout(artworkSeekFeedbackTimerRef.current);
 					}
 					setArtworkSeekFeedback({
-						direction,
+						direction: isBackward ? "backward" : "forward",
 						seconds: tracks.artworkSeekSeconds,
 						sequence
 					});
