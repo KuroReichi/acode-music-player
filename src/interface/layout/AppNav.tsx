@@ -16,7 +16,9 @@ export default function AppNav(): React.JSX.Element {
 			const height = target.getBoundingClientRect().height;
 			if (height > 0) {
 				setFooterHeight((current) =>
-					Math.abs(current - height) > 0.01 ? height : current
+					current !== null && Math.abs(current - height) <= 0.01
+						? current
+						: height
 				);
 			}
 		};
