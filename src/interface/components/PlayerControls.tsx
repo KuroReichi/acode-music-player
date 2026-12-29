@@ -17,13 +17,28 @@ export function PlayerControls(): React.JSX.Element {
 				flexWrap: "nowrap",
 				justifyContent: "space-around",
 				alignItems: "center",
-				gap: "0.25rem",
+				gap: "0.2rem",
 				overflowX: "auto",
 				overflowY: "hidden",
 				overscrollBehaviorX: "contain",
 				scrollbarWidth: "none",
 				"&::-webkit-scrollbar": { display: "none" },
-				"> button": { flex: "0 0 auto", minWidth: "2.5rem" },
+				"> button": {
+					display: "flex",
+					flex: "0 0 2.65rem",
+					width: "2.65rem",
+					minWidth: "2.65rem",
+					height: "2.65rem",
+					boxSizing: "border-box",
+					padding: 0,
+					scrollSnapAlign: "center"
+				},
+				'> button[data-primary="true"]': {
+					flex: "0 0 3rem",
+					width: "3rem",
+					minWidth: "3rem",
+					height: "3rem"
+				},
 				"button": {
 					WebkitAppearance: "none",
 					appearance: "none",
@@ -43,13 +58,18 @@ export function PlayerControls(): React.JSX.Element {
 					"*": {
 						display: "flex",
 						flex: 1,
-						width: "1.6rem ! important",
-						height: "auto !important",
+						flex: "0 0 auto !important",
+						width: "1.25rem !important",
+						height: "1.25rem !important",
 						aspectRatio: 1
 					},
 					"&:active": {
 						background:
 							"color-mix(in srgb, var(--secondary-color) 95%,	var(--primary-text-color))"
+					},
+					'&[data-primary="true"] > *': {
+						width: "1.6rem !important",
+						height: "1.6rem !important"
 					}
 				}
 			})}>
@@ -88,6 +108,7 @@ export function PlayerControls(): React.JSX.Element {
 			</button>
 
 			<button
+				data-primary="true"
 				aria-label={tracks.isPlaying ? "Playing" : "Paused"}
 				onClick={tracks.togglePlayback}
 				style={{
