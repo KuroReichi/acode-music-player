@@ -349,3 +349,35 @@ test("Main route expands to its content height and matches the seek feedback ref
 	assert.match(source, /detik/);
 	assert.match(source, /Speed boost/);
 });
+
+test("Settings exposes every persisted player preference through the shared tracks context", async () => {
+	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	assert.match(settings, /useTracks\(\)/);
+	assert.match(settings, /tracks\.setShuffleState/);
+	assert.match(settings, /tracks\.setRepeatState/);
+	assert.match(settings, /tracks\.setPlaybackSpeed/);
+	assert.match(settings, /tracks\.setArtworkSeekEnabled/);
+	assert.match(settings, /tracks\.setArtworkSeekSeconds/);
+	assert.match(settings, /tracks\.setArtworkHoldBoostEnabled/);
+	assert.match(settings, /tracks\.setArtworkHoldDurationMs/);
+	assert.match(settings, /tracks\.setArtworkHoldPlaybackRate/);
+	assert.match(settings, /min=\{1\}[\s\S]*max=\{60\}/);
+	assert.match(settings, /min=\{500\}[\s\S]*max=\{5000\}/);
+	assert.match(settings, /PLAYBACK_SPEEDS\.map/);
+	assert.match(settings, /ARTWORK_HOLD_RATES\.map/);
+	for (const key of [
+		"shuffle",
+		"repeatOne",
+		"playbackSpeed",
+		"artworkSeekEnabled",
+		"artworkSeekSeconds",
+		"artworkHoldBoostEnabled",
+		"artworkHoldDurationMs",
+		"artworkHoldPlaybackRate"
+	]) {
+		assert.ok(preferences.includes(`"${key}"`), `Expected persisted preference key: ${key}`);
+	}
+	assert.doesNotMatch(settings, /Coming soon/);
+});
+
