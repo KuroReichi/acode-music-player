@@ -38,7 +38,7 @@ export function usePlayerPreferences(): PlayerPreferences {
 		readBooleanPreference("artworkHoldBoostEnabled", true)
 	);
 	const [artworkHoldDurationMs, setArtworkHoldDurationMs] = React.useState(() =>
-		readBoundedNumberPreference("artworkHoldDurationMs", 500, 500, 5000)
+		readBoundedNumberPreference("artworkHoldDurationMs", 1500, 500, 5000)
 	);
 	const [artworkHoldPlaybackRate, setArtworkHoldPlaybackRate] = React.useState(() =>
 		readArtworkHoldRatePreference()
