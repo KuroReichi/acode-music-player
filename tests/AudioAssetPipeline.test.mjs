@@ -261,3 +261,17 @@ test("artwork frame and image force square cover dimensions against Acode styles
 	assert.match(main, /object-fit: cover !important/);
 	assert.match(main, /flex: 0 0 auto !important/);
 });
+
+
+test("App navigation footer follows the live Acode user icon container height", async () => {
+	const source = await readProjectSource("src/interface/layout/AppNav.tsx");
+	assert.match(source, /#sidebar > \.apps > \.user-icon-container/);
+	assert.match(source, /getBoundingClientRect\(\)\.height/);
+	assert.match(source, /new ResizeObserver\(updateHeight\)/);
+	assert.match(source, /mutationObserver\.observe\(sidebar, \{ childList: true, subtree: true \}\)/);
+	assert.match(source, /flex: `0 0 \$\{footerHeight\}px`/);
+	assert.match(source, /height: `\$\{footerHeight\}px`/);
+	assert.match(source, /resizeObserver\?\.disconnect\(\)/);
+	assert.doesNotMatch(source, /flex: "0 0 60px"/);
+	assert.doesNotMatch(source, /height: "60px"/);
+});
