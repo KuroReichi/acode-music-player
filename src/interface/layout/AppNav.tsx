@@ -10,8 +10,11 @@ export default function AppNav(): React.JSX.Element {
 		<footer
 			className={css({
 				display: "flex",
-				minHeight: 0,
-				maxHeight: "61px",
+				flex: "0 0 60px",
+				height: "60px",
+				minHeight: "60px",
+				maxHeight: "60px",
+				boxSizing: "border-box",
 				flexDirection: "row",
 				justifyContent: "space-around",
 				alignItems: "center",
