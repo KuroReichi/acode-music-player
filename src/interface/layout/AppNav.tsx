@@ -5,7 +5,7 @@ import Icon from "@kuro/icon";
 
 export default function AppNav(): React.JSX.Element {
 	const { activePageIndex, setActivePageIndex, pages } = usePage();
-	const [footerHeight, setFooterHeight] = React.useState(60);
+	const [footerHeight, setFooterHeight] = React.useState<number | null>(null);
 
 	React.useLayoutEffect(() => {
 		let target: HTMLElement | null = null;
@@ -58,10 +58,10 @@ export default function AppNav(): React.JSX.Element {
 		<footer
 			className={css({
 				display: "flex",
-				flex: `0 0 ${footerHeight}px`,
-				height: `${footerHeight}px`,
-				minHeight: `${footerHeight}px`,
-				maxHeight: `${footerHeight}px`,
+				flex: footerHeight === null ? "0 0 auto" : `0 0 ${footerHeight}px`,
+				height: footerHeight === null ? "auto" : `${footerHeight}px`,
+				minHeight: footerHeight === null ? 0 : `${footerHeight}px`,
+				maxHeight: footerHeight === null ? "61px" : `${footerHeight}px`,
 				boxSizing: "border-box",
 				flexDirection: "row",
 				justifyContent: "space-around",
