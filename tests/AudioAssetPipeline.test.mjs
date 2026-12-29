@@ -187,3 +187,34 @@ test("flattenVisibleItems orders directories first and visits only expanded desc
 	);
 	assert.equal(new Set(flattened.map(({ key }) => key)).size, flattened.length);
 });
+
+
+test("player footer and playback controls stay aligned and overflow safely", async () => {
+	const footer = await readProjectSource("src/interface/layout/AppNav.tsx");
+	const controls = await readProjectSource("src/interface/components/PlayerControls.tsx");
+	const progress = await readProjectSource("src/interface/components/TrackProgress.tsx");
+	assert.match(footer, /flex: "0 0 60px"/);
+	assert.match(footer, /height: "60px"/);
+	assert.match(controls, /width: "100%"/);
+	assert.match(controls, /minWidth: 0/);
+	assert.match(controls, /overflowX: "auto"/);
+	assert.match(controls, /overscrollBehaviorX: "contain"/);
+	assert.match(controls, /flex: "0 0 auto"/);
+	assert.match(progress, /width: "100%"/);
+	assert.match(progress, /boxSizing: "border-box"/);
+});
+
+test("artwork double tap seeks relative to the tapped side using context preferences", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	const player = await readProjectSource("src/context/lib/AudioPlayer.ts");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	assert.match(main, /onDoubleClick={handleArtworkDoubleClick}/);
+	assert.match(main, /event\.clientX - bounds\.left < bounds\.width \/ 2/);
+	assert.match(main, /tracks\.seekBy\(direction \* tracks\.artworkSeekSeconds\)/);
+	assert.match(player, /seekBy: \(offset: number\) => void/);
+	assert.match(player, /audio\.currentTime \+ offset/);
+	assert.match(preferences, /artworkSeekEnabled/);
+	assert.match(preferences, /artworkSeekSeconds/);
+	assert.match(preferences, /readNumberPreference\("artworkSeekSeconds", 10\)/);
+	assert.match(preferences, /Math\.min\(60, Math\.max\(1, Math\.round\(value\)\)\)/);
+});
