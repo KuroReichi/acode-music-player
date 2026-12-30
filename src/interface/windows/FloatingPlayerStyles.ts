@@ -23,7 +23,8 @@ const floatingPlayerWindowClass = css`
 	-webkit-user-select: none !important;
 	transform-origin: var(--floating-player-transform-origin, left center) !important;
 
-	&[data-dragging="true"] header {
+	&[data-dragging="true"] header,
+	&[data-dragging="true"] .bubble {
 		cursor: grabbing !important;
 	}
 
@@ -383,6 +384,10 @@ const floatingPlayerBubbleClass = css`
 	pointer-events: none !important;
 	transition: opacity 180ms ease, transform 320ms cubic-bezier(0.2, 0.85, 0.25, 1.2) !important;
 	-webkit-tap-highlight-color: transparent !important;
+	cursor: grab !important;
+	touch-action: none !important;
+	user-select: none !important;
+	-webkit-user-select: none !important;
 
 	& svg {
 		display: block !important;
