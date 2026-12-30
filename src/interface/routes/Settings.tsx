@@ -57,8 +57,11 @@ const styles = {
 		display: "flex",
 		width: "100%",
 		maxWidth: "42rem",
-		flex: "1 0 auto",
+		flex: "0 0 auto !important",
 		flexDirection: "column",
+		alignSelf: "stretch",
+		minHeight: 0,
+		height: "auto !important",
 		gap: "1rem",
 		boxSizing: "border-box",
 		margin: "0 auto",
@@ -82,7 +85,11 @@ const styles = {
 	}),
 	panel: css({
 		display: "flex",
+		flex: "0 0 auto !important",
 		flexDirection: "column",
+		justifyContent: "flex-start",
+		minHeight: "0 !important",
+		height: "auto !important",
 		gap: "0.35rem",
 		padding: "1rem",
 		border: "1px solid var(--border-color)",
@@ -103,6 +110,9 @@ const styles = {
 	}),
 	row: css({
 		display: "flex",
+		flex: "0 0 auto !important",
+		minHeight: "0 !important",
+		height: "auto !important",
 		alignItems: "center",
 		justifyContent: "space-between",
 		flexWrap: "wrap",
@@ -115,10 +125,14 @@ const styles = {
 	}),
 	stackedRow: css({
 		display: "flex",
+		flex: "0 0 auto !important",
+		minHeight: "0 !important",
+		height: "auto !important",
 		flexDirection: "column",
+		justifyContent: "flex-start",
 		alignItems: "stretch",
-		gap: "0.65rem",
-		padding: "0.85rem 0",
+		gap: "0.55rem",
+		padding: "0.7rem 0",
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
 			borderTop: "none"
@@ -173,36 +187,48 @@ const styles = {
 			outlineOffset: "2px"
 		}
 	}),
-	choices: css({
+	choiceGroup: css({
 		display: "grid",
 		width: "100%",
-		gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-		gap: "0.45rem"
+		minWidth: 0,
+		gridAutoFlow: "column",
+		gap: 0,
+		overflow: "hidden",
+		border: "1px solid color-mix(in srgb, var(--primary-text-color) 14%, transparent)",
+		borderRadius: "0.65rem",
+		background: "color-mix(in srgb, var(--primary-text-color) 5%, transparent)"
 	}),
-	choice: css({
+	choiceButton: css({
 		display: "flex",
+		width: "100%",
 		minWidth: 0,
 		minHeight: "2.35rem",
 		justifyContent: "center",
 		alignItems: "center",
-		padding: "0.5rem 0.35rem",
-		border: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
-		borderRadius: "0.55rem",
-		background: "color-mix(in srgb, var(--primary-text-color) 6%, transparent)",
+		padding: "0.5rem 0.1rem",
+		border: "none",
+		borderRight: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
+		borderRadius: 0,
+		background: "transparent",
 		color: "var(--primary-text-color)",
-		fontSize: "0.78rem",
+		fontSize: "0.72rem",
 		fontWeight: 500,
 		fontVariantNumeric: "tabular-nums",
+		whiteSpace: "nowrap",
 		cursor: "pointer",
-		transition: "background 120ms ease, border-color 120ms ease",
+		transition: "background 120ms ease, color 120ms ease",
+		"&:last-child": {
+			borderRight: "none"
+		},
 		"&[aria-pressed=true]": {
-			borderColor: "var(--active-color)",
 			background: "var(--active-color)",
 			color: "var(--button-text-color)"
 		},
 		"&:focus-visible": {
+			position: "relative",
+			zIndex: 1,
 			outline: "2px solid var(--active-color)",
-			outlineOffset: "2px"
+			outlineOffset: "-2px"
 		},
 		"&:disabled": {
 			opacity: 0.4,
@@ -282,6 +308,44 @@ interface ChoiceSettingProps {
 	onChange: (value: number) => void;
 }
 
+interface ChoiceGroupProps {
+	label: string;
+	value: number;
+	options: readonly number[];
+	disabled?: boolean;
+	formatValue?: (value: number) => string;
+	onChange: (value: number) => void;
+}
+
+function ChoiceGroup({
+	label,
+	value,
+	options,
+	disabled = false,
+	formatValue = (option) => String(option),
+	onChange
+}: ChoiceGroupProps): React.JSX.Element {
+	return (
+		<div
+			className={styles.choiceGroup}
+			role="group"
+			aria-label={label}
+			style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+			{options.map((option) => (
+				<button
+					key={option}
+					type="button"
+					className={styles.choiceButton}
+					aria-pressed={value === option}
+					disabled={disabled}
+					onClick={() => onChange(option)}>
+					{formatValue(option)}
+				</button>
+			))}
+		</div>
+	);
+}
+
 function ChoiceSetting({
 	title,
 	description,
@@ -297,19 +361,14 @@ function ChoiceSetting({
 				<strong>{title}</strong>
 				<span>{description}</span>
 			</div>
-			<div className={styles.choices} aria-label={title}>
-				{options.map((option) => (
-					<button
-						key={option}
-						type="button"
-						className={styles.choice}
-						aria-pressed={value === option}
-						disabled={disabled}
-						onClick={() => onChange(option)}>
-						{formatValue(option)}
-					</button>
-				))}
-			</div>
+			<ChoiceGroup
+				label={title}
+				value={value}
+				options={options}
+				disabled={disabled}
+				formatValue={formatValue}
+				onChange={onChange}
+			/>
 		</div>
 	);
 }
@@ -335,18 +394,13 @@ function SettingsPage(): React.JSX.Element {
 				<section className={styles.panel} aria-labelledby="playback-speed-title">
 					<h2 id="playback-speed-title">Playback speed</h2>
 					<p>Choose the default speed used for normal playback.</p>
-					<div className={styles.choices} aria-label="Playback speed">
-						{PLAYBACK_SPEEDS.map((speed) => (
-							<button
-								key={speed}
-								type="button"
-								className={styles.choice}
-								aria-pressed={tracks.playbackSpeed === speed}
-								onClick={() => tracks.setPlaybackSpeed(speed)}>
-								{speed}×
-							</button>
-						))}
-					</div>
+					<ChoiceGroup
+						label="Playback speed"
+						value={tracks.playbackSpeed}
+						options={PLAYBACK_SPEEDS}
+						formatValue={(speed) => `${speed}×`}
+						onChange={tracks.setPlaybackSpeed}
+					/>
 				</section>
 
 				<section className={styles.panel} aria-labelledby="artwork-seek-title">
