@@ -386,6 +386,12 @@ const floatingPlayerBubbleClass = css`
 		filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65)) !important;
 	}
 
+	&[data-minimized="true"] {
+		opacity: 1 !important;
+		transform: scale(1) !important;
+		pointer-events: auto !important;
+	}
+
 	&:focus-visible {
 		outline: 2px solid #fff !important;
 		outline-offset: -5px !important;
