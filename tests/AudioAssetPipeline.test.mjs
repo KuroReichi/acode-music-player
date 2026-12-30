@@ -131,9 +131,9 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(styles, /floating-player-slime-restore/);
 	assert.match(styles, /transform-origin: var\(--floating-player-transform-origin, left center\)/);
 	assert.match(source, /"--floating-player-transform-origin": minimizedEdge === "right"/);
-	assert.match(source, /const bubbleLeft = edge === "left"/);
-	assert.match(source, /setMotionOffsetX\(bounds\.left - bubbleLeft\)/);
-	assert.match(source, /const offsetX = bounds\.left - nextPosition\.x/);
+	assert.match(source, /const expandedLeft = edge === "left"/);
+	assert.match(source, /setMotionOffsetX\(bounds\.left - expandedLeft\)/);
+	assert.match(source, /minimizedEdge === "left"[\s\S]*bounds\.right - \(nextPosition\.x \+ normalSize\.width\)/);
 	assert.match(styles, /--floating-player-offset-x/);
 	assert.match(styles, /0% \{ translate: var\(--floating-player-offset-x/);
 	assert.match(styles, /100% \{ translate: 0 0/);
