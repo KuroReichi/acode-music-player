@@ -80,19 +80,19 @@ const floatingPlayerWindowClass = css`
 	}
 
 	@keyframes floating-player-slime-minimize {
-		0% { transform: translateX(var(--floating-player-offset-x, 0px)) scale(1); }
-		34% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.72)) scale(0.82, 1.12); }
-		63% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.26)) scale(1.08, 0.9); }
-		82% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.08)) scale(0.96, 1.03); }
-		100% { transform: translateX(0) scale(0.18, 0.72); }
+		0% { translate: var(--floating-player-offset-x, 0px) 0; transform: scale(1); }
+		34% { transform: scale(0.82, 1.12); }
+		63% { transform: scale(1.08, 0.9); }
+		82% { transform: scale(0.96, 1.03); }
+		100% { translate: 0 0; transform: scale(0.18, 0.72); }
 	}
 
 	@keyframes floating-player-slime-restore {
-		0% { transform: translateX(var(--floating-player-offset-x, 0px)) scale(0.18, 0.72); }
-		36% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.64)) scale(1.06, 0.94); }
-		62% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.22)) scale(0.98, 1.03); }
-		82% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.06)) scale(1.01, 0.99); }
-		100% { transform: translateX(0) scale(1); }
+		0% { translate: var(--floating-player-offset-x, 0px) 0; transform: scale(0.18, 0.72); }
+		36% { transform: scale(1.06, 0.94); }
+		62% { transform: scale(0.98, 1.03); }
+		82% { transform: scale(1.01, 0.99); }
+		100% { translate: 0 0; transform: scale(1); }
 	}
 `;
 
