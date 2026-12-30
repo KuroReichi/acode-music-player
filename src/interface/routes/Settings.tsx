@@ -335,15 +335,19 @@ function SettingsPage(): React.JSX.Element {
 
 				<section className={styles.panel} aria-labelledby="playback-speed-title">
 					<h2 id="playback-speed-title">Playback speed</h2>
-					<p>Default speed used for normal playback.</p>
-					<ChoiceSetting
-						title="Speed"
-						description="Choose your preferred playback rate."
-						value={tracks.playbackSpeed}
-						options={PLAYBACK_SPEEDS}
-						formatValue={(speed) => `${speed}×`}
-						onChange={tracks.setPlaybackSpeed}
-					/>
+					<p>Choose the default speed used for normal playback.</p>
+					<div className={styles.choices} aria-label="Playback speed">
+						{PLAYBACK_SPEEDS.map((speed) => (
+							<button
+								key={speed}
+								type="button"
+								className={styles.choice}
+								aria-pressed={tracks.playbackSpeed === speed}
+								onClick={() => tracks.setPlaybackSpeed(speed)}>
+								{speed}×
+							</button>
+						))}
+					</div>
 				</section>
 
 				<section className={styles.panel} aria-labelledby="artwork-seek-title">
