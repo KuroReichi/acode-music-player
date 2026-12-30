@@ -136,6 +136,11 @@ const styles = {
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
 			borderTop: "none"
+		},
+		"> .copy": {
+			flex: "0 0 auto !important",
+			height: "auto !important",
+			minHeight: "0 !important"
 		}
 	}),
 	copy: css({
