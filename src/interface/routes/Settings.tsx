@@ -11,14 +11,13 @@ const ARTWORK_HOLD_RATES = [1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
 const styles = {
 	screen: css({
 		display: "flex",
-		flex: "1 1 auto",
+		flex: "1 0 auto !important",
 		flexDirection: "column",
 		boxSizing: "border-box",
-		minHeight: 0,
+		minHeight: "max-content !important",
 		minWidth: 0,
 		color: "var(--primary-text-color)",
-		overflowY: "auto",
-		overscrollBehavior: "contain"
+		overflow: "visible"
 	}),
 	header: css({
 		display: "flex",
