@@ -1,9 +1,11 @@
 import React from "react";
 import { css } from "@kuro/css";
 import { useTracks } from "src/context";
+import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+const ARTWORK_SEEK_INTERVALS = [3, 5, 10, 15] as const;
 const ARTWORK_HOLD_RATES = [1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
 
 const styles = {
@@ -14,53 +16,89 @@ const styles = {
 		boxSizing: "border-box",
 		minHeight: 0,
 		minWidth: 0,
-		padding: "1rem",
 		color: "var(--primary-text-color)",
 		overflowY: "auto",
 		overscrollBehavior: "contain"
+	}),
+	header: css({
+		display: "flex",
+		flexDirection: "row",
+		minWidth: 0,
+		boxSizing: "border-box",
+		justifyContent: "flex-start",
+		alignItems: "center",
+		padding: "1rem",
+		"h2": {
+			display: "flex",
+			flex: "1 1 auto",
+			width: "auto",
+			minWidth: 0,
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "flex-start",
+			gap: "0.5rem",
+			margin: 0,
+			overflow: "hidden",
+			fontSize: "1.15rem",
+			fontWeight: 600,
+			whiteSpace: "nowrap",
+			textOverflow: "ellipsis",
+			"> svg": {
+				flex: "0 0 auto",
+				color: "var(--active-color)"
+			}
+		}
+	}),
+	divider: css({
+		width: "100%",
+		flex: "0 0 auto",
+		borderBottom: "0.1rem solid var(--border-color)"
 	}),
 	content: css({
 		display: "flex",
 		width: "100%",
 		maxWidth: "42rem",
+		flex: "1 0 auto",
 		flexDirection: "column",
-		gap: "1.1rem",
+		gap: "1rem",
+		boxSizing: "border-box",
 		margin: "0 auto",
-		paddingBottom: "0.5rem"
+		padding: "1rem"
 	}),
-	header: css({
+	intro: css({
 		display: "flex",
 		flexDirection: "column",
-		gap: "0.35rem",
-		marginBottom: "0.2rem",
-		"h1": {
-			margin: 0,
-			fontSize: "1.75rem",
-			letterSpacing: "-0.04em"
+		gap: "0.25rem",
+		marginBottom: "0.1rem",
+		"strong": {
+			fontSize: "0.95rem",
+			fontWeight: 600
 		},
-		"p": {
-			margin: 0,
-			opacity: 0.65,
-			fontSize: "0.9rem",
-			lineHeight: 1.45
+		"span": {
+			fontSize: "0.8rem",
+			lineHeight: 1.4,
+			color: "var(--text-color)",
+			opacity: 0.75
 		}
 	}),
 	panel: css({
 		display: "flex",
 		flexDirection: "column",
-		gap: "0.15rem",
+		gap: "0.35rem",
 		padding: "1rem",
 		border: "1px solid var(--border-color)",
-		borderRadius: "0.85rem",
+		borderRadius: "0.8rem",
 		background: "var(--secondary-color)",
 		"h2": {
 			margin: 0,
-			fontSize: "1rem"
+			fontSize: "0.98rem",
+			fontWeight: 600
 		},
 		"> p": {
-			margin: "0.3rem 0 0.45rem",
-			opacity: 0.65,
-			fontSize: "0.8rem",
+			margin: "0.1rem 0 0.35rem",
+			color: "var(--text-color)",
+			opacity: 0.7,
+			fontSize: "0.78rem",
 			lineHeight: 1.45
 		}
 	}),
@@ -70,6 +108,17 @@ const styles = {
 		justifyContent: "space-between",
 		flexWrap: "wrap",
 		gap: "0.75rem 1rem",
+		padding: "0.8rem 0",
+		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
+		"&:first-of-type": {
+			borderTop: "none"
+		}
+	}),
+	stackedRow: css({
+		display: "flex",
+		flexDirection: "column",
+		alignItems: "stretch",
+		gap: "0.65rem",
 		padding: "0.85rem 0",
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
@@ -78,18 +127,19 @@ const styles = {
 	}),
 	copy: css({
 		display: "flex",
-		flex: "1 1 13rem",
+		flex: "1 1 12rem",
 		minWidth: 0,
 		flexDirection: "column",
 		gap: "0.2rem",
 		"strong": {
-			fontSize: "0.9rem",
+			fontSize: "0.88rem",
 			fontWeight: 600
 		},
 		"span": {
-			fontSize: "0.78rem",
+			fontSize: "0.76rem",
 			lineHeight: 1.4,
-			opacity: 0.65
+			color: "var(--text-color)",
+			opacity: 0.72
 		}
 	}),
 	toggle: css({
@@ -125,22 +175,27 @@ const styles = {
 		}
 	}),
 	choices: css({
-		display: "flex",
-		flex: "0 1 auto",
-		flexWrap: "wrap",
-		justifyContent: "flex-end",
-		gap: "0.4rem",
-		maxWidth: "100%"
+		display: "grid",
+		width: "100%",
+		gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+		gap: "0.45rem"
 	}),
 	choice: css({
-		minWidth: "2.8rem",
-		padding: "0.55rem 0.7rem",
+		display: "flex",
+		minWidth: 0,
+		minHeight: "2.35rem",
+		justifyContent: "center",
+		alignItems: "center",
+		padding: "0.5rem 0.35rem",
 		border: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
 		borderRadius: "0.55rem",
 		background: "color-mix(in srgb, var(--primary-text-color) 6%, transparent)",
 		color: "var(--primary-text-color)",
-		fontSize: "0.8rem",
+		fontSize: "0.78rem",
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
+		transition: "background 120ms ease, border-color 120ms ease",
 		"&[aria-pressed=true]": {
 			borderColor: "var(--active-color)",
 			background: "var(--active-color)",
@@ -149,31 +204,39 @@ const styles = {
 		"&:focus-visible": {
 			outline: "2px solid var(--active-color)",
 			outlineOffset: "2px"
+		},
+		"&:disabled": {
+			opacity: 0.4,
+			cursor: "not-allowed"
 		}
 	}),
 	rangeControl: css({
 		display: "flex",
-		flex: "0 1 14rem",
-		minWidth: "min(100%, 10rem)",
+		width: "100%",
+		minWidth: 0,
 		alignItems: "center",
-		gap: "0.75rem",
-		"input": {
-			width: "100%",
+		gap: "0.8rem",
+		"input[type=range]": {
+			display: "block !important",
+			width: "100% !important",
+			height: "auto !important",
 			minWidth: 0,
-			margin: 0,
-			accentColor: "var(--active-color)",
-			cursor: "pointer"
+			margin: "0 !important",
+			padding: "0 !important",
+			accentColor: "var(--active-color) !important",
+			cursor: "pointer !important"
 		},
 		"output": {
 			minWidth: "3.6rem",
-			fontSize: "0.8rem",
+			color: "var(--primary-text-color)",
+			fontSize: "0.78rem",
 			fontVariantNumeric: "tabular-nums",
 			textAlign: "right",
 			whiteSpace: "nowrap"
 		},
 		"&[data-disabled=true]": {
 			opacity: 0.4,
-			"input": { cursor: "not-allowed" }
+			"input": { cursor: "not-allowed !important" }
 		}
 	})
 };
@@ -210,50 +273,77 @@ function ToggleSetting({
 	);
 }
 
+interface ChoiceSettingProps {
+	title: string;
+	description: string;
+	value: number;
+	options: readonly number[];
+	disabled?: boolean;
+	formatValue?: (value: number) => string;
+	onChange: (value: number) => void;
+}
+
+function ChoiceSetting({
+	title,
+	description,
+	value,
+	options,
+	disabled = false,
+	formatValue = (option) => String(option),
+	onChange
+}: ChoiceSettingProps): React.JSX.Element {
+	return (
+		<div className={styles.stackedRow}>
+			<div className={styles.copy}>
+				<strong>{title}</strong>
+				<span>{description}</span>
+			</div>
+			<div className={styles.choices} aria-label={title}>
+				{options.map((option) => (
+					<button
+						key={option}
+						type="button"
+						className={styles.choice}
+						aria-pressed={value === option}
+						disabled={disabled}
+						onClick={() => onChange(option)}>
+						{formatValue(option)}
+					</button>
+				))}
+			</div>
+		</div>
+	);
+}
+
 function SettingsPage(): React.JSX.Element {
 	const tracks = useTracks();
 
 	return (
 		<div className={styles.screen}>
+			<header className={styles.header}>
+				<h2>
+					<Icon name="settings" />
+					Settings
+				</h2>
+			</header>
+			<div className={styles.divider} />
 			<div className={styles.content}>
-				<header className={styles.header}>
-					<h1>Settings</h1>
-					<p>Configure playback behavior and artwork interactions.</p>
-				</header>
+				<div className={styles.intro}>
+					<strong>Playback preferences</strong>
+					<span>Adjust playback speed and artwork gestures to your liking.</span>
+				</div>
 
-				<section className={styles.panel} aria-labelledby="playback-mode-title">
-					<h2 id="playback-mode-title">Playback mode</h2>
-					<p>Choose how tracks are played and the default playback speed.</p>
-					<ToggleSetting
-						title="Shuffle"
-						description="Play queued tracks in a shuffled order."
-						value={tracks.shuffle}
-						onChange={tracks.setShuffleState}
+				<section className={styles.panel} aria-labelledby="playback-speed-title">
+					<h2 id="playback-speed-title">Playback speed</h2>
+					<p>Default speed used for normal playback.</p>
+					<ChoiceSetting
+						title="Speed"
+						description="Choose your preferred playback rate."
+						value={tracks.playbackSpeed}
+						options={PLAYBACK_SPEEDS}
+						formatValue={(speed) => `${speed}×`}
+						onChange={tracks.setPlaybackSpeed}
 					/>
-					<ToggleSetting
-						title="Repeat one"
-						description="Restart the current track when it reaches the end."
-						value={tracks.repeat}
-						onChange={tracks.setRepeatState}
-					/>
-					<div className={styles.row}>
-						<div className={styles.copy}>
-							<strong>Playback speed</strong>
-							<span>Default speed used for normal playback.</span>
-						</div>
-						<div className={styles.choices} aria-label="Playback speed">
-							{PLAYBACK_SPEEDS.map((speed) => (
-								<button
-									key={speed}
-									type="button"
-									className={styles.choice}
-									aria-pressed={tracks.playbackSpeed === speed}
-									onClick={() => tracks.setPlaybackSpeed(speed)}>
-									{speed}×
-								</button>
-							))}
-						</div>
-					</div>
 				</section>
 
 				<section className={styles.panel} aria-labelledby="artwork-seek-title">
@@ -265,29 +355,15 @@ function SettingsPage(): React.JSX.Element {
 						value={tracks.artworkSeekEnabled}
 						onChange={tracks.setArtworkSeekEnabled}
 					/>
-					<div className={styles.row}>
-						<div className={styles.copy}>
-							<strong>Skip interval</strong>
-							<span>Seconds to skip with each tap.</span>
-						</div>
-						<div
-							className={styles.rangeControl}
-							data-disabled={!tracks.artworkSeekEnabled}>
-							<input
-								type="range"
-								min={1}
-								max={60}
-								step={1}
-								value={tracks.artworkSeekSeconds}
-								disabled={!tracks.artworkSeekEnabled}
-								aria-label="Artwork seek interval"
-								onChange={(event) =>
-									tracks.setArtworkSeekSeconds(event.currentTarget.valueAsNumber)
-								}
-							/>
-							<output>{tracks.artworkSeekSeconds}s</output>
-						</div>
-					</div>
+					<ChoiceSetting
+						title="Skip interval"
+						description="Choose how many seconds each tap skips."
+						value={tracks.artworkSeekSeconds}
+						options={ARTWORK_SEEK_INTERVALS}
+						disabled={!tracks.artworkSeekEnabled}
+						formatValue={(seconds) => `${seconds}s`}
+						onChange={tracks.setArtworkSeekSeconds}
+					/>
 				</section>
 
 				<section className={styles.panel} aria-labelledby="artwork-hold-title">
@@ -299,7 +375,7 @@ function SettingsPage(): React.JSX.Element {
 						value={tracks.artworkHoldBoostEnabled}
 						onChange={tracks.setArtworkHoldBoostEnabled}
 					/>
-					<div className={styles.row}>
+					<div className={styles.stackedRow}>
 						<div className={styles.copy}>
 							<strong>Hold duration</strong>
 							<span>How long to hold before the boost activates.</span>
@@ -322,28 +398,15 @@ function SettingsPage(): React.JSX.Element {
 							<output>{(tracks.artworkHoldDurationMs / 1000).toFixed(1)}s</output>
 						</div>
 					</div>
-					<div className={styles.row}>
-						<div className={styles.copy}>
-							<strong>Boost speed</strong>
-							<span>Playback rate while the artwork is held.</span>
-						</div>
-						<div
-							className={styles.choices}
-							aria-label="Artwork hold boost speed"
-							data-disabled={!tracks.artworkHoldBoostEnabled}>
-							{ARTWORK_HOLD_RATES.map((speed) => (
-								<button
-									key={speed}
-									type="button"
-									className={styles.choice}
-									aria-pressed={tracks.artworkHoldPlaybackRate === speed}
-									disabled={!tracks.artworkHoldBoostEnabled}
-									onClick={() => tracks.setArtworkHoldPlaybackRate(speed)}>
-									{speed}×
-								</button>
-							))}
-						</div>
-					</div>
+					<ChoiceSetting
+						title="Boost speed"
+						description="Playback rate while the artwork is held."
+						value={tracks.artworkHoldPlaybackRate}
+						options={ARTWORK_HOLD_RATES}
+						disabled={!tracks.artworkHoldBoostEnabled}
+						formatValue={(speed) => `${speed}×`}
+						onChange={tracks.setArtworkHoldPlaybackRate}
+					/>
 				</section>
 			</div>
 		</div>
