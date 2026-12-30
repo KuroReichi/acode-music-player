@@ -21,15 +21,7 @@ const floatingPlayerWindowClass = css`
 	-webkit-backdrop-filter: blur(12px) !important;
 	user-select: none !important;
 	-webkit-user-select: none !important;
-	transform-origin: left center !important;
-
-	&[data-edge="left"] {
-		transform-origin: left center !important;
-	}
-
-	&[data-edge="right"] {
-		transform-origin: right center !important;
-	}
+	transform-origin: var(--floating-player-transform-origin, left center) !important;
 
 	&[data-dragging="true"] header {
 		cursor: grabbing !important;
@@ -168,11 +160,11 @@ const floatingPlayerHeaderClass = css`
 	padding: 0.35rem 0.42rem 0.35rem 0.58rem !important;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 	border-radius: 0.95rem 0.95rem 0 0 !important;
-	background: rgba(0, 0, 0, 0.1) !important;
+	background: rgba(0, 0, 0, 0.46) !important;
 	cursor: grab !important;
 	touch-action: none !important;
-	backdrop-filter: blur(4px) !important;
-	-webkit-backdrop-filter: blur(4px) !important;
+	backdrop-filter: blur(8px) !important;
+	-webkit-backdrop-filter: blur(8px) !important;
 
 	&:active {
 		cursor: grabbing !important;
