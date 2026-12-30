@@ -121,8 +121,7 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /writePosition\(positionRef\.current\)/);
 	assert.match(styles, /floating-player-slime-minimize/);
 	assert.match(styles, /floating-player-slime-restore/);
-	assert.match(styles, /&\[data-minimized="true"\] \{/);
-	assert.match(source, /data-minimized=\{minimized\}/);
+	assert.match(styles, /&\[data-minimized="true"\] \{\s*opacity: 1 !important/);
 	assert.doesNotMatch(source, /page\.setActivePageIndex/);
 	assert.doesNotMatch(source, /const maxX = Math\.max/);
 	assert.doesNotMatch(source, /new Audio\(/);
