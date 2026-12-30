@@ -350,7 +350,7 @@ test("Main player and Queue keep independent bounded vertical scroll regions", a
 	assert.match(main, /flex: "1 1 0% !important"/);
 	assert.match(main, /minHeight: "0 !important"/);
 	assert.match(main, /overflow: "hidden"/);
-	assert.match(main, /flex: "2 1 0%"/);
+	assert.match(main, /flex: "0 1 auto"/);
 	assert.match(main, /overflowY: "auto"/);
 	assert.match(main, /overscrollBehavior: "contain"/);
 	assert.match(panel, /flex: "1 1 0%"/);
