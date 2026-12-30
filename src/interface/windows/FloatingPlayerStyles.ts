@@ -14,14 +14,27 @@ const floatingPlayerWindowClass = css`
 	isolation: isolate !important;
 	border: 1px solid rgba(255, 255, 255, 0.13) !important;
 	border-radius: 1rem !important;
-	background: rgba(17, 20, 25, 0.94) !important;
+	background: transparent !important;
 	color: #f5f7fb !important;
 	box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38) !important;
 	backdrop-filter: blur(12px) !important;
 	-webkit-backdrop-filter: blur(12px) !important;
 	user-select: none !important;
 	-webkit-user-select: none !important;
-	transform-origin: center center !important;
+	transform-origin: left center !important;
+
+	&[data-edge="left"] {
+		transform-origin: left center !important;
+	}
+
+	&[data-edge="right"] {
+		transform-origin: right center !important;
+	}
+
+	&[data-dragging="true"] header {
+		cursor: grabbing !important;
+	}
+
 	transition:
 		width 340ms cubic-bezier(0.2, 0.85, 0.25, 1.15),
 		height 340ms cubic-bezier(0.2, 0.85, 0.25, 1.15),
@@ -67,19 +80,19 @@ const floatingPlayerWindowClass = css`
 	}
 
 	@keyframes floating-player-slime-minimize {
-		0% { transform: scale(1); }
-		34% { transform: scale(0.82, 1.12); }
-		63% { transform: scale(1.08, 0.9); }
-		82% { transform: scale(0.96, 1.03); }
-		100% { transform: scale(1); }
+		0% { transform: translateX(var(--floating-player-offset-x, 0px)) scale(1); }
+		34% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.72)) scale(0.82, 1.12); }
+		63% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.26)) scale(1.08, 0.9); }
+		82% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.08)) scale(0.96, 1.03); }
+		100% { transform: translateX(0) scale(0.18, 0.72); }
 	}
 
 	@keyframes floating-player-slime-restore {
-		0% { transform: scale(0.78); }
-		36% { transform: scale(1.06, 0.94); }
-		62% { transform: scale(0.98, 1.03); }
-		82% { transform: scale(1.01, 0.99); }
-		100% { transform: scale(1); }
+		0% { transform: translateX(var(--floating-player-offset-x, 0px)) scale(0.18, 0.72); }
+		36% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.64)) scale(1.06, 0.94); }
+		62% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.22)) scale(0.98, 1.03); }
+		82% { transform: translateX(calc(var(--floating-player-offset-x, 0px) * 0.06)) scale(1.01, 0.99); }
+		100% { transform: translateX(0) scale(1); }
 	}
 `;
 
@@ -95,7 +108,7 @@ const floatingPlayerBackdropClass = css`
 		width: 100% !important;
 		height: 100% !important;
 		object-fit: cover !important;
-		filter: blur(12px) brightness(0.32) saturate(0.86) !important;
+		filter: blur(12px) brightness(0.52) saturate(0.96) !important;
 		transform: scale(1.12) !important;
 		transition: filter 320ms ease, transform 420ms ease !important;
 	}
@@ -116,7 +129,7 @@ const floatingPlayerShadeClass = css`
 	position: absolute !important;
 	z-index: 1 !important;
 	inset: 0 !important;
-	background: linear-gradient(135deg, rgba(5, 8, 13, 0.76), rgba(7, 10, 15, 0.62)) !important;
+	background: linear-gradient(135deg, rgba(5, 8, 13, 0.34), rgba(7, 10, 15, 0.28)) !important;
 	pointer-events: none !important;
 
 	&[data-minimized="true"] {
@@ -155,11 +168,11 @@ const floatingPlayerHeaderClass = css`
 	padding: 0.35rem 0.42rem 0.35rem 0.58rem !important;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 	border-radius: 0.95rem 0.95rem 0 0 !important;
-	background: rgba(0, 0, 0, 0.68) !important;
+	background: rgba(0, 0, 0, 0.1) !important;
 	cursor: grab !important;
 	touch-action: none !important;
-	backdrop-filter: blur(8px) !important;
-	-webkit-backdrop-filter: blur(8px) !important;
+	backdrop-filter: blur(4px) !important;
+	-webkit-backdrop-filter: blur(4px) !important;
 
 	&:active {
 		cursor: grabbing !important;
