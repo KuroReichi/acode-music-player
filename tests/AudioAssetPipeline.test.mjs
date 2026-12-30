@@ -98,7 +98,7 @@ test("expanding a folder preserves warm cache while explicit refresh invalidates
 	assert.match(refreshMethod, /invalidateMetadataForFolder/);
 });
 
-test("Floating Player uses the shared player context and Acode viewport resize lifecycle", async () => {
+test("Floating Player uses compact artwork styling, frozen waveform and sticky minimize mode", async () => {
 	const source = await readProjectSource("src/interface/windows/FloatingPlayer.tsx");
 	assert.match(source, /useTracks\(\)/);
 	assert.match(source, /tracks\.playPrevious/);
@@ -109,8 +109,16 @@ test("Floating Player uses the shared player context and Acode viewport resize l
 	assert.match(source, /acode\.require\("windowResize"\)/);
 	assert.match(source, /windowResize\?\.on\("resize"/);
 	assert.match(source, /windowResize\?\.off\("resize"/);
-	assert.match(source, /page\.setActivePageIndex\(0\)/);
-	assert.match(source, /clamped\.x \+ bounds\.width \/ 2 < window\.innerWidth \/ 2/);
+	assert.match(source, /filter: blur\(12px\) brightness\(/);
+	assert.match(source, /animationPlayState: tracks\.isPlaying \? "running" : "paused"/);
+	assert.match(source, /data-minimized=\{minimized\}/);
+	assert.match(source, /aria-label="Minimize floating player"/);
+	assert.match(source, /aria-label="Restore floating player"/);
+	assert.match(source, /setMinimizedEdge\(/);
+	assert.match(source, /writePosition\(positionRef\.current\)/);
+	assert.match(source, /floating-player-slime-minimize/);
+	assert.match(source, /floating-player-slime-restore/);
+	assert.doesNotMatch(source, /page\.setActivePageIndex/);
 	assert.doesNotMatch(source, /new Audio\(/);
 });
 
