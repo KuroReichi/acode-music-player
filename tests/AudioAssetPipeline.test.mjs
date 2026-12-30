@@ -112,7 +112,8 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /windowResize\?\.off\("resize"/);
 	assert.match(styles, /filter: blur\(12px\) brightness\(/);
 	assert.match(styles, /\[data-playing="false"\] rect/);
-	assert.match(source, /data-playing=\{tracks\.isPlaying\}/);
+	assert.match(source, /MusicWave playing=\{tracks\.isPlaying\}/);
+	assert.match(source, /data-playing=\{playing\}/);
 	assert.match(source, /data-minimized=\{minimized\}/);
 	assert.match(source, /aria-label="Minimize floating player"/);
 	assert.match(source, /aria-label="Restore floating player"/);
