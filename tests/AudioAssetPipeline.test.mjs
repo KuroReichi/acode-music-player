@@ -98,8 +98,9 @@ test("expanding a folder preserves warm cache while explicit refresh invalidates
 	assert.match(refreshMethod, /invalidateMetadataForFolder/);
 });
 
-test("Floating Player uses compact artwork styling, frozen waveform and sticky minimize mode", async () => {
+test("Floating Player uses compact artwork styling, paused waveform and sticky minimize mode", async () => {
 	const source = await readProjectSource("src/interface/windows/FloatingPlayer.tsx");
+	const styles = await readProjectSource("src/interface/windows/FloatingPlayerStyles.ts");
 	assert.match(source, /useTracks\(\)/);
 	assert.match(source, /tracks\.playPrevious/);
 	assert.match(source, /tracks\.playNext/);
@@ -109,16 +110,18 @@ test("Floating Player uses compact artwork styling, frozen waveform and sticky m
 	assert.match(source, /acode\.require\("windowResize"\)/);
 	assert.match(source, /windowResize\?\.on\("resize"/);
 	assert.match(source, /windowResize\?\.off\("resize"/);
-	assert.match(source, /filter: blur\(12px\) brightness\(/);
-	assert.match(source, /animationPlayState: tracks\.isPlaying \? "running" : "paused"/);
+	assert.match(styles, /filter: blur\(12px\) brightness\(/);
+	assert.match(styles, /\[data-playing="false"\] rect/);
+	assert.match(source, /data-playing=\{tracks\.isPlaying\}/);
 	assert.match(source, /data-minimized=\{minimized\}/);
 	assert.match(source, /aria-label="Minimize floating player"/);
 	assert.match(source, /aria-label="Restore floating player"/);
 	assert.match(source, /setMinimizedEdge\(/);
 	assert.match(source, /writePosition\(positionRef\.current\)/);
-	assert.match(source, /floating-player-slime-minimize/);
-	assert.match(source, /floating-player-slime-restore/);
+	assert.match(styles, /floating-player-slime-minimize/);
+	assert.match(styles, /floating-player-slime-restore/);
 	assert.doesNotMatch(source, /page\.setActivePageIndex/);
+	assert.doesNotMatch(source, /const maxX = Math\.max/);
 	assert.doesNotMatch(source, /new Audio\(/);
 });
 
