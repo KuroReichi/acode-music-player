@@ -190,9 +190,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		if (bounds && normalSize) {
 			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
-			const offsetX = minimizedEdge === "left"
-				? bounds.left - nextPosition.x
-				: bounds.right - (nextPosition.x + normalSize.width);
+			const offsetX = bounds.left - nextPosition.x;
 
 			positionRef.current = nextPosition;
 			setPosition(nextPosition);
