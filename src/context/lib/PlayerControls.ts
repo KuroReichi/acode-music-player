@@ -168,8 +168,12 @@ function persistNumberPreference(name: string, value: number): void {
 	}
 }
 
+const ARTWORK_SEEK_INTERVALS = [3, 5, 10, 15] as const;
+
 function clampSeekSeconds(value: number): number {
-	return Math.min(60, Math.max(1, Math.round(value)));
+	return ARTWORK_SEEK_INTERVALS.reduce((nearest, candidate) =>
+		Math.abs(candidate - value) <= Math.abs(nearest - value) ? candidate : nearest
+	);
 }
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
