@@ -35,13 +35,18 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 	const windowRef = React.useRef<HTMLElement>(null);
 	const [position, setPosition] = React.useState<FloatingPosition>(readPosition);
 	const positionRef = React.useRef(position);
+	const [bubblePosition, setBubblePosition] = React.useState<FloatingPosition>(DEFAULT_POSITION);
+	const bubblePositionRef = React.useRef(bubblePosition);
 	const normalSizeRef = React.useRef<FloatingPlayerSize | null>(null);
+	const bubbleClickResetRef = React.useRef<number | null>(null);
+	const suppressBubbleClickRef = React.useRef(false);
 	const [dragging, setDragging] = React.useState(false);
 	const [minimized, setMinimized] = React.useState(false);
 	const [minimizedEdge, setMinimizedEdge] = React.useState<FloatingEdge>("left");
 	const [motion, setMotion] = React.useState<FloatingMotion>(null);
 	const [motionOffsetX, setMotionOffsetX] = React.useState(0);
 	positionRef.current = position;
+	bubblePositionRef.current = bubblePosition;
 
 	const tracks = useTracks();
 	const currentTrack = tracks.currentTrack;
@@ -55,15 +60,33 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		const resize = () => {
 			if (minimized) {
-				const y = clamp(
-					positionRef.current.y,
-					WINDOW_MARGIN,
-					Math.max(WINDOW_MARGIN, window.innerHeight - BUBBLE_SIZE - WINDOW_MARGIN)
-				);
-				if (y !== positionRef.current.y) {
-					const next = { ...positionRef.current, y };
-					positionRef.current = next;
-					setPosition(next);
+				const normalSize = normalSizeRef.current;
+				const nextBubble = {
+					x: minimizedEdge === "left"
+						? WINDOW_MARGIN
+						: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
+					y: clamp(
+						bubblePositionRef.current.y,
+						WINDOW_MARGIN,
+						Math.max(WINDOW_MARGIN, window.innerHeight - BUBBLE_SIZE - WINDOW_MARGIN)
+					)
+				};
+				bubblePositionRef.current = nextBubble;
+				setBubblePosition(nextBubble);
+				if (normalSize) {
+					const nextNormalPosition = clampPosition(
+						{
+							x: minimizedEdge === "left"
+								? WINDOW_MARGIN
+								: window.innerWidth - normalSize.width - WINDOW_MARGIN,
+							y: nextBubble.y
+						},
+						normalSize.width,
+						normalSize.height
+					);
+					positionRef.current = nextNormalPosition;
+					setPosition(nextNormalPosition);
+					writePosition(nextNormalPosition);
 				}
 				return;
 			}
@@ -91,7 +114,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			window.removeEventListener("resize", resize);
 			windowResize?.off("resize", resize);
 		};
-	}, [open, minimized]);
+	}, [open, minimized, minimizedEdge]);
 
 	React.useEffect(() => {
 		if (open) writePosition(position);
@@ -99,11 +122,12 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 	React.useEffect(() => {
 		const element = windowRef.current;
-		if (!open || !element || minimized) return;
+		if (!open || !element) return;
 
+		const handleSelector = minimized ? `.${styles.bubble}` : `.${styles.header}`;
 		const draggable = interact(element).draggable({
-			allowFrom: `.${styles.header}`,
-			ignoreFrom: "button",
+			allowFrom: handleSelector,
+			ignoreFrom: minimized ? `button:not(.${styles.bubble})` : "button",
 			modifiers: [
 				interact.modifiers.restrictRect({
 					restriction: () => ({
@@ -116,7 +140,18 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			],
 			listeners: {
 				start: () => {
+					setDragging(true);
 					const bounds = element.getBoundingClientRect();
+					if (minimized) {
+						const nextBubble = clampPosition(
+							{ x: bounds.left, y: bounds.top },
+							BUBBLE_SIZE,
+							BUBBLE_SIZE
+						);
+						bubblePositionRef.current = nextBubble;
+						setBubblePosition(nextBubble);
+						return;
+					}
 					const next = clampPosition(
 						{ x: bounds.left, y: bounds.top },
 						bounds.width,
@@ -124,9 +159,21 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 					);
 					positionRef.current = next;
 					setPosition(next);
-					setDragging(true);
 				},
 				move: (event) => {
+					if (minimized) {
+						const nextBubble = clampPosition(
+							{
+								x: bubblePositionRef.current.x + event.dx,
+								y: bubblePositionRef.current.y + event.dy
+							},
+							BUBBLE_SIZE,
+							BUBBLE_SIZE
+						);
+						bubblePositionRef.current = nextBubble;
+						setBubblePosition(nextBubble);
+						return;
+					}
 					const next = clampPosition(
 						{
 							x: positionRef.current.x + event.dx,
@@ -140,6 +187,49 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				},
 				end: () => {
 					setDragging(false);
+					if (minimized) {
+						const bubble = clampPosition(
+							bubblePositionRef.current,
+							BUBBLE_SIZE,
+							BUBBLE_SIZE
+						);
+						const edge: FloatingEdge =
+							bubble.x + BUBBLE_SIZE / 2 < window.innerWidth / 2 ? "left" : "right";
+						const dockedBubble = {
+							x: edge === "left"
+								? WINDOW_MARGIN
+								: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
+							y: bubble.y
+						};
+						const normalSize = normalSizeRef.current;
+						const nextNormalPosition = normalSize
+							? clampPosition(
+									{
+										x: edge === "left"
+											? WINDOW_MARGIN
+											: window.innerWidth - normalSize.width - WINDOW_MARGIN,
+										y: bubble.y
+									},
+									normalSize.width,
+									normalSize.height
+								)
+							: positionRef.current;
+						bubblePositionRef.current = dockedBubble;
+						positionRef.current = nextNormalPosition;
+						setBubblePosition(dockedBubble);
+						setPosition(nextNormalPosition);
+						setMinimizedEdge(edge);
+						writePosition(nextNormalPosition);
+						suppressBubbleClickRef.current = true;
+						if (bubbleClickResetRef.current !== null) {
+							window.clearTimeout(bubbleClickResetRef.current);
+						}
+						bubbleClickResetRef.current = window.setTimeout(() => {
+							suppressBubbleClickRef.current = false;
+							bubbleClickResetRef.current = null;
+						}, 300);
+						return;
+					}
 					const bounds = element.getBoundingClientRect();
 					const next = clampPosition(
 						{ x: bounds.left, y: bounds.top },
@@ -155,6 +245,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		return () => {
 			draggable.unset();
+			if (bubbleClickResetRef.current !== null) {
+				window.clearTimeout(bubbleClickResetRef.current);
+				bubbleClickResetRef.current = null;
+			}
 		};
 	}, [open, minimized]);
 
@@ -164,39 +258,43 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const bounds = windowRef.current?.getBoundingClientRect();
 		if (bounds) {
 			const edge = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right";
-			const expandedLeft = edge === "left"
+			const bubbleLeft = edge === "left"
 				? WINDOW_MARGIN
-				: window.innerWidth - bounds.width - WINDOW_MARGIN;
-
+				: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
+			const bubbleTop = clamp(
+				bounds.top,
+				WINDOW_MARGIN,
+				Math.max(WINDOW_MARGIN, window.innerHeight - BUBBLE_SIZE - WINDOW_MARGIN)
+			);
+			const nextBubble = { x: bubbleLeft, y: bubbleTop };
+			const nextNormalPosition = { ...positionRef.current, y: bubbleTop };
 			normalSizeRef.current = { width: bounds.width, height: bounds.height };
 			setMinimizedEdge(edge);
-			setMotionOffsetX(bounds.left - expandedLeft);
-			setPosition((current) => ({
-				...current,
-				y: clamp(
-					bounds.top,
-					WINDOW_MARGIN,
-					Math.max(WINDOW_MARGIN, window.innerHeight - BUBBLE_SIZE - WINDOW_MARGIN)
-				)
-			}));
+			setMotionOffsetX(bounds.left - bubbleLeft);
+			bubblePositionRef.current = nextBubble;
+			positionRef.current = nextNormalPosition;
+			setBubblePosition(nextBubble);
+			setPosition(nextNormalPosition);
 		}
 		setMotion("minimize");
 		setMinimized(true);
 	};
 
 	const restore = () => {
+		if (suppressBubbleClickRef.current) {
+			suppressBubbleClickRef.current = false;
+			return;
+		}
+
 		const bounds = windowRef.current?.getBoundingClientRect();
 		const normalSize = normalSizeRef.current;
-
 		if (bounds && normalSize) {
 			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
 			const offsetX = bounds.left - nextPosition.x;
-
 			positionRef.current = nextPosition;
 			setPosition(nextPosition);
 			setMotionOffsetX(offsetX);
 		}
-
 		setMotion("restore");
 		setMinimized(false);
 	};
@@ -209,9 +307,9 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 	const style: FloatingPlayerStyle = {
 		...(minimized
 			? {
-					left: minimizedEdge === "left" ? WINDOW_MARGIN : "auto",
-					right: minimizedEdge === "right" ? WINDOW_MARGIN : "auto",
-					top: position.y,
+					left: bubblePosition.x,
+					right: "auto",
+					top: bubblePosition.y,
 					width: BUBBLE_SIZE,
 					height: BUBBLE_SIZE
 				}
