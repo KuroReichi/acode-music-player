@@ -81,30 +81,51 @@ export default class MusicLibrary {
 		};
 	}
 
-	async toggleFolder(items: LibraryItem[], url: string): Promise<LibraryItem[]> {
+	async toggleFolder(
+		items: LibraryItem[],
+		url: string,
+		getLatestItems: () => LibraryItem[] = () => items
+	): Promise<LibraryItem[]> {
 		const folder = this.#findFolder(items, url);
 		if (!folder) return items;
 
 		if (folder.isOpen !== true && folder.isLoaded !== true) {
 			const result = await this.scanFolder(folder.url, folder.name);
-			if (!result.item) return this.#removeFolder(items, url);
+			const latestItems = getLatestItems();
+			const latestFolder = this.#findFolder(latestItems, url);
+			if (!latestFolder) return latestItems;
+			if (!result.item) return this.#removeFolder(latestItems, url);
 
-			const loadedFolder = this.#preserveFolderStates(result.item, folder);
-			return this.#replaceFolder(items, url, { ...loadedFolder, isOpen: true });
+			const loadedFolder = this.#preserveFolderStates(result.item, latestFolder);
+			return this.#replaceFolder(latestItems, url, { ...loadedFolder, isOpen: true });
 		}
 
-		return this.#setFolderOpen(items, url, folder.isOpen !== true);
+		const latestItems = getLatestItems();
+		const latestFolder = this.#findFolder(latestItems, url);
+		if (!latestFolder) return latestItems;
+		return this.#setFolderOpen(latestItems, url, latestFolder.isOpen !== true);
 	}
 
-	async refreshFolder(items: LibraryItem[], url: string): Promise<LibraryItem[]> {
+	async refreshFolder(
+		items: LibraryItem[],
+		url: string,
+		getLatestItems: () => LibraryItem[] = () => items
+	): Promise<LibraryItem[]> {
 		const folder = this.#findFolder(items, url);
 		if (!folder) return items;
 
 		audioAssetCache.invalidateMetadataForFolder(folder.url);
 		const result = await this.scanFolder(folder.url, folder.name);
-		if (!result.item) return this.#removeFolder(items, url);
+		const latestItems = getLatestItems();
+		const latestFolder = this.#findFolder(latestItems, url);
+		if (!latestFolder) return latestItems;
+		if (!result.item) return this.#removeFolder(latestItems, url);
 
-		return this.#replaceFolder(items, url, this.#preserveFolderStates(result.item, folder));
+		return this.#replaceFolder(
+			latestItems,
+			url,
+			this.#preserveFolderStates(result.item, latestFolder)
+		);
 	}
 
 	#normalizeLibraryItems(value: unknown): LibraryItem[] {
