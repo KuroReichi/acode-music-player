@@ -1,4 +1,5 @@
 import React from "react";
+import interact from "interactjs";
 import Icon from "@kuro/icon";
 import { useTracks } from "src/context";
 import styles from "./FloatingPlayerStyles";
@@ -17,20 +18,28 @@ interface FloatingPosition {
 	y: number;
 }
 
+interface FloatingPlayerStyle extends React.CSSProperties {
+	"--floating-player-offset-x": string;
+}
+
+interface FloatingPlayerSize {
+	width: number;
+	height: number;
+}
+
 type FloatingEdge = "left" | "right";
 type FloatingMotion = "minimize" | "restore" | null;
 
 export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JSX.Element | null {
 	const windowRef = React.useRef<HTMLElement>(null);
-	const dragOrigin = React.useRef({ x: 0, y: 0, pointerX: 0, pointerY: 0 });
-	const dragFrameRef = React.useRef<number | null>(null);
-	const pendingPositionRef = React.useRef<FloatingPosition | null>(null);
 	const [position, setPosition] = React.useState<FloatingPosition>(readPosition);
 	const positionRef = React.useRef(position);
+	const normalSizeRef = React.useRef<FloatingPlayerSize | null>(null);
 	const [dragging, setDragging] = React.useState(false);
 	const [minimized, setMinimized] = React.useState(false);
 	const [minimizedEdge, setMinimizedEdge] = React.useState<FloatingEdge>("left");
 	const [motion, setMotion] = React.useState<FloatingMotion>(null);
+	const [motionOffsetX, setMotionOffsetX] = React.useState(0);
 	positionRef.current = position;
 
 	const tracks = useTracks();
@@ -80,8 +89,6 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		return () => {
 			window.removeEventListener("resize", resize);
 			windowResize?.off("resize", resize);
-			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
-			dragFrameRef.current = null;
 		};
 	}, [open, minimized]);
 
@@ -93,71 +100,67 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const element = windowRef.current;
 		if (!open || !element || minimized) return;
 
-		const handleMove = (event: PointerEvent) => {
-			if (!dragging) return;
-			pendingPositionRef.current = {
-				x: dragOrigin.current.x + event.clientX - dragOrigin.current.pointerX,
-				y: dragOrigin.current.y + event.clientY - dragOrigin.current.pointerY
-			};
-			if (dragFrameRef.current !== null) return;
-			dragFrameRef.current = requestAnimationFrame(() => {
-				dragFrameRef.current = null;
-				const requested = pendingPositionRef.current;
-				pendingPositionRef.current = null;
-				if (!requested) return;
-				const next = clampPosition(requested, element.offsetWidth, element.offsetHeight);
-				element.style.left = `${next.x}px`;
-				element.style.top = `${next.y}px`;
-			});
-		};
-		const handleEnd = () => {
-			if (!dragging) return;
-			setDragging(false);
-			if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
-			dragFrameRef.current = null;
-			const bounds = element.getBoundingClientRect();
-			const next = clampPosition(
-				{ x: bounds.left, y: bounds.top },
-				bounds.width,
-				bounds.height
-			);
-			positionRef.current = next;
-			setPosition(next);
-			writePosition(next);
-		};
+		const draggable = interact(element).draggable({
+			allowFrom: `.${styles.header}`,
+			ignoreFrom: "button",
+			modifiers: [
+				interact.modifiers.restrictRect({
+					restriction: () => ({
+						left: window.scrollX + WINDOW_MARGIN,
+						top: window.scrollY + WINDOW_MARGIN,
+						right: window.scrollX + window.innerWidth - WINDOW_MARGIN,
+						bottom: window.scrollY + window.innerHeight - WINDOW_MARGIN
+					})
+				})
+			],
+			listeners: {
+				start: () => setDragging(true),
+				move: (event) => {
+					const next = clampPosition(
+						{
+							x: positionRef.current.x + event.dx,
+							y: positionRef.current.y + event.dy
+						},
+						element.offsetWidth,
+						element.offsetHeight
+					);
+					positionRef.current = next;
+					element.style.left = `${next.x}px`;
+					element.style.top = `${next.y}px`;
+				},
+				end: () => {
+					setDragging(false);
+					const bounds = element.getBoundingClientRect();
+					const next = clampPosition(
+						{ x: bounds.left, y: bounds.top },
+						bounds.width,
+						bounds.height
+					);
+					positionRef.current = next;
+					setPosition(next);
+					writePosition(next);
+				}
+			}
+		});
 
-		window.addEventListener("pointermove", handleMove);
-		window.addEventListener("pointerup", handleEnd);
-		window.addEventListener("pointercancel", handleEnd);
 		return () => {
-			window.removeEventListener("pointermove", handleMove);
-			window.removeEventListener("pointerup", handleEnd);
-			window.removeEventListener("pointercancel", handleEnd);
+			draggable.unset();
 		};
-	}, [dragging, open, minimized]);
+	}, [open, minimized]);
 
 	if (!open) return null;
-
-	const startDrag = (event: React.PointerEvent<HTMLElement>) => {
-		if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
-		const element = windowRef.current;
-		if (!element) return;
-		const bounds = element.getBoundingClientRect();
-		dragOrigin.current = {
-			x: bounds.left,
-			y: bounds.top,
-			pointerX: event.clientX,
-			pointerY: event.clientY
-		};
-		setDragging(true);
-	};
 
 	const minimize = () => {
 		const bounds = windowRef.current?.getBoundingClientRect();
 		if (bounds) {
-			setMinimizedEdge(
-				bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right"
-			);
+			const edge = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right";
+			const bubbleLeft = edge === "left"
+				? WINDOW_MARGIN
+				: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
+
+			normalSizeRef.current = { width: bounds.width, height: bounds.height };
+			setMinimizedEdge(edge);
+			setMotionOffsetX(bounds.left - bubbleLeft);
 			setPosition((current) => ({
 				...current,
 				y: clamp(
@@ -172,6 +175,20 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 	};
 
 	const restore = () => {
+		const bounds = windowRef.current?.getBoundingClientRect();
+		const normalSize = normalSizeRef.current;
+
+		if (bounds && normalSize) {
+			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
+			const offsetX = minimizedEdge === "left"
+				? bounds.left - nextPosition.x
+				: bounds.right - (nextPosition.x + normalSize.width);
+
+			positionRef.current = nextPosition;
+			setPosition(nextPosition);
+			setMotionOffsetX(offsetX);
+		}
+
 		setMotion("restore");
 		setMinimized(false);
 	};
@@ -181,19 +198,22 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		onClose();
 	};
 
-	const style: React.CSSProperties = minimized
-		? {
-				left: minimizedEdge === "left" ? WINDOW_MARGIN : "auto",
-				right: minimizedEdge === "right" ? WINDOW_MARGIN : "auto",
-				top: position.y,
-				width: BUBBLE_SIZE,
-				height: BUBBLE_SIZE
-			}
-		: {
-				left: position.x,
-				right: "auto",
-				top: position.y
-			};
+	const style: FloatingPlayerStyle = {
+		...(minimized
+			? {
+					left: minimizedEdge === "left" ? WINDOW_MARGIN : "auto",
+					right: minimizedEdge === "right" ? WINDOW_MARGIN : "auto",
+					top: position.y,
+					width: BUBBLE_SIZE,
+					height: BUBBLE_SIZE
+				}
+			: {
+					left: position.x,
+					right: "auto",
+					top: position.y
+				}),
+		"--floating-player-offset-x": `${motionOffsetX}px`
+	};
 
 	return (
 		<section
@@ -201,6 +221,8 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			className={styles.window}
 			data-minimized={minimized}
 			data-motion={motion ?? undefined}
+			data-edge={minimizedEdge}
+			data-dragging={dragging}
 			onAnimationEnd={(event) => {
 				if (event.target === event.currentTarget) setMotion(null);
 			}}
@@ -218,7 +240,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			</div>
 			<div className={styles.shade} data-minimized={minimized} />
 			<div className={styles.content} data-minimized={minimized}>
-				<header className={styles.header} onPointerDown={startDrag}>
+				<header className={styles.header}>
 					<div className={styles.brand}>
 						<span>Music</span>
 						<MusicWave playing={tracks.isPlaying} />
