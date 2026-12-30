@@ -20,6 +20,7 @@ interface FloatingPosition {
 
 interface FloatingPlayerStyle extends React.CSSProperties {
 	"--floating-player-offset-x": string;
+	"--floating-player-transform-origin": string;
 }
 
 interface FloatingPlayerSize {
@@ -114,7 +115,17 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				})
 			],
 			listeners: {
-				start: () => setDragging(true),
+				start: () => {
+					const bounds = element.getBoundingClientRect();
+					const next = clampPosition(
+						{ x: bounds.left, y: bounds.top },
+						bounds.width,
+						bounds.height
+					);
+					positionRef.current = next;
+					setPosition(next);
+					setDragging(true);
+				},
 				move: (event) => {
 					const next = clampPosition(
 						{
@@ -125,8 +136,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 						element.offsetHeight
 					);
 					positionRef.current = next;
-					element.style.left = `${next.x}px`;
-					element.style.top = `${next.y}px`;
+					setPosition(next);
 				},
 				end: () => {
 					setDragging(false);
@@ -154,13 +164,13 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const bounds = windowRef.current?.getBoundingClientRect();
 		if (bounds) {
 			const edge = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right";
-			const expandedLeft = edge === "left"
+			const bubbleLeft = edge === "left"
 				? WINDOW_MARGIN
-				: window.innerWidth - bounds.width - WINDOW_MARGIN;
+				: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
 
 			normalSizeRef.current = { width: bounds.width, height: bounds.height };
 			setMinimizedEdge(edge);
-			setMotionOffsetX(bounds.left - expandedLeft);
+			setMotionOffsetX(bounds.left - bubbleLeft);
 			setPosition((current) => ({
 				...current,
 				y: clamp(
@@ -180,9 +190,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		if (bounds && normalSize) {
 			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
-			const offsetX = minimizedEdge === "left"
-				? bounds.left - nextPosition.x
-				: bounds.right - (nextPosition.x + normalSize.width);
+			const offsetX = bounds.left - nextPosition.x;
 
 			positionRef.current = nextPosition;
 			setPosition(nextPosition);
@@ -212,7 +220,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 					right: "auto",
 					top: position.y
 				}),
-		"--floating-player-offset-x": `${motionOffsetX}px`
+		"--floating-player-offset-x": `${motionOffsetX}px`,
+		"--floating-player-transform-origin": minimizedEdge === "right"
+			? "right center"
+			: "left center"
 	};
 
 	return (
