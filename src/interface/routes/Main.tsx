@@ -276,7 +276,7 @@ export default (): PageRegistration => {
 						<div
 							className={css({
 								display: "flex",
-								flex: "2 1 0%",
+								flex: "0 1 auto",
 								flexDirection: "column",
 								minHeight: 0,
 								minWidth: 0,
