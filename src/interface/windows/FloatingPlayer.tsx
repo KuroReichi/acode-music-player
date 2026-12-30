@@ -286,6 +286,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			</div>
 			<button
 				className={styles.bubble}
+				data-minimized={minimized}
 				type="button"
 				aria-label="Restore floating player"
 				onClick={restore}>
