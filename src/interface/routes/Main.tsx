@@ -265,21 +265,34 @@ export default (): PageRegistration => {
 					<div
 						className={css({
 							display: "flex",
-							flex: "1 0 auto !important",
+							flex: "1 1 0% !important",
 							flexDirection: "column",
-							minHeight: "max-content !important",
+							minHeight: "0 !important",
 							minWidth: 0,
-							overflow: "visible",
+							overflow: "hidden",
 							gap: "0.75rem",
-							...(orientation === "landscape" && {
-								justifyContent: "center"
-							}),
-							boxSizing: "border-box",
-							padding: "1rem",
-							"> *": { width: "100%" }
+							boxSizing: "border-box"
 						})}>
 						<div
-							className={artworkFrameClass}
+							className={css({
+								display: "flex",
+								flex: "2 1 0%",
+								flexDirection: "column",
+								minHeight: 0,
+								minWidth: 0,
+								overflowX: "hidden",
+								overflowY: "auto",
+								overscrollBehavior: "contain",
+								gap: "0.75rem",
+								boxSizing: "border-box",
+								padding: "1rem",
+								...(orientation === "landscape" && {
+									justifyContent: "center"
+								}),
+								"> *": { width: "100%" }
+							})}>
+							<div
+								className={artworkFrameClass}
 							onPointerDown={handleArtworkPointerDown}
 							onPointerUp={cancelArtworkHold}
 							onPointerCancel={cancelArtworkHold}
@@ -422,6 +435,7 @@ export default (): PageRegistration => {
 							})}>
 							<TrackProgress />
 							<PlayerControls />
+						</div>
 						</div>
 						{orientation === "portrait" && (
 							<QueuePanel
