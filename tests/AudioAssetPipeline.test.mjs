@@ -110,7 +110,13 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /acode\.require\("windowResize"\)/);
 	assert.match(source, /windowResize\?\.on\("resize"/);
 	assert.match(source, /windowResize\?\.off\("resize"/);
-	assert.match(styles, /filter: blur\(12px\) brightness\(/);
+	assert.match(source, /import interact from "interactjs"/);
+	assert.match(source, /interact\(element\)\.draggable/);
+	assert.match(source, /interact\.modifiers\.restrictRect/);
+	assert.match(source, /allowFrom:/);
+	assert.match(source, /draggable\.unset\(\)/);
+	assert.doesNotMatch(source, /window\.addEventListener\("pointermove"/);
+	assert.match(styles, /filter: blur\(12px\) brightness\(0\.52\)/);
 	assert.match(styles, /\[data-playing="false"\] rect/);
 	assert.match(source, /MusicWave playing=\{tracks\.isPlaying\}/);
 	assert.match(source, /data-playing=\{playing\}/);
@@ -121,6 +127,10 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /writePosition\(positionRef\.current\)/);
 	assert.match(styles, /floating-player-slime-minimize/);
 	assert.match(styles, /floating-player-slime-restore/);
+	assert.match(styles, /\[data-edge="left"\][\s\S]*transform-origin: left center/);
+	assert.match(styles, /\[data-edge="right"\][\s\S]*transform-origin: right center/);
+	assert.match(styles, /--floating-player-offset-x/);
+	assert.match(styles, /background: rgba\(0, 0, 0, 0\.1\) !important/);
 	assert.match(styles, /&\[data-minimized="true"\] \{\s*opacity: 1 !important/);
 	assert.doesNotMatch(source, /page\.setActivePageIndex/);
 	assert.doesNotMatch(source, /const maxX = Math\.max/);
