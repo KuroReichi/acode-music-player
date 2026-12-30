@@ -19,7 +19,6 @@ const artworkImageClass = css`
 	-webkit-user-drag: none !important;
 `;
 
-
 const artworkFeedbackLayerClass = css`
 	position: absolute !important;
 	inset: 0 !important;
@@ -186,7 +185,8 @@ export default (): PageRegistration => {
 						!tracks.isPlaying ||
 						!tracks.currentTrack ||
 						event.button !== 0
-					) return;
+					)
+						return;
 
 					cancelArtworkHold();
 					try {
@@ -287,15 +287,18 @@ export default (): PageRegistration => {
 							onContextMenu={(event) => event.preventDefault()}
 							onClick={handleArtworkClick}
 							onDoubleClick={handleArtworkDoubleClick}
-							aria-label={[
-								tracks.artworkSeekEnabled
-									? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
-									: "",
-								tracks.artworkHoldBoostEnabled
-									? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
-									: ""
-							].filter(Boolean).join(". ") || "Track artwork"}>
-
+							aria-label={
+								[
+									tracks.artworkSeekEnabled
+										? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
+										: "",
+									tracks.artworkHoldBoostEnabled
+										? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
+										: ""
+								]
+									.filter(Boolean)
+									.join(". ") || "Track artwork"
+							}>
 							{artworkSeekFeedback && !artworkBoostActive && (
 								<div
 									key={artworkSeekFeedback.sequence}
@@ -319,8 +322,10 @@ export default (): PageRegistration => {
 											color="#fff"
 										/>
 										<strong>
-											{artworkSeekFeedback.direction === "backward" ? "−" : "+"}
-											{artworkSeekFeedback.seconds} detik
+											{artworkSeekFeedback.direction === "backward"
+												? "−"
+												: "+"}
+											{artworkSeekFeedback.seconds} seconds
 										</strong>
 									</div>
 								</div>
@@ -331,7 +336,11 @@ export default (): PageRegistration => {
 									role="status"
 									aria-live="assertive">
 									<div className={artworkBoostBadgeClass}>
-										<Icon name="speed" size="1.35rem" color="#fff" />
+										<Icon
+											name="speed"
+											size="1.35rem"
+											color="#fff"
+										/>
 										<strong>{tracks.artworkHoldPlaybackRate}×</strong>
 										<span>Speed boost</span>
 									</div>
