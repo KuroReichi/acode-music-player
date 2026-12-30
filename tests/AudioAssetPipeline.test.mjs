@@ -220,7 +220,8 @@ test("artwork double tap seeks relative to the tapped side using context prefere
 	assert.match(preferences, /artworkSeekEnabled/);
 	assert.match(preferences, /artworkSeekSeconds/);
 	assert.match(preferences, /readNumberPreference\("artworkSeekSeconds", 10\)/);
-	assert.match(preferences, /Math\.min\(60, Math\.max\(1, Math\.round\(value\)\)\)/);
+	assert.match(preferences, /ARTWORK_SEEK_INTERVALS = \[3, 5, 10, 15\]/);
+	assert.match(preferences, /Math\.abs\(candidate - value\) <= Math\.abs\(nearest - value\)/);
 });
 
 
@@ -350,25 +351,29 @@ test("Main route expands to its content height and matches the seek feedback ref
 	assert.match(source, /Speed boost/);
 });
 
-test("Settings exposes every persisted player preference through the shared tracks context", async () => {
+test("Settings exposes configurable playback options without queue mode toggles", async () => {
 	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
 	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
 	assert.match(settings, /useTracks\(\)/);
-	assert.match(settings, /tracks\.setShuffleState/);
-	assert.match(settings, /tracks\.setRepeatState/);
+	assert.doesNotMatch(settings, /tracks\.setShuffleState|tracks\.setRepeatState/);
+	assert.doesNotMatch(settings, />Shuffle<|>Repeat one</);
 	assert.match(settings, /tracks\.setPlaybackSpeed/);
 	assert.match(settings, /tracks\.setArtworkSeekEnabled/);
 	assert.match(settings, /tracks\.setArtworkSeekSeconds/);
 	assert.match(settings, /tracks\.setArtworkHoldBoostEnabled/);
 	assert.match(settings, /tracks\.setArtworkHoldDurationMs/);
 	assert.match(settings, /tracks\.setArtworkHoldPlaybackRate/);
-	assert.match(settings, /min=\{1\}[\s\S]*max=\{60\}/);
+	assert.match(settings, /ARTWORK_SEEK_INTERVALS = \[3, 5, 10, 15\]/);
 	assert.match(settings, /min=\{500\}[\s\S]*max=\{5000\}/);
 	assert.match(settings, /PLAYBACK_SPEEDS\.map/);
 	assert.match(settings, /ARTWORK_HOLD_RATES\.map/);
+	assert.match(settings, /input\[type=range\]/);
+	assert.match(settings, /width: "100% !important"/);
+	assert.match(settings, /height: "auto !important"/);
+	assert.match(settings, /margin: "0 !important"/);
+	assert.match(settings, /padding: "0 !important"/);
+	assert.match(settings, /name="settings"/);
 	for (const key of [
-		"shuffle",
-		"repeatOne",
 		"playbackSpeed",
 		"artworkSeekEnabled",
 		"artworkSeekSeconds",
