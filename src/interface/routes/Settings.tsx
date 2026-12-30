@@ -145,7 +145,6 @@ const styles = {
 	}),
 	copy: css({
 		display: "flex",
-		flex: "1 1 12rem",
 		minWidth: 0,
 		flexDirection: "column",
 		gap: "0.2rem",
@@ -261,7 +260,7 @@ const styles = {
 			color: "var(--primary-text-color)",
 			fontSize: "0.78rem",
 			fontVariantNumeric: "tabular-nums",
-			textAlign: "right",
+			textAlign: "center",
 			whiteSpace: "nowrap"
 		},
 		"&[data-disabled=true]": {
@@ -396,7 +395,9 @@ function SettingsPage(): React.JSX.Element {
 					<span>Adjust playback speed and artwork gestures to your liking.</span>
 				</div>
 
-				<section className={styles.panel} aria-labelledby="playback-speed-title">
+				<section
+					className={styles.panel}
+					aria-labelledby="playback-speed-title">
 					<h2 id="playback-speed-title">Playback speed</h2>
 					<p>Choose the default speed used for normal playback.</p>
 					<ChoiceGroup
@@ -408,7 +409,9 @@ function SettingsPage(): React.JSX.Element {
 					/>
 				</section>
 
-				<section className={styles.panel} aria-labelledby="artwork-seek-title">
+				<section
+					className={styles.panel}
+					aria-labelledby="artwork-seek-title">
 					<h2 id="artwork-seek-title">Artwork seek</h2>
 					<p>Double tap either side of the artwork to skip backward or forward.</p>
 					<ToggleSetting
@@ -428,7 +431,9 @@ function SettingsPage(): React.JSX.Element {
 					/>
 				</section>
 
-				<section className={styles.panel} aria-labelledby="artwork-hold-title">
+				<section
+					className={styles.panel}
+					aria-labelledby="artwork-hold-title">
 					<h2 id="artwork-hold-title">Artwork hold boost</h2>
 					<p>Press and hold the artwork temporarily to increase playback speed.</p>
 					<ToggleSetting
@@ -454,7 +459,9 @@ function SettingsPage(): React.JSX.Element {
 								disabled={!tracks.artworkHoldBoostEnabled}
 								aria-label="Artwork hold duration"
 								onChange={(event) =>
-									tracks.setArtworkHoldDurationMs(event.currentTarget.valueAsNumber)
+									tracks.setArtworkHoldDurationMs(
+										event.currentTarget.valueAsNumber
+									)
 								}
 							/>
 							<output>{(tracks.artworkHoldDurationMs / 1000).toFixed(1)}s</output>

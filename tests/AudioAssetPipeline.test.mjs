@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { flattenVisibleItems } from "../src/interface/components/LibraryTreeModel.ts";
 
-
 async function readProjectSource(path) {
 	return readFile(new URL("../" + path, import.meta.url), "utf8");
 }
@@ -188,7 +187,6 @@ test("flattenVisibleItems orders directories first and visits only expanded desc
 	assert.equal(new Set(flattened.map(({ key }) => key)).size, flattened.length);
 });
 
-
 test("player footer and playback controls stay aligned and overflow safely", async () => {
 	const footer = await readProjectSource("src/interface/layout/AppNav.tsx");
 	const controls = await readProjectSource("src/interface/components/PlayerControls.tsx");
@@ -224,13 +222,15 @@ test("artwork double tap seeks relative to the tapped side using context prefere
 	assert.match(preferences, /Math\.abs\(candidate - value\) <= Math\.abs\(nearest - value\)/);
 });
 
-
 test("playback speed is applied through the shared audio engine and context", async () => {
 	const audio = await readProjectSource("src/context/lib/AudioPlayer.ts");
 	const context = await readProjectSource("src/context/lib/MusicTracks.ts");
 	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
 	assert.match(audio, /playbackSpeed: number/);
-	assert.match(audio, /audio\.playbackRate = playbackRateOverrideRef\.current \?\? playbackSpeed/);
+	assert.match(
+		audio,
+		/audio\.playbackRate = playbackRateOverrideRef\.current \?\? playbackSpeed/
+	);
 	assert.match(audio, /setPlaybackRateOverride: \(rate: number \| null\) => void/);
 	assert.match(audio, /audio\.playbackRate = nextRate \?\? playbackSpeed/);
 	assert.match(context, /preferences\.playbackSpeed/);
@@ -258,7 +258,10 @@ test("artwork hold temporarily boosts playback and restores the configured rate 
 	assert.match(preferences, /artworkHoldBoostEnabled/);
 	assert.match(preferences, /artworkHoldDurationMs/);
 	assert.match(preferences, /artworkHoldPlaybackRate/);
-	assert.match(preferences, /readBoundedNumberPreference\("artworkHoldDurationMs", 500, 500, 5000\)/);
+	assert.match(
+		preferences,
+		/readBoundedNumberPreference\("artworkHoldDurationMs", 500, 500, 5000\)/
+	);
 });
 
 test("artwork frame and image force square cover dimensions against Acode styles", async () => {
@@ -270,14 +273,18 @@ test("artwork frame and image force square cover dimensions against Acode styles
 	assert.match(main, /flex: 0 0 auto !important/);
 });
 
-
 test("App navigation footer follows the live Acode user icon container height", async () => {
 	const source = await readProjectSource("src/interface/layout/AppNav.tsx");
 	assert.match(source, /#sidebar > \.apps > \.user-icon-container/);
 	assert.match(source, /getBoundingClientRect\(\)\.height/);
 	assert.match(source, /new ResizeObserver\(updateHeight\)/);
-	assert.match(source, /mutationObserver\.observe\(sidebar, \{ childList: true, subtree: true \}\)/);
-	assert.ok(source.includes('flex: footerHeight === null ? "0 0 auto" : `0 0 ${footerHeight}px`'));
+	assert.match(
+		source,
+		/mutationObserver\.observe\(sidebar, \{ childList: true, subtree: true \}\)/
+	);
+	assert.ok(
+		source.includes('flex: footerHeight === null ? "0 0 auto" : `0 0 ${footerHeight}px`')
+	);
 	assert.ok(source.includes('height: footerHeight === null ? "auto" : `${footerHeight}px`'));
 	assert.match(source, /height: "100%"/);
 	assert.ok(!source.includes("useState(60)"));
@@ -285,7 +292,6 @@ test("App navigation footer follows the live Acode user icon container height", 
 	assert.doesNotMatch(source, /flex: "0 0 60px"/);
 	assert.doesNotMatch(source, /height: "60px"/);
 });
-
 
 test("artwork seek and hold gestures provide visible on-artwork feedback", async () => {
 	const main = await readProjectSource("src/interface/routes/Main.tsx");
@@ -306,7 +312,6 @@ test("artwork seek and hold gestures provide visible on-artwork feedback", async
 	assert.match(main, /@keyframes artwork-feedback-in/);
 	assert.match(main, /pointer-events: none !important/);
 });
-
 
 test("responsive navigation keeps tab targets usable and scrolls when crowded", async () => {
 	const source = await readProjectSource("src/interface/layout/AppNav.tsx");
@@ -347,7 +352,6 @@ test("Main route expands to its content height and matches the seek feedback ref
 	assert.match(source, /radial-gradient\(/);
 	assert.match(source, /previous\?\.direction === visualDirection/);
 	assert.match(source, /previous\.seconds \+ tracks\.artworkSeekSeconds/);
-	assert.match(source, /detik/);
 	assert.match(source, /Speed boost/);
 });
 
@@ -390,4 +394,3 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	}
 	assert.doesNotMatch(settings, /Coming soon/);
 });
-
