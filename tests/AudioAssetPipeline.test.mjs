@@ -366,7 +366,8 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /ARTWORK_SEEK_INTERVALS = \[3, 5, 10, 15\]/);
 	assert.match(settings, /min=\{500\}[\s\S]*max=\{5000\}/);
 	assert.match(settings, /PLAYBACK_SPEEDS\.map/);
-	assert.match(settings, /ARTWORK_HOLD_RATES\.map/);
+	assert.match(settings, /options=\{ARTWORK_HOLD_RATES\}/);
+	assert.match(settings, /options\.map\(\(option\)/);
 	assert.match(settings, /input\[type=range\]/);
 	assert.match(settings, /width: "100% !important"/);
 	assert.match(settings, /height: "auto !important"/);
