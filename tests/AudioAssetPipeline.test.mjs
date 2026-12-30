@@ -373,6 +373,9 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /height: "auto !important"/);
 	assert.match(settings, /margin: "0 !important"/);
 	assert.match(settings, /padding: "0 !important"/);
+	assert.match(settings, /"> \.copy":/);
+	assert.match(settings, /flex: "0 0 auto !important"/);
+	assert.match(settings, /height: "auto !important"/);
 	assert.match(settings, /name="settings"/);
 	for (const key of [
 		"playbackSpeed",
