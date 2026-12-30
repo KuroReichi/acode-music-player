@@ -164,13 +164,13 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const bounds = windowRef.current?.getBoundingClientRect();
 		if (bounds) {
 			const edge = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right";
-			const bubbleLeft = edge === "left"
+			const expandedLeft = edge === "left"
 				? WINDOW_MARGIN
-				: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
+				: window.innerWidth - bounds.width - WINDOW_MARGIN;
 
 			normalSizeRef.current = { width: bounds.width, height: bounds.height };
 			setMinimizedEdge(edge);
-			setMotionOffsetX(bounds.left - bubbleLeft);
+			setMotionOffsetX(bounds.left - expandedLeft);
 			setPosition((current) => ({
 				...current,
 				y: clamp(
@@ -190,7 +190,9 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 		if (bounds && normalSize) {
 			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
-			const offsetX = bounds.left - nextPosition.x;
+			const offsetX = minimizedEdge === "left"
+				? bounds.left - nextPosition.x
+				: bounds.right - (nextPosition.x + normalSize.width);
 
 			positionRef.current = nextPosition;
 			setPosition(nextPosition);
