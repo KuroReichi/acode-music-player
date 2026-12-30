@@ -37,6 +37,7 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 	const [scanningFolders, setScanningFolders] = React.useState<Set<string>>(() => new Set());
 	const libraryItemsRef = React.useRef(libraryItems);
 	const isLoadingRef = React.useRef(true);
+	const folderMutationQueueRef = React.useRef(new Map<string, Promise<void>>());
 	libraryItemsRef.current = libraryItems;
 
 	React.useEffect(() => {
@@ -85,10 +86,15 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 				}
 
 				const fileReference = await audioAssetCache.getFileReference(selectedItem);
+				const latestItems = libraryItemsRef.current;
+				if (latestItems.some((item) => item.type === "file" && item.url === selectedItem.url)) {
+					return;
+				}
+
 				audioAssetCache.scheduleLibraryPreload([fileReference]);
 				commitLibraryItems(
 					[
-						...currentItems,
+						...latestItems,
 						{
 							...selectedItem,
 							size: fileReference.size,
@@ -178,29 +184,56 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 		}
 	}, []);
 
+	const runFolderMutation = React.useCallback(
+		async (
+			folderUrl: string,
+			mutation: (
+				items: LibraryItem[],
+				getLatestItems: () => LibraryItem[]
+			) => Promise<LibraryItem[]>
+		): Promise<void> => {
+			const mutationQueue = folderMutationQueueRef.current;
+			const previousMutation = mutationQueue.get(folderUrl) ?? Promise.resolve();
+			const currentMutation = previousMutation.catch(() => undefined).then(async () => {
+				const currentItems = libraryItemsRef.current;
+				const nextItems = await mutation(currentItems, () => libraryItemsRef.current);
+				const latestItems = libraryItemsRef.current;
+				if (nextItems !== latestItems) {
+					commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+				}
+			});
+
+			mutationQueue.set(folderUrl, currentMutation);
+			try {
+				await currentMutation;
+			} finally {
+				if (mutationQueue.get(folderUrl) === currentMutation) {
+					mutationQueue.delete(folderUrl);
+				}
+			}
+		},
+		[]
+	);
+
 	const toggleLibraryFolder = React.useCallback(async (folderUrl: string) => {
 		try {
-			const currentItems = libraryItemsRef.current;
-			const nextItems = await musicLibrary.toggleFolder(currentItems, folderUrl);
-			if (nextItems === currentItems) return;
-
-			commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+			await runFolderMutation(folderUrl, (items, getLatestItems) =>
+				musicLibrary.toggleFolder(items, folderUrl, getLatestItems)
+			);
 		} catch (error) {
 			console.error("Unable to open music folder", folderUrl, error);
 		}
-	}, []);
+	}, [runFolderMutation]);
 
 	const refreshLibraryFolder = React.useCallback(async (folderUrl: string) => {
 		try {
-			const currentItems = libraryItemsRef.current;
-			const nextItems = await musicLibrary.refreshFolder(currentItems, folderUrl);
-			if (nextItems === currentItems) return;
-
-			commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+			await runFolderMutation(folderUrl, (items, getLatestItems) =>
+				musicLibrary.refreshFolder(items, folderUrl, getLatestItems)
+			);
 		} catch (error) {
 			console.error("Unable to refresh music folder", folderUrl, error);
 		}
-	}, []);
+	}, [runFolderMutation]);
 
 	const removeLibraryItem = React.useCallback((item: LibraryItem) => {
 		const currentItems = libraryItemsRef.current;
