@@ -221,12 +221,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				<header className={styles.header} onPointerDown={startDrag}>
 					<div className={styles.brand}>
 						<span>Music</span>
-						<svg className={styles.wave} data-playing={tracks.isPlaying} viewBox="0 0 22 14" aria-hidden="true">
-							<rect x="1" y="3" width="3" height="8" rx="1.5" />
-							<rect x="6" y="1" width="3" height="12" rx="1.5" />
-							<rect x="11" y="4" width="3" height="6" rx="1.5" />
-							<rect x="16" y="2" width="3" height="10" rx="1.5" />
-						</svg>
+						<MusicWave playing={tracks.isPlaying} />
 					</div>
 					<div className={styles.actions}>
 						<button
@@ -294,14 +289,24 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				type="button"
 				aria-label="Restore floating player"
 				onClick={restore}>
-				<svg className={styles.wave} data-playing={tracks.isPlaying} viewBox="0 0 22 14" aria-hidden="true">
-					<rect x="1" y="3" width="3" height="8" rx="1.5" />
-					<rect x="6" y="1" width="3" height="12" rx="1.5" />
-					<rect x="11" y="4" width="3" height="6" rx="1.5" />
-					<rect x="16" y="2" width="3" height="10" rx="1.5" />
-				</svg>
+				<MusicWave playing={tracks.isPlaying} />
 			</button>
 		</section>
+	);
+}
+
+function MusicWave({ playing }: { playing: boolean }): React.JSX.Element {
+	return (
+		<svg
+			className={styles.wave}
+			data-playing={playing}
+			viewBox="0 0 22 14"
+			aria-hidden="true">
+			<rect x="1" y="3" width="3" height="8" rx="1.5" />
+			<rect x="6" y="1" width="3" height="12" rx="1.5" />
+			<rect x="11" y="4" width="3" height="6" rx="1.5" />
+			<rect x="16" y="2" width="3" height="10" rx="1.5" />
+		</svg>
 	);
 }
 
