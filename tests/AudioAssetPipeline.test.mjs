@@ -343,16 +343,41 @@ test("Library header actions remain reachable on narrow sidebars", async () => {
 	assert.match(source, /minWidth: 0/);
 });
 
-test("Main route expands to its content height and matches the seek feedback reference", async () => {
-	const source = await readProjectSource("src/interface/routes/Main.tsx");
-	assert.match(source, /flex: "1 0 auto !important"/);
-	assert.match(source, /minHeight: "max-content !important"/);
-	assert.match(source, /overflow: "visible"/);
-	assert.match(source, /background: rgba\(0, 0, 0, 0\.34\) !important/);
-	assert.match(source, /radial-gradient\(/);
-	assert.match(source, /previous\?\.direction === visualDirection/);
-	assert.match(source, /previous\.seconds \+ tracks\.artworkSeekSeconds/);
-	assert.match(source, /Speed boost/);
+test("Main player and Queue keep independent bounded vertical scroll regions", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	const panel = await readProjectSource("src/interface/components/QueuePanel.tsx");
+	const list = await readProjectSource("src/interface/components/QueueList.tsx");
+	assert.match(main, /flex: "1 1 0% !important"/);
+	assert.match(main, /minHeight: "0 !important"/);
+	assert.match(main, /overflow: "hidden"/);
+	assert.match(main, /flex: "2 1 0%"/);
+	assert.match(main, /overflowY: "auto"/);
+	assert.match(main, /overscrollBehavior: "contain"/);
+	assert.match(panel, /flex: "1 1 0%"/);
+	assert.match(panel, /minHeight: "10rem"/);
+	assert.match(panel, /overflow: "hidden"/);
+	assert.match(list, /flex: "1 1 0%"/);
+	assert.match(list, /minHeight: 0/);
+	assert.match(list, /overflowY: "scroll"/);
+	assert.match(main, /background: rgba\(0, 0, 0, 0\.34\) !important/);
+	assert.match(main, /radial-gradient\(/);
+	assert.match(main, /previous\?\.direction === visualDirection/);
+	assert.match(main, /previous\.seconds \+ tracks\.artworkSeekSeconds/);
+	assert.match(main, /Speed boost/);
+});
+
+test("asynchronous Library mutations rebase on the latest collection state", async () => {
+	const library = await readProjectSource("src/database/MusicLibrary.ts");
+	const context = await readProjectSource("src/context/lib/MusicLibraryContext.ts");
+	assert.match(library, /getLatestItems: \(\) => LibraryItem\[\] = \(\) => items/);
+	assert.match(library, /const latestItems = getLatestItems\(\)/);
+	assert.match(library, /const latestFolder = this\.#findFolder\(latestItems, url\)/);
+	assert.match(context, /folderMutationQueueRef/);
+	assert.match(context, /runFolderMutation/);
+	assert.match(context, /musicLibrary\.toggleFolder\(items, folderUrl, getLatestItems\)/);
+	assert.match(context, /musicLibrary\.refreshFolder\(items, folderUrl, getLatestItems\)/);
+	assert.match(context, /const latestItems = libraryItemsRef\.current/);
+	assert.match(context, /item\.type === "file" && item\.url === selectedItem\.url/);
 });
 
 test("Settings exposes configurable playback options without queue mode toggles", async () => {
