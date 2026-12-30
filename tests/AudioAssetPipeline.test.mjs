@@ -130,7 +130,13 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(styles, /\[data-edge="left"\][\s\S]*transform-origin: left center/);
 	assert.match(styles, /\[data-edge="right"\][\s\S]*transform-origin: right center/);
 	assert.match(styles, /--floating-player-offset-x/);
+	assert.match(styles, /0% \{ translate: var\(--floating-player-offset-x/);
+	assert.match(styles, /100% \{ translate: 0 0/);
+	assert.match(styles, /background: transparent !important/);
+	assert.match(styles, /brightness\(0\.52\)/);
 	assert.match(styles, /background: rgba\(0, 0, 0, 0\.1\) !important/);
+	assert.match(source, /const expandedLeft = edge === "left"/);
+	assert.match(source, /bounds\.right - \(nextPosition\.x \+ normalSize\.width\)/);
 	assert.match(styles, /&\[data-minimized="true"\] \{\s*opacity: 1 !important/);
 	assert.doesNotMatch(source, /page\.setActivePageIndex/);
 	assert.doesNotMatch(source, /const maxX = Math\.max/);
