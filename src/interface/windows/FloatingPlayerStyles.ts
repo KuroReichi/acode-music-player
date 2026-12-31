@@ -155,12 +155,19 @@ const floatingPlayerContentClass = css`
 
 const floatingPlayerHeaderClass = css`
 	display: flex !important;
-	min-height: 1.45em !important;
+	box-sizing: border-box !important;
+	flex: 0 0 40px !important;
+	width: 100% !important;
+	height: 40px !important;
+	min-height: 40px !important;
+	max-height: 40px !important;
+	font-size: 16px !important;
+	line-height: 20px !important;
 	align-items: center !important;
 	justify-content: space-between !important;
-	gap: 0.5em !important;
-	margin: -0.55em -0.55em 0 !important;
-	padding: 0.35em 0.42em 0.35em 0.58em !important;
+	gap: 8px !important;
+	margin: -8.8px -8.8px 0 !important;
+	padding: 5px 7px 5px 9px !important;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 	border-radius: 0.95em 0.95em 0 0 !important;
 	background: rgba(0, 0, 0, 0.46) !important;
