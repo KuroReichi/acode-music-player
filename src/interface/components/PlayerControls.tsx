@@ -17,7 +17,7 @@ export function PlayerControls(): React.JSX.Element {
 				flexWrap: "nowrap",
 				justifyContent: "space-around",
 				alignItems: "center",
-				gap: "0.2rem",
+				gap: "3.2px",
 				overflowX: "auto",
 				overflowY: "hidden",
 				overscrollBehaviorX: "contain",
@@ -25,19 +25,19 @@ export function PlayerControls(): React.JSX.Element {
 				"&::-webkit-scrollbar": { display: "none" },
 				"> button": {
 					display: "flex",
-					flex: "0 0 2.65rem",
-					width: "2.65rem",
-					minWidth: "2.65rem",
-					height: "2.65rem",
+					flex: "0 0 42.4px",
+					width: "42.4px",
+					minWidth: "42.4px",
+					height: "42.4px",
 					boxSizing: "border-box",
 					padding: 0,
 					scrollSnapAlign: "center"
 				},
 				'> button[data-primary="true"]': {
-					flex: "0 0 3rem",
-					width: "3rem",
-					minWidth: "3rem",
-					height: "3rem"
+					flex: "0 0 48px",
+					width: "48px",
+					minWidth: "48px",
+					height: "48px"
 				},
 				"button": {
 					WebkitAppearance: "none",
@@ -45,7 +45,7 @@ export function PlayerControls(): React.JSX.Element {
 					display: "flex",
 					justifyContent: "center",
 					alignItems: "center",
-					padding: "0.48rem",
+					padding: "7.68px",
 					background: "none",
 					border: "none",
 					borderRadius: "50%",
@@ -58,8 +58,8 @@ export function PlayerControls(): React.JSX.Element {
 					"*": {
 						display: "flex",
 						flex: "0 0 auto !important",
-						width: "1.25rem !important",
-						height: "1.25rem !important",
+						width: "20px !important",
+						height: "20px !important",
 						aspectRatio: 1
 					},
 					"&:active": {
@@ -67,16 +67,16 @@ export function PlayerControls(): React.JSX.Element {
 							"color-mix(in srgb, var(--secondary-color) 95%,	var(--primary-text-color))"
 					},
 					'&[data-primary="true"] > *': {
-						width: "1.6rem !important",
-						height: "1.6rem !important"
+						width: "25.6px !important",
+						height: "25.6px !important"
 					}
 				}
 			})}>
 			<button
 				aria-label="Shuffle"
 				style={{
-					borderRadius: "0.1rem",
-					borderBottomWidth: "0.15rem",
+					borderRadius: "1.6px",
+					borderBottomWidth: "2.4px",
 					borderBottomStyle: "solid",
 					borderBottomColor: "transparent",
 					...(tracks.shuffle && {
@@ -85,8 +85,8 @@ export function PlayerControls(): React.JSX.Element {
 				}}
 				onClick={() => tracks.setShuffleState(!tracks.shuffle)}>
 				<svg
-					width="1.5rem"
-					height="1.5rem"
+					width="24px"
+					height="24px"
 					viewBox="0 0 24 24"
 					fill="none"
 					xmlns="http://www.w3.org/2000/svg">
@@ -129,8 +129,8 @@ export function PlayerControls(): React.JSX.Element {
 				aria-pressed={tracks.repeat}
 				title="Repeat current track"
 				style={{
-					borderRadius: "0.1rem",
-					borderBottomWidth: "0.15rem",
+					borderRadius: "1.6px",
+					borderBottomWidth: "2.4px",
 					borderBottomStyle: "solid",
 					borderBottomColor: "transparent",
 					...(tracks.repeat && {

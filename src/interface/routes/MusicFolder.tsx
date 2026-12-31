@@ -85,15 +85,15 @@ export default (): PageRegistration => {
 								WebkitAppearance: "none",
 								display: "flex",
 								flexDirection: "row",
-								gap: "0.4rem",
+								gap: "6.4px",
 								justifyContent: "center",
 								alignItems: "center",
-								padding: "0.43rem",
-								fontSize: "0.9rem",
+								padding: "6.88px",
+								fontSize: "14.4px",
 								color: "var(--button-text-color)",
 								background: "var(--active-color)",
 								border: "none",
-								borderRadius: "0.25rem",
+								borderRadius: "4px",
 								outline: "none",
 								transitionProperty: "background",
 								transitionDuration: "0.35s",
@@ -124,24 +124,24 @@ export default (): PageRegistration => {
 								boxSizing: "border-box",
 								justifyContent: "space-between",
 								alignItems: "center",
-								padding: "1rem",
-								gap: "0.75rem",
+								padding: "16px",
+								gap: "12px",
 								"> h2": {
 									display: "flex",
-									flex: "1 1 7rem",
+									flex: "1 1 112px",
 									width: "auto",
-									minWidth: "6.5rem",
+									minWidth: "104px",
 									flexDirection: "row",
 									alignItems: "center",
 									justifyContent: "flex-start",
-									gap: "0.5rem",
+									gap: "8px",
 									overflow: "hidden",
 									whiteSpace: "nowrap",
 									textOverflow: "ellipsis",
 									"> svg": {
 										flex: "0 0 auto",
-										width: "1.25rem",
-										height: "1.25rem"
+										width: "20px",
+										height: "20px"
 									},
 									"> span": {
 										minWidth: 0,
@@ -162,7 +162,7 @@ export default (): PageRegistration => {
 									flexWrap: "nowrap",
 									alignItems: "center",
 									justifyContent: "flex-end",
-									gap: "0.5rem",
+									gap: "8px",
 									width: "max-content",
 									minWidth: 0
 								})}>
@@ -200,7 +200,7 @@ export default (): PageRegistration => {
 									top: 0,
 									display: "flex",
 									flexDirection: "column",
-									gap: "0.5rem",
+									gap: "8px",
 									visibility: "hidden",
 									pointerEvents: "none"
 								})}>
@@ -211,7 +211,7 @@ export default (): PageRegistration => {
 										flexDirection: "row",
 										flexWrap: "nowrap",
 										alignItems: "center",
-										gap: "0.5rem",
+										gap: "8px",
 										width: "max-content"
 									})}>
 									<button type="button" tabIndex={-1}>
@@ -230,7 +230,7 @@ export default (): PageRegistration => {
 										flexDirection: "row",
 										flexWrap: "nowrap",
 										alignItems: "center",
-										gap: "0.5rem",
+										gap: "8px",
 										width: "max-content"
 									})}>
 									<button type="button" tabIndex={-1}>
@@ -242,7 +242,7 @@ export default (): PageRegistration => {
 								</div>
 							</div>
 						</div>
-						<div style={{ border: "0.1rem solid var(--border-color)" }} />
+						<div style={{ border: "1.6px solid var(--border-color)" }} />
 						{library.libraryItems.length === 0 ? (
 							<div
 								className={css({

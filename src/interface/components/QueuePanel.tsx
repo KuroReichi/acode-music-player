@@ -35,27 +35,27 @@ export function QueuePanel({
 				flexDirection: "column",
 				flex: "1 1 0%",
 				minWidth: 0,
-				minHeight: "10rem",
+				minHeight: "160px",
 				overflow: "hidden",
 				boxSizing: "border-box",
-				padding: "0 0.45rem"
+				padding: "0 7.2px"
 			})}>
 			<label
 				className={css({
 					display: "flex",
 					flex: "0 0 auto",
 					alignItems: "center",
-					gap: "0.5rem",
-					padding: "0.5rem 0.75rem",
+					gap: "8px",
+					padding: "8px 12px",
 					borderBottom: "1px solid var(--border-color)",
 					"input": {
 						flex: "1 1 auto",
 						minWidth: 0,
 						margin: "0 !important",
-						padding: "0.5rem !important",
+						padding: "8px !important",
 						border: "none",
 						outline: "none",
-						fontSize: "1rem",
+						fontSize: "16px",
 						color: "var(--primary-text-color)",
 						background: "transparent"
 					}

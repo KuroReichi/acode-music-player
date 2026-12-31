@@ -13,13 +13,13 @@ const floatingPlayerWindowClass = css`
 		width: min(360px, calc(100vw - 24px)) !important;
 	}
 	min-height: 98px !important;
-	padding: 0.55em !important;
-	gap: 0.45em !important;
+	padding: 8.8px !important;
+	gap: 7.2px !important;
 	box-sizing: border-box !important;
 	overflow: hidden !important;
 	isolation: isolate !important;
 	border: 1px solid rgba(255, 255, 255, 0.13) !important;
-	border-radius: 1em !important;
+	border-radius: 16px !important;
 	background: transparent !important;
 	color: #f5f7fb !important;
 	box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38) !important;
@@ -142,7 +142,7 @@ const floatingPlayerContentClass = css`
 	display: flex !important;
 	width: 100% !important;
 	flex-direction: column !important;
-	gap: 0.45em !important;
+	gap: 7.2px !important;
 	opacity: 1 !important;
 	transform: scale(1) !important;
 	transform-origin: center center !important;
@@ -173,7 +173,7 @@ const floatingPlayerHeaderClass = css`
 	margin: -8.8px -8.8px 0 !important;
 	padding: 5px 7px 5px 9px !important;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
-	border-radius: 0.95em 0.95em 0 0 !important;
+	border-radius: 15.2px 15.2px 0 0 !important;
 	background: rgba(0, 0, 0, 0.46) !important;
 	cursor: grab !important;
 	touch-action: none !important;
@@ -189,17 +189,17 @@ const floatingPlayerBrandClass = css`
 	display: flex !important;
 	min-width: 0 !important;
 	align-items: center !important;
-	gap: 0.54em !important;
+	gap: 8.64px !important;
 	color: rgba(255, 255, 255, 0.96) !important;
-	font-size: 0.78em !important;
+	font-size: 12.48px !important;
 	font-weight: 650 !important;
-	letter-spacing: 0.025em !important;
+	letter-spacing: 0.4px !important;
 `;
 
 const floatingPlayerWaveClass = css`
 	display: block !important;
-	width: 1.54em !important;
-	height: 1.09em !important;
+	width: 24.64px !important;
+	height: 17.44px !important;
 	flex: 0 0 auto !important;
 	overflow: visible !important;
 
@@ -226,14 +226,14 @@ const floatingPlayerActionsClass = css`
 	display: flex !important;
 	flex: 0 0 auto !important;
 	align-items: center !important;
-	gap: 0.05em !important;
+	gap: 0.8px !important;
 `;
 
 const floatingPlayerButtonClass = css`
 	position: relative !important;
 	display: grid !important;
-	width: 1.85em !important;
-	height: 1.85em !important;
+	width: 29.6px !important;
+	height: 29.6px !important;
 	flex: 0 0 auto !important;
 	place-items: center !important;
 	overflow: hidden !important;
@@ -285,8 +285,8 @@ const floatingPlayerButtonClass = css`
 		position: relative !important;
 		z-index: 1 !important;
 		display: block !important;
-		width: 1em !important;
-		height: 1em !important;
+		width: 16px !important;
+		height: 16px !important;
 		color: inherit !important;
 		pointer-events: none !important;
 	}
@@ -301,18 +301,18 @@ const floatingPlayerTrackClass = css`
 	display: flex !important;
 	min-width: 0 !important;
 	align-items: center !important;
-	gap: 0.45em !important;
+	gap: 7.2px !important;
 `;
 
 const floatingPlayerArtworkClass = css`
 	display: grid !important;
-	width: 2.4em !important;
-	height: 2.4em !important;
-	flex: 0 0 2.4em !important;
+	width: 38.4px !important;
+	height: 38.4px !important;
+	flex: 0 0 38.4px !important;
 	place-items: center !important;
 	overflow: hidden !important;
 	border: 1px solid rgba(255, 255, 255, 0.12) !important;
-	border-radius: 0.62em !important;
+	border-radius: 9.92px !important;
 	background: rgba(78, 119, 184, 0.25) !important;
 
 	& img {
@@ -328,7 +328,7 @@ const floatingPlayerMetadataClass = css`
 	min-width: 0 !important;
 	flex: 1 1 auto !important;
 	flex-direction: column !important;
-	gap: 0.16em !important;
+	gap: 2.56px !important;
 
 	& span {
 		display: block !important;
@@ -339,13 +339,13 @@ const floatingPlayerMetadataClass = css`
 	}
 
 	& span:first-child {
-		font-size: 0.73em !important;
+		font-size: 11.68px !important;
 		font-weight: 650 !important;
 		color: rgba(255, 255, 255, 0.96) !important;
 	}
 
 	& span:last-child {
-		font-size: 0.64em !important;
+		font-size: 10.24px !important;
 		color: rgba(255, 255, 255, 0.68) !important;
 	}
 `;
@@ -404,8 +404,8 @@ const floatingPlayerBubbleClass = css`
 
 	& svg {
 		display: block !important;
-		width: 1.45em !important;
-		height: 1.1em !important;
+		width: 23.2px !important;
+		height: 17.6px !important;
 		filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65)) !important;
 	}
 

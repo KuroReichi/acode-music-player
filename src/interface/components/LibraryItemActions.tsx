@@ -27,7 +27,7 @@ export default function LibraryItemActions({
 				marginRight: "4px",
 				".icon": {
 					borderRadius: "8px",
-					fontSize: "1em",
+					fontSize: "16px",
 					opacity: 0.55,
 					width: "28px !important",
 					height: "28px !important"

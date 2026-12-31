@@ -97,9 +97,9 @@ export default function AppNav(): React.JSX.Element {
 						onClick={() => setActivePageIndex(page.index)}
 						className={css({
 							display: "flex",
-							flex: "0 0 3.5rem",
-							width: "3.5rem",
-							minWidth: "3.5rem",
+							flex: "0 0 56px",
+							width: "56px",
+							minWidth: "56px",
 							height: "100%",
 							maxHeight: "100%",
 							minHeight: 0,
@@ -107,7 +107,7 @@ export default function AppNav(): React.JSX.Element {
 							justifyContent: "center",
 							alignItems: "center",
 							border: "none",
-							borderRadius: "0.5rem",
+							borderRadius: "8px",
 							background: "transparent",
 							color:
 								page.index === activePageIndex
@@ -116,7 +116,7 @@ export default function AppNav(): React.JSX.Element {
 						})}>
 						<Icon
 							name={page.icon}
-							size="1.27rem"
+							size="20.32px"
 						/>
 					</button>
 				))}

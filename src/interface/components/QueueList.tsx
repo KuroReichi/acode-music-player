@@ -35,9 +35,9 @@ export default function QueueList({
 			minWidth: 0,
 			minHeight: 0,
 			flexDirection: "column",
-			gap: "0.35rem",
+			gap: "5.6px",
 			margin: 0,
-			padding: "0.45rem 0.15rem",
+			padding: "7.2px 2.4px",
 			listStyle: "none",
 			overflowX: "hidden",
 			overflowY: "scroll",
@@ -60,9 +60,9 @@ export default function QueueList({
 			"[data-queue-drop-slot]": {
 				flex: "0 0 auto",
 				boxSizing: "border-box",
-				minHeight: "3.5rem",
+				minHeight: "56px",
 				border: "2px dashed var(--active-color)",
-				borderRadius: "0.5rem",
+				borderRadius: "8px",
 				background: "var(--secondary-color)",
 				opacity: 0.8,
 				pointerEvents: "none"
@@ -80,13 +80,13 @@ export default function QueueList({
 				display: "flex",
 				width: "100%",
 				minWidth: 0,
-				minHeight: "3.5rem",
+				minHeight: "56px",
 				alignItems: "center",
-				gap: "0.65rem",
-				padding: "0.65rem 0.75rem",
+				gap: "10.4px",
+				padding: "10.4px 12px",
 				border: "none",
-				borderRadius: "0.5rem",
-				fontSize: "1rem",
+				borderRadius: "8px",
+				fontSize: "16px",
 				color: "var(--primary-text-color)",
 				background: "transparent",
 				textAlign: "left",
@@ -94,7 +94,7 @@ export default function QueueList({
 					background: "var(--secondary-color)",
 					color: "var(--active-color)"
 				},
-				"svg": { flexShrink: 0, width: "1.25rem", height: "1.25rem" },
+				"svg": { flexShrink: 0, width: "20px", height: "20px" },
 				"span": {
 					minWidth: 0,
 					overflow: "hidden",
@@ -102,7 +102,7 @@ export default function QueueList({
 					textOverflow: "ellipsis"
 				}
 			},
-			"p": { margin: 0, padding: "1rem 0.75rem", color: "var(--secondary-text-color)" }
+			"p": { margin: 0, padding: "16px 12px", color: "var(--secondary-text-color)" }
 		}) + " scroll";
 
 	return (
@@ -144,7 +144,7 @@ export default function QueueList({
 										display: "flex",
 										boxSizing: "border-box",
 										flexDirection: "row",
-										gap: "0.75rem",
+										gap: "12px",
 										alignItems: "center",
 										flex: "1 1 0%",
 										minWidth: 0,
@@ -157,7 +157,7 @@ export default function QueueList({
 												minWidth: "36px",
 												maxHeight: "36px",
 												aspectRatio: 1,
-												borderRadius: "0.5rem"
+												borderRadius: "8px"
 											}}
 										/>
 									) : (
@@ -169,7 +169,7 @@ export default function QueueList({
 												width: "36px",
 												aspectRatio: 1,
 												background: "rgba(0, 0, 0, 0.16)",
-												borderRadius: "0.5rem"
+												borderRadius: "8px"
 											}}>
 											<Icon
 												name="music_note_2"
@@ -193,9 +193,9 @@ export default function QueueList({
 												overflow: "hidden",
 												whiteSpace: "nowrap",
 												textOverflow: "ellipsis",
-												fontSize: "1rem",
+												fontSize: "16px",
 												"&:last-child:not([title])": {
-													fontSize: "0.8rem",
+													fontSize: "12.8px",
 													opacity: 0.7
 												}
 											}

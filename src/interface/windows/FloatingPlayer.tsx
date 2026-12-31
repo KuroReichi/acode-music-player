@@ -383,7 +383,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							onClick={minimize}>
 							<Icon
 								name="bubble"
-								size="0.9em"
+								size="14.4px"
 							/>
 						</button>
 						<button
@@ -393,7 +393,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							onClick={close}>
 							<Icon
 								name="close"
-								size="0.9em"
+								size="14.4px"
 							/>
 						</button>
 					</div>
@@ -410,7 +410,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							<Icon
 								name="music_note_2"
 								color="var(--active-color)"
-								size="1.25em"
+								size="20px"
 							/>
 						)}
 					</div>
@@ -427,7 +427,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							onClick={tracks.playPrevious}>
 							<Icon
 								name="skip_previous"
-								size="1em"
+								size="16px"
 							/>
 						</button>
 						<button
@@ -439,7 +439,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							onClick={tracks.togglePlayback}>
 							<Icon
 								name={tracks.isPlaying ? "pause" : "play_arrow"}
-								size="1em"
+								size="16px"
 							/>
 						</button>
 						<button
@@ -450,7 +450,7 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							onClick={tracks.playNext}>
 							<Icon
 								name="skip_next"
-								size="1em"
+								size="16px"
 							/>
 						</button>
 					</div>

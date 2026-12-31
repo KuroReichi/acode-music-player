@@ -66,16 +66,16 @@ export default function AppBar(): React.JSX.Element {
 					flexWrap: "nowrap",
 					justifyContent: "space-between",
 					alignItems: "center",
-					gap: "0.75rem",
-					padding: "0.75rem",
+					gap: "12px",
+					padding: "12px",
 					background: "var(--secondary-color)",
-					borderBottom: "0.1rem solid var(--border-color)",
+					borderBottom: "1.6px solid var(--border-color)",
 					"& > div:first-of-type": {
 						display: "flex",
 						flex: "1 1 auto",
 						flexDirection: "row",
 						alignItems: "center",
-						gap: "0.75rem",
+						gap: "12px",
 						minWidth: 0,
 						"> svg": { flexShrink: 0, color: "var(--active-color)" },
 						"> div": {
@@ -90,9 +90,9 @@ export default function AppBar(): React.JSX.Element {
 								whiteSpace: "nowrap",
 								textOverflow: "ellipsis"
 							},
-							"> span:first-of-type": { fontSize: "1rem" },
+							"> span:first-of-type": { fontSize: "16px" },
 							"> span:last-of-type": {
-								fontSize: "0.88rem",
+								fontSize: "14.08px",
 								color: "var(--text-color)",
 								opacity: 0.6
 							}
@@ -105,13 +105,13 @@ export default function AppBar(): React.JSX.Element {
 						"> button": {
 							display: "grid",
 							placeItems: "center",
-							width: "2.25rem",
-							height: "2.25rem",
+							width: "36px",
+							height: "36px",
 							padding: 0,
 							background: "var(--button-background-color)",
 							color: "var(--button-text-color)",
 							border: "1px solid var(--border-color)",
-							borderRadius: "0.55rem"
+							borderRadius: "8.8px"
 						}
 					}
 				})}>

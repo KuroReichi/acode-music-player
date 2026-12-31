@@ -90,7 +90,7 @@ export default function LibraryTree({
 						}}>
 						<Icon
 							name="help"
-							size="1rem"
+							size="16px"
 							color="var(--color-warning)"
 						/>
 					</span>

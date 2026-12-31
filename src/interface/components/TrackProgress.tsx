@@ -16,7 +16,7 @@ export function TrackProgress(): React.JSX.Element {
 				flexDirection: "column",
 				justifyContent: "center",
 				alignItems: "center",
-				gap: "0.15rem",
+				gap: "2.4px",
 				"input": {
 					width: "100% !important",
 					height: "auto !important",
@@ -31,7 +31,7 @@ export function TrackProgress(): React.JSX.Element {
 					flexDirection: "row",
 					justifyContent: "space-between",
 					alignItems: "center",
-					fontSize: "1rem",
+					fontSize: "16px",
 					fontVariant: "contextual"
 				}
 			})}>

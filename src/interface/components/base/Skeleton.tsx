@@ -26,7 +26,7 @@ export function Skeleton({
 	const resolvedWidth = width ?? (variant === "circular" ? 40 : "100%");
 	const resolvedHeight =
 		height ??
-		(variant === "circular" ? resolvedWidth : variant === "rectangle" ? "auto" : "1rem");
+		(variant === "circular" ? resolvedWidth : variant === "rectangle" ? "auto" : "16px");
 
 	const shimmer = keyframes({
 		"0%": {

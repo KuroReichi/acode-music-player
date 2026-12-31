@@ -54,7 +54,7 @@ const artworkSeekBadgeClass = css`
 	flex-direction: column !important;
 	align-items: center !important;
 	justify-content: center !important;
-	gap: 0.4rem !important;
+	gap: 6.4px !important;
 	border: none !important;
 	border-radius: 0 !important;
 	background: radial-gradient(
@@ -65,13 +65,13 @@ const artworkSeekBadgeClass = css`
 	) !important;
 
 	& svg {
-		width: 1.55rem !important;
-		height: 1.55rem !important;
+		width: 24.8px !important;
+		height: 24.8px !important;
 		color: #fff !important;
 	}
 
 	& strong {
-		font-size: 0.78rem !important;
+		font-size: 12.48px !important;
 		font-weight: 500 !important;
 		line-height: 1 !important;
 		color: #fff !important;
@@ -81,35 +81,35 @@ const artworkSeekBadgeClass = css`
 
 const artworkBoostBadgeClass = css`
 	display: flex !important;
-	min-width: 6.5rem !important;
-	min-height: 5.5rem !important;
+	min-width: 104px !important;
+	min-height: 88px !important;
 	flex-direction: column !important;
 	align-items: center !important;
 	justify-content: center !important;
-	gap: 0.3rem !important;
-	padding: 0.75rem 1rem !important;
+	gap: 4.8px !important;
+	padding: 12px 16px !important;
 	border: 1px solid rgba(255, 255, 255, 0.2) !important;
-	border-radius: 1.25rem !important;
+	border-radius: 20px !important;
 	background: rgba(0, 0, 0, 0.68) !important;
 	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28) !important;
 	backdrop-filter: blur(10px) !important;
 	-webkit-backdrop-filter: blur(10px) !important;
 
 	& svg {
-		width: 1.35rem !important;
-		height: 1.35rem !important;
+		width: 21.6px !important;
+		height: 21.6px !important;
 		color: #fff !important;
 	}
 
 	& strong {
-		font-size: 1.6rem !important;
+		font-size: 25.6px !important;
 		font-weight: 700 !important;
 		line-height: 1 !important;
 		color: #fff !important;
 	}
 
 	& span {
-		font-size: 0.72rem !important;
+		font-size: 11.52px !important;
 		font-weight: 600 !important;
 		color: rgba(255, 255, 255, 0.82) !important;
 	}
@@ -124,7 +124,7 @@ const artworkFrameClass = css`
 	height: auto !important;
 	aspect-ratio: 1 / 1 !important;
 	overflow: hidden !important;
-	border-radius: 1.5rem !important;
+	border-radius: 24px !important;
 	touch-action: manipulation;
 	user-select: none;
 	-webkit-user-select: none;
@@ -270,7 +270,7 @@ export default (): PageRegistration => {
 							minHeight: "0 !important",
 							minWidth: 0,
 							overflow: "hidden",
-							gap: "0.75rem",
+							gap: "12px",
 							boxSizing: "border-box"
 						})}>
 						<div
@@ -283,9 +283,9 @@ export default (): PageRegistration => {
 								overflowX: "hidden",
 								overflowY: "auto",
 								overscrollBehavior: "contain",
-								gap: "0.75rem",
+								gap: "12px",
 								boxSizing: "border-box",
-								padding: "1rem",
+								padding: "16px",
 								...(orientation === "landscape" && {
 									justifyContent: "center"
 								}),
@@ -331,7 +331,7 @@ export default (): PageRegistration => {
 													? "fast_rewind"
 													: "fast_forward"
 											}
-											size="1.8rem"
+											size="28.8px"
 											color="#fff"
 										/>
 										<strong>
@@ -351,7 +351,7 @@ export default (): PageRegistration => {
 									<div className={artworkBoostBadgeClass}>
 										<Icon
 											name="speed"
-											size="1.35rem"
+											size="21.6px"
 											color="#fff"
 										/>
 										<strong>{tracks.artworkHoldPlaybackRate}×</strong>
@@ -380,7 +380,7 @@ export default (): PageRegistration => {
 										}}>
 										<Icon
 											name="music_note_2"
-											size="2rem"
+											size="32px"
 											color="var(--primary-text-color)"
 										/>
 									</div>
@@ -399,19 +399,19 @@ export default (): PageRegistration => {
 								flexWrap: "nowrap",
 								justifyContent: "center",
 								alignItems: "flex-start",
-								marginTop: "0.5rem",
-								gap: "0.5rem",
+								marginTop: "8px",
+								gap: "8px",
 								color: "var(--primary-text-color)",
 								"span": {
 									display: "block",
 									maxWidth: "80%",
-									fontSize: "1rem",
+									fontSize: "16px",
 									lineHeight: 1,
 									overflow: "hidden",
 									whiteSpace: "nowrap",
 									textOverflow: "ellipsis",
 									"&:last-child": {
-										fontSize: "0.8rem",
+										fontSize: "12.8px",
 										opacity: 0.7
 									}
 								}
@@ -431,7 +431,7 @@ export default (): PageRegistration => {
 								boxSizing: "border-box",
 								flexDirection: "column",
 								flexWrap: "nowrap",
-								gap: "0.75rem"
+								gap: "12px"
 							})}>
 							<TrackProgress />
 							<PlayerControls />

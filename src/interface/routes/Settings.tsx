@@ -26,7 +26,7 @@ const styles = {
 		boxSizing: "border-box",
 		justifyContent: "flex-start",
 		alignItems: "center",
-		padding: "1rem",
+		padding: "16px",
 		"h2": {
 			display: "flex",
 			flex: "1 1 auto",
@@ -35,10 +35,10 @@ const styles = {
 			flexDirection: "row",
 			alignItems: "center",
 			justifyContent: "flex-start",
-			gap: "0.5rem",
+			gap: "8px",
 			margin: 0,
 			overflow: "hidden",
-			fontSize: "1.15rem",
+			fontSize: "18.4px",
 			fontWeight: 600,
 			whiteSpace: "nowrap",
 			textOverflow: "ellipsis",
@@ -51,33 +51,33 @@ const styles = {
 	divider: css({
 		width: "100%",
 		flex: "0 0 auto",
-		borderBottom: "0.1rem solid var(--border-color)"
+		borderBottom: "1.6px solid var(--border-color)"
 	}),
 	content: css({
 		display: "flex",
 		width: "100%",
-		maxWidth: "42rem",
+		maxWidth: "672px",
 		flex: "0 0 auto !important",
 		flexDirection: "column",
 		alignSelf: "stretch",
 		minHeight: 0,
 		height: "auto !important",
-		gap: "1rem",
+		gap: "16px",
 		boxSizing: "border-box",
 		margin: "0 auto",
-		padding: "1rem"
+		padding: "16px"
 	}),
 	intro: css({
 		display: "flex",
 		flexDirection: "column",
-		gap: "0.25rem",
-		marginBottom: "0.1rem",
+		gap: "4px",
+		marginBottom: "1.6px",
 		"strong": {
-			fontSize: "0.95rem",
+			fontSize: "15.2px",
 			fontWeight: 600
 		},
 		"span": {
-			fontSize: "0.8rem",
+			fontSize: "12.8px",
 			lineHeight: 1.4,
 			color: "var(--text-color)",
 			opacity: 0.75
@@ -90,21 +90,21 @@ const styles = {
 		justifyContent: "flex-start",
 		minHeight: "0 !important",
 		height: "auto !important",
-		gap: "0.35rem",
-		padding: "1rem",
+		gap: "5.6px",
+		padding: "16px",
 		border: "1px solid var(--border-color)",
-		borderRadius: "0.8rem",
+		borderRadius: "12.8px",
 		background: "var(--secondary-color)",
 		"h2": {
 			margin: 0,
-			fontSize: "0.98rem",
+			fontSize: "15.68px",
 			fontWeight: 600
 		},
 		"> p": {
-			margin: "0.1rem 0 0.35rem",
+			margin: "1.6px 0 5.6px",
 			color: "var(--text-color)",
 			opacity: 0.7,
-			fontSize: "0.78rem",
+			fontSize: "12.48px",
 			lineHeight: 1.45
 		}
 	}),
@@ -116,8 +116,8 @@ const styles = {
 		alignItems: "center",
 		justifyContent: "space-between",
 		flexWrap: "wrap",
-		gap: "0.75rem 1rem",
-		padding: "0.8rem 0",
+		gap: "12px 16px",
+		padding: "12.8px 0",
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
 			borderTop: "none"
@@ -131,8 +131,8 @@ const styles = {
 		flexDirection: "column",
 		justifyContent: "flex-start",
 		alignItems: "stretch",
-		gap: "0.55rem",
-		padding: "0.7rem 0",
+		gap: "8.8px",
+		padding: "11.2px 0",
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
 			borderTop: "none"
@@ -147,13 +147,13 @@ const styles = {
 		display: "flex",
 		minWidth: 0,
 		flexDirection: "column",
-		gap: "0.2rem",
+		gap: "3.2px",
 		"strong": {
-			fontSize: "0.88rem",
+			fontSize: "14.08px",
 			fontWeight: 600
 		},
 		"span": {
-			fontSize: "0.76rem",
+			fontSize: "12.16px",
 			lineHeight: 1.4,
 			color: "var(--text-color)",
 			opacity: 0.72
@@ -161,21 +161,21 @@ const styles = {
 	}),
 	toggle: css({
 		display: "flex",
-		width: "3rem",
-		height: "1.7rem",
+		width: "48px",
+		height: "27.2px",
 		flex: "0 0 auto",
 		alignItems: "center",
-		padding: "0.2rem",
+		padding: "3.2px",
 		border: "none",
-		borderRadius: "2rem",
+		borderRadius: "32px",
 		background: "color-mix(in srgb, var(--primary-text-color) 25%, transparent)",
 		cursor: "pointer",
 		transition: "background 150ms ease",
 		"&::after": {
 			content: '""',
 			display: "block",
-			width: "1.3rem",
-			height: "1.3rem",
+			width: "20.8px",
+			height: "20.8px",
 			borderRadius: "50%",
 			background: "white",
 			transition: "transform 150ms ease"
@@ -184,7 +184,7 @@ const styles = {
 			background: "var(--active-color)"
 		},
 		"&[aria-pressed=true]::after": {
-			transform: "translateX(1.3rem)"
+			transform: "translateX(20.8px)"
 		},
 		"&:focus-visible": {
 			outline: "2px solid var(--active-color)",
@@ -199,23 +199,23 @@ const styles = {
 		gap: 0,
 		overflow: "hidden",
 		border: "1px solid color-mix(in srgb, var(--primary-text-color) 14%, transparent)",
-		borderRadius: "0.65rem",
+		borderRadius: "10.4px",
 		background: "color-mix(in srgb, var(--primary-text-color) 5%, transparent)"
 	}),
 	choiceButton: css({
 		display: "flex",
 		width: "100%",
 		minWidth: 0,
-		minHeight: "2.35rem",
+		minHeight: "37.6px",
 		justifyContent: "center",
 		alignItems: "center",
-		padding: "0.5rem 0.1rem",
+		padding: "8px 1.6px",
 		border: "none",
 		borderRight: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
 		borderRadius: 0,
 		background: "transparent",
 		color: "var(--primary-text-color)",
-		fontSize: "0.72rem",
+		fontSize: "11.52px",
 		fontWeight: 500,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
@@ -244,7 +244,7 @@ const styles = {
 		width: "100%",
 		minWidth: 0,
 		alignItems: "center",
-		gap: "0.8rem",
+		gap: "12.8px",
 		"input[type=range]": {
 			display: "block !important",
 			width: "100% !important",
@@ -256,9 +256,9 @@ const styles = {
 			cursor: "pointer !important"
 		},
 		"output": {
-			minWidth: "3.6rem",
+			minWidth: "57.6px",
 			color: "var(--primary-text-color)",
-			fontSize: "0.78rem",
+			fontSize: "12.48px",
 			fontVariantNumeric: "tabular-nums",
 			textAlign: "center",
 			whiteSpace: "nowrap"
