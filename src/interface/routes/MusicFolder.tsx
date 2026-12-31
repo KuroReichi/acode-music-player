@@ -88,7 +88,7 @@ export default (): PageRegistration => {
 							})}>
 							<h2>
 								<Icon name="newsstand" />
-								Library
+								<span>Library</span>
 							</h2>
 							<div
 								className={css({

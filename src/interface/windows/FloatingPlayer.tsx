@@ -50,9 +50,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 
 	const tracks = useTracks();
 	const currentTrack = tracks.currentTrack;
-	const progress = tracks.duration > 0
-		? Math.min(100, Math.max(0, (tracks.currentTime / tracks.duration) * 100))
-		: 0;
+	const progress =
+		tracks.duration > 0
+			? Math.min(100, Math.max(0, (tracks.currentTime / tracks.duration) * 100))
+			: 0;
 
 	React.useEffect(() => {
 		const element = windowRef.current;
@@ -62,9 +63,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 			if (minimized) {
 				const normalSize = normalSizeRef.current;
 				const nextBubble = {
-					x: minimizedEdge === "left"
-						? WINDOW_MARGIN
-						: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
+					x:
+						minimizedEdge === "left"
+							? WINDOW_MARGIN
+							: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
 					y: clamp(
 						bubblePositionRef.current.y,
 						WINDOW_MARGIN,
@@ -76,9 +78,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				if (normalSize) {
 					const nextNormalPosition = clampPosition(
 						{
-							x: minimizedEdge === "left"
-								? WINDOW_MARGIN
-								: window.innerWidth - normalSize.width - WINDOW_MARGIN,
+							x:
+								minimizedEdge === "left"
+									? WINDOW_MARGIN
+									: window.innerWidth - normalSize.width - WINDOW_MARGIN,
 							y: nextBubble.y
 						},
 						normalSize.width,
@@ -196,18 +199,22 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 						const edge: FloatingEdge =
 							bubble.x + BUBBLE_SIZE / 2 < window.innerWidth / 2 ? "left" : "right";
 						const dockedBubble = {
-							x: edge === "left"
-								? WINDOW_MARGIN
-								: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
+							x:
+								edge === "left"
+									? WINDOW_MARGIN
+									: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN,
 							y: bubble.y
 						};
 						const normalSize = normalSizeRef.current;
 						const nextNormalPosition = normalSize
 							? clampPosition(
 									{
-										x: edge === "left"
-											? WINDOW_MARGIN
-											: window.innerWidth - normalSize.width - WINDOW_MARGIN,
+										x:
+											edge === "left"
+												? WINDOW_MARGIN
+												: window.innerWidth -
+													normalSize.width -
+													WINDOW_MARGIN,
 										y: bubble.y
 									},
 									normalSize.width,
@@ -258,9 +265,8 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const bounds = windowRef.current?.getBoundingClientRect();
 		if (bounds) {
 			const edge = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right";
-			const bubbleLeft = edge === "left"
-				? WINDOW_MARGIN
-				: window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
+			const bubbleLeft =
+				edge === "left" ? WINDOW_MARGIN : window.innerWidth - BUBBLE_SIZE - WINDOW_MARGIN;
 			const bubbleTop = clamp(
 				bounds.top,
 				WINDOW_MARGIN,
@@ -289,7 +295,11 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const bounds = windowRef.current?.getBoundingClientRect();
 		const normalSize = normalSizeRef.current;
 		if (bounds && normalSize) {
-			const nextPosition = clampPosition(positionRef.current, normalSize.width, normalSize.height);
+			const nextPosition = clampPosition(
+				positionRef.current,
+				normalSize.width,
+				normalSize.height
+			);
 			const offsetX = bounds.left - nextPosition.x;
 			positionRef.current = nextPosition;
 			setPosition(nextPosition);
@@ -319,9 +329,8 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 					top: position.y
 				}),
 		"--floating-player-offset-x": `${motionOffsetX}px`,
-		"--floating-player-transform-origin": minimizedEdge === "right"
-			? "right center"
-			: "left center"
+		"--floating-player-transform-origin":
+			minimizedEdge === "right" ? "right center" : "left center"
 	};
 
 	return (
@@ -344,15 +353,24 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 				data-minimized={minimized}
 				data-has-artwork={Boolean(currentTrack?.artworkUrl)}>
 				{currentTrack?.artworkUrl && (
-					<img src={currentTrack.artworkUrl} alt="" draggable={false} />
+					<img
+						src={currentTrack.artworkUrl}
+						alt=""
+						draggable={false}
+					/>
 				)}
 			</div>
-			<div className={styles.shade} data-minimized={minimized} />
-			<div className={styles.content} data-minimized={minimized}>
+			<div
+				className={styles.shade}
+				data-minimized={minimized}
+			/>
+			<div
+				className={styles.content}
+				data-minimized={minimized}>
 				<header className={styles.header}>
 					<div className={styles.brand}>
-						<span>Music</span>
 						<MusicWave playing={tracks.isPlaying} />
+						<span>Music</span>
 					</div>
 					<div className={styles.actions}>
 						<button
@@ -360,23 +378,37 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							type="button"
 							aria-label="Minimize floating player"
 							onClick={minimize}>
-							<Icon name="minimize" size="0.9rem" />
+							<Icon
+								name="bubble"
+								size="0.9rem"
+							/>
 						</button>
 						<button
 							className={styles.button}
 							type="button"
 							aria-label="Close floating player"
 							onClick={close}>
-							<Icon name="close" size="0.9rem" />
+							<Icon
+								name="close"
+								size="0.9rem"
+							/>
 						</button>
 					</div>
 				</header>
 				<div className={styles.track}>
 					<div className={styles.artwork}>
 						{currentTrack?.artworkUrl ? (
-							<img src={currentTrack.artworkUrl} alt="" draggable={false} />
+							<img
+								src={currentTrack.artworkUrl}
+								alt=""
+								draggable={false}
+							/>
 						) : (
-							<Icon name="music_note_2" color="var(--active-color)" size="1.25rem" />
+							<Icon
+								name="music_note_2"
+								color="var(--active-color)"
+								size="1.25rem"
+							/>
 						)}
 					</div>
 					<div className={styles.metadata}>
@@ -390,7 +422,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							aria-label="Previous track"
 							disabled={!currentTrack}
 							onClick={tracks.playPrevious}>
-							<Icon name="skip_previous" size="1rem" />
+							<Icon
+								name="skip_previous"
+								size="1rem"
+							/>
 						</button>
 						<button
 							className={styles.button}
@@ -399,7 +434,10 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							aria-pressed={tracks.isPlaying}
 							disabled={!currentTrack}
 							onClick={tracks.togglePlayback}>
-							<Icon name={tracks.isPlaying ? "pause" : "play_arrow"} size="1rem" />
+							<Icon
+								name={tracks.isPlaying ? "pause" : "play_arrow"}
+								size="1rem"
+							/>
 						</button>
 						<button
 							className={styles.button}
@@ -407,11 +445,16 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 							aria-label="Next track"
 							disabled={!currentTrack}
 							onClick={tracks.playNext}>
-							<Icon name="skip_next" size="1rem" />
+							<Icon
+								name="skip_next"
+								size="1rem"
+							/>
 						</button>
 					</div>
 				</div>
-				<div className={styles.progress} aria-label="Playback progress">
+				<div
+					className={styles.progress}
+					aria-label="Playback progress">
 					<span style={{ width: `${progress}%` }} />
 				</div>
 			</div>
@@ -434,10 +477,34 @@ function MusicWave({ playing }: { playing: boolean }): React.JSX.Element {
 			data-playing={playing}
 			viewBox="0 0 22 14"
 			aria-hidden="true">
-			<rect x="1" y="3" width="3" height="8" rx="1.5" />
-			<rect x="6" y="1" width="3" height="12" rx="1.5" />
-			<rect x="11" y="4" width="3" height="6" rx="1.5" />
-			<rect x="16" y="2" width="3" height="10" rx="1.5" />
+			<rect
+				x="1"
+				y="3"
+				width="3"
+				height="8"
+				rx="1.5"
+			/>
+			<rect
+				x="6"
+				y="1"
+				width="3"
+				height="12"
+				rx="1.5"
+			/>
+			<rect
+				x="11"
+				y="4"
+				width="3"
+				height="6"
+				rx="1.5"
+			/>
+			<rect
+				x="16"
+				y="2"
+				width="3"
+				height="10"
+				rx="1.5"
+			/>
 		</svg>
 	);
 }
@@ -471,8 +538,16 @@ function clampPosition(
 	height: number
 ): FloatingPosition {
 	return {
-		x: clamp(position.x, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, window.innerWidth - width - WINDOW_MARGIN)),
-		y: clamp(position.y, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, window.innerHeight - height - WINDOW_MARGIN))
+		x: clamp(
+			position.x,
+			WINDOW_MARGIN,
+			Math.max(WINDOW_MARGIN, window.innerWidth - width - WINDOW_MARGIN)
+		),
+		y: clamp(
+			position.y,
+			WINDOW_MARGIN,
+			Math.max(WINDOW_MARGIN, window.innerHeight - height - WINDOW_MARGIN)
+		)
 	};
 }
 

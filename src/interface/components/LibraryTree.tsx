@@ -14,7 +14,7 @@ const indentGuideClass = css({
 		position: "absolute",
 		top: 0,
 		bottom: 0,
-		left: "1.5rem",
+		left: "16.5px",
 		borderLeft: "1.5px solid var(--border-color)",
 		pointerEvents: "none"
 	}
