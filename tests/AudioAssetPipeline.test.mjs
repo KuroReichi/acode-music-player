@@ -151,7 +151,7 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(styles, /brightness\(0\.52\)/);
 	assert.match(styles, /background: rgba\(0, 0, 0, 0\.46\) !important/);
 	assert.match(styles, /backdrop-filter: blur\(8px\) !important/);
-	assert.match(source, /const expandedLeft = edge === "left"/);
+	assert.match(source, /const bubbleLeft = edge === "left"/);
 	assert.match(source, /normalSize\.width - WINDOW_MARGIN/);
 	assert.match(styles, /&\[data-minimized="true"\] \{\s*opacity: 1 !important/);
 	assert.doesNotMatch(source, /page\.setActivePageIndex/);
