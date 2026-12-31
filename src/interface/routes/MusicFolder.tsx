@@ -7,6 +7,8 @@ import type { PageRegistration } from "src/types/PageDefinition";
 import type { AudioFileReference } from "src/media/AudioFileReference";
 import type { LibraryItem } from "src/types/LibraryItem";
 
+type LibraryActionsMode = "full" | "icons" | "menu";
+
 export default (): PageRegistration => {
 	return {
 		page: {
@@ -19,14 +21,16 @@ export default (): PageRegistration => {
 				const [orientation] = useOrientation();
 				const headerRef = React.useRef<HTMLDivElement>(null);
 				const titleRef = React.useRef<HTMLHeadingElement>(null);
-				const measurementRef = React.useRef<HTMLDivElement>(null);
-				const [compactActions, setCompactActions] = React.useState(false);
+				const fullActionsMeasurementRef = React.useRef<HTMLDivElement>(null);
+				const iconActionsMeasurementRef = React.useRef<HTMLDivElement>(null);
+				const [actionsMode, setActionsMode] = React.useState<LibraryActionsMode>("full");
 
 				React.useLayoutEffect(() => {
 					const header = headerRef.current;
 					const title = titleRef.current;
-					const measurement = measurementRef.current;
-					if (!header || !title || !measurement) return;
+					const fullActionsMeasurement = fullActionsMeasurementRef.current;
+					const iconActionsMeasurement = iconActionsMeasurementRef.current;
+					if (!header || !title || !fullActionsMeasurement || !iconActionsMeasurement) return;
 
 					const updateLayout = () => {
 						const headerStyle = window.getComputedStyle(header);
@@ -36,20 +40,30 @@ export default (): PageRegistration => {
 							parseFloat(headerStyle.paddingRight);
 						const gap = parseFloat(headerStyle.columnGap) || 0;
 						const minimumTitleWidth = parseFloat(titleStyle.minWidth) || 0;
-						const fullActionsWidth = measurement.getBoundingClientRect().width;
-						const requiredWidth =
-							padding + gap + minimumTitleWidth + fullActionsWidth;
-						const nextCompact =
-							orientation === "portrait" && header.clientWidth < requiredWidth;
-						setCompactActions((current) =>
-							current === nextCompact ? current : nextCompact
+						const availableActionsWidth =
+							header.clientWidth - padding - gap - minimumTitleWidth;
+						const fullActionsWidth =
+							fullActionsMeasurement.getBoundingClientRect().width;
+						const iconActionsWidth =
+							iconActionsMeasurement.getBoundingClientRect().width;
+
+						const nextMode: LibraryActionsMode =
+							orientation === "portrait" && fullActionsWidth <= availableActionsWidth
+								? "full"
+								: iconActionsWidth <= availableActionsWidth
+									? "icons"
+									: "menu";
+
+						setActionsMode((current) =>
+							current === nextMode ? current : nextMode
 						);
 					};
 
 					const resizeObserver = new ResizeObserver(updateLayout);
 					resizeObserver.observe(header);
 					resizeObserver.observe(title);
-					resizeObserver.observe(measurement);
+					resizeObserver.observe(fullActionsMeasurement);
+					resizeObserver.observe(iconActionsMeasurement);
 					updateLayout();
 
 					return () => resizeObserver.disconnect();
@@ -150,49 +164,83 @@ export default (): PageRegistration => {
 									justifyContent: "flex-end",
 									gap: "0.5rem",
 									width: "max-content",
-									minWidth: 0,
-									overflow: "visible",
-									overscrollBehaviorX: "contain",
-									scrollbarWidth: "none",
-									"&::-webkit-scrollbar": { display: "none" }
+									minWidth: 0
 								})}>
-								<button
-									aria-label="Add Folder"
-									onClick={() => void library.addLibraryItem("folder")}>
-									<i className="icon folder-add" />
-									{orientation === "portrait" && !compactActions && <span>Add Folder</span>}
-								</button>
-								<button
-									aria-label="Add File"
-									onClick={() => void library.addLibraryItem("file")}>
-									<i className="icon document-add" />
-									{orientation === "portrait" && !compactActions && <span>Add File</span>}
-								</button>
+								{actionsMode === "menu" ? (
+									<button
+										type="button"
+										aria-label="Add to Library"
+										title="Add to Library"
+										onClick={(event) =>
+											showLibraryAddMenu(event.currentTarget, library.addLibraryItem)
+										}>
+										<i className="icon add" />
+									</button>
+								) : (
+									<>
+										<button
+											aria-label="Add Folder"
+											onClick={() => void library.addLibraryItem("folder")}>
+											<i className="icon folder-add" />
+											{actionsMode === "full" && <span>Add Folder</span>}
+										</button>
+										<button
+											aria-label="Add File"
+											onClick={() => void library.addLibraryItem("file")}>
+											<i className="icon document-add" />
+											{actionsMode === "full" && <span>Add File</span>}
+										</button>
+									</>
+								)}
 							</div>
 							<div
-								ref={measurementRef}
 								aria-hidden="true"
 								className={css({
 									position: "absolute",
 									left: "-10000px",
 									top: 0,
 									display: "flex",
-									flexDirection: "row",
-									flexWrap: "nowrap",
-									alignItems: "center",
+									flexDirection: "column",
 									gap: "0.5rem",
-									width: "max-content",
 									visibility: "hidden",
 									pointerEvents: "none"
 								})}>
-								<button type="button" tabIndex={-1}>
-									<i className="icon folder-add" />
-									<span>Add Folder</span>
-								</button>
-								<button type="button" tabIndex={-1}>
-									<i className="icon document-add" />
-									<span>Add File</span>
-								</button>
+								<div
+									ref={fullActionsMeasurementRef}
+									className={css({
+										display: "flex",
+										flexDirection: "row",
+										flexWrap: "nowrap",
+										alignItems: "center",
+										gap: "0.5rem",
+										width: "max-content"
+									})}>
+									<button type="button" tabIndex={-1}>
+										<i className="icon folder-add" />
+										<span>Add Folder</span>
+									</button>
+									<button type="button" tabIndex={-1}>
+										<i className="icon document-add" />
+										<span>Add File</span>
+									</button>
+								</div>
+								<div
+									ref={iconActionsMeasurementRef}
+									className={css({
+										display: "flex",
+										flexDirection: "row",
+										flexWrap: "nowrap",
+										alignItems: "center",
+										gap: "0.5rem",
+										width: "max-content"
+									})}>
+									<button type="button" tabIndex={-1}>
+										<i className="icon folder-add" />
+									</button>
+									<button type="button" tabIndex={-1}>
+										<i className="icon document-add" />
+									</button>
+								</div>
 							</div>
 						</div>
 						<div style={{ border: "0.1rem solid var(--border-color)" }} />
@@ -251,4 +299,27 @@ function collectLibraryAudioFiles(item: LibraryItem): AudioFileReference[] {
 		];
 	}
 	return (item.children ?? []).flatMap(collectLibraryAudioFiles);
+}
+
+function showLibraryAddMenu(
+	button: HTMLButtonElement,
+	addLibraryItem: (type: "folder" | "file") => void
+): void {
+	const bounds = button.getBoundingClientRect();
+	const menu = acode.require("contextmenu")({
+		top: bounds.bottom,
+		right: window.innerWidth - bounds.right,
+		transformOrigin: "top right",
+		items: [
+			["Add Folder", "folder"],
+			["Add File", "file"]
+		],
+		onselect: (action) => {
+			const selectedAction = String(action);
+			if (selectedAction === "folder" || selectedAction === "file") {
+				addLibraryItem(selectedAction);
+			}
+		}
+	});
+	menu.show();
 }
