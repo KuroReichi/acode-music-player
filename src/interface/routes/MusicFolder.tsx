@@ -66,6 +66,7 @@ export default (): PageRegistration => {
 							className={css({
 								display: "flex",
 								flexDirection: "row",
+								flexWrap: "wrap",
 								minWidth: 0,
 								boxSizing: "border-box",
 								justifyContent: "space-between",
@@ -74,16 +75,26 @@ export default (): PageRegistration => {
 								gap: "0.75rem",
 								"> h2": {
 									display: "flex",
-									flex: "1 1 auto",
+									flex: "1 1 7rem",
 									width: "auto",
-									minWidth: 0,
+									minWidth: "6.5rem",
 									flexDirection: "row",
 									alignItems: "center",
 									justifyContent: "flex-start",
 									gap: "0.5rem",
 									overflow: "hidden",
 									whiteSpace: "nowrap",
-									textOverflow: "ellipsis"
+									textOverflow: "ellipsis",
+									"> svg": {
+										flex: "0 0 auto",
+										width: "1.25rem",
+										height: "1.25rem"
+									},
+									"> span": {
+										minWidth: 0,
+										overflow: "hidden",
+										textOverflow: "ellipsis"
+									}
 								}
 							})}>
 							<h2>
@@ -95,15 +106,14 @@ export default (): PageRegistration => {
 									display: "flex",
 									flex: "0 1 auto",
 									flexDirection: "row",
-									flexWrap: "nowrap",
+									flexWrap: "wrap",
 									alignItems: "center",
 									justifyContent: "flex-end",
 									gap: "0.5rem",
 									width: "auto",
 									minWidth: 0,
-									maxWidth: "58%",
-									overflowX: "auto",
-									overflowY: "hidden",
+									maxWidth: "100%",
+									overflow: "visible",
 									overscrollBehaviorX: "contain",
 									scrollbarWidth: "none",
 									"&::-webkit-scrollbar": { display: "none" }
