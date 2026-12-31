@@ -8,6 +8,7 @@ export interface AudioPlayerLifecycleOptions {
 	activeSourceRef: React.RefObject<AudioSource | null>;
 	loadRequestRef: React.RefObject<number>;
 	navigateTrackRef: React.RefObject<(direction: -1 | 1, automatic?: boolean) => void>;
+	pauseWhenMutedRef: React.RefObject<boolean>;
 	setCurrentTime: React.Dispatch<React.SetStateAction<number>>;
 	setDuration: React.Dispatch<React.SetStateAction<number>>;
 	setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
@@ -25,6 +26,7 @@ export function useAudioPlayerLifecycle(
 		activeSourceRef,
 		loadRequestRef,
 		navigateTrackRef,
+		pauseWhenMutedRef,
 		setCurrentTime,
 		setDuration,
 		setIsPlaying,
@@ -49,7 +51,15 @@ export function useAudioPlayerLifecycle(
 				setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
 			}
 		};
-		const updatePlaying = () => setIsPlaying(!audio.paused);
+		const updatePlaying = () => {
+			setIsPlaying(!audio.paused);
+			if (pauseWhenMutedRef.current && !audio.paused && (audio.muted || audio.volume <= 0)) {
+				audio.pause();
+			}
+		};
+		const handleVolumeChange = () => {
+			if (pauseWhenMutedRef.current && (audio.muted || audio.volume <= 0)) audio.pause();
+		};
 		const handleEnded = () => {
 			if (!audio.ended || !isCurrentSource()) return;
 			setIsPlaying(false);
@@ -71,6 +81,7 @@ export function useAudioPlayerLifecycle(
 		audio.addEventListener("durationchange", updateDuration);
 		audio.addEventListener("play", updatePlaying);
 		audio.addEventListener("pause", updatePlaying);
+		audio.addEventListener("volumechange", handleVolumeChange);
 		audio.addEventListener("ended", handleEnded);
 		audio.addEventListener("error", handleError);
 
@@ -81,6 +92,7 @@ export function useAudioPlayerLifecycle(
 			audio.removeEventListener("durationchange", updateDuration);
 			audio.removeEventListener("play", updatePlaying);
 			audio.removeEventListener("pause", updatePlaying);
+			audio.removeEventListener("volumechange", handleVolumeChange);
 			audio.removeEventListener("ended", handleEnded);
 			audio.removeEventListener("error", handleError);
 			detachActiveSource(audio, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);

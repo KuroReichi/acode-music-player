@@ -14,6 +14,7 @@ interface QueueListProps {
 	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
 	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
 	onRemoveTrack: (trackId: string) => void;
+	onToggleFavorite: (trackId: string, favorite: boolean) => void;
 }
 
 export default function QueueList({
@@ -24,7 +25,8 @@ export default function QueueList({
 	onSelectTrack,
 	onMoveTrack,
 	onReorderTrack,
-	onRemoveTrack
+	onRemoveTrack,
+	onToggleFavorite
 }: QueueListProps): React.JSX.Element {
 	const { togglePlayback } = useTracks();
 	const { containerRef, dragState } = useQueueDrag(tracks, allTracks, onReorderTrack);
@@ -217,6 +219,11 @@ export default function QueueList({
 												icon: "play_arrow"
 											},
 											{
+												text: track.isFavorite ? "Remove Favorite" : "Add to Favorites",
+												value: "favorite",
+												icon: track.isFavorite ? "favorite" : "favorite_border"
+											},
+											{
 												text: "Move Up",
 												value: "move-up",
 												icon: "keyboard_arrow_up"
@@ -235,12 +242,15 @@ export default function QueueList({
 											.then((value) => {
 												switch (
 													value as
-														"play" | "move-up" | "move-down" | "delete"
+														"play" | "favorite" | "move-up" | "move-down" | "delete"
 												) {
 													default:
 														break;
 													case "play":
 														onSelectTrack(track.id);
+														break;
+													case "favorite":
+														onToggleFavorite(track.id, !track.isFavorite);
 														break;
 													case "move-up":
 														onMoveTrack(track.id, -1);

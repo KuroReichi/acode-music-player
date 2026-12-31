@@ -6,6 +6,7 @@ import { usePlayerPreferences } from "./PlayerControls";
 import type { PlayerPreferences } from "./PlayerControls";
 import { useTrackImporter } from "./TrackImport";
 import type { AudioFileReference } from "src/media/AudioFileReference";
+import Database from "src/database";
 
 interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	tracks: MusicTrack[];
@@ -15,22 +16,34 @@ interface TracksContextValue extends AudioPlayerState, PlayerPreferences {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
-	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[], preserveInputOrder?: boolean) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	moveTrack: (trackId: string, direction: -1 | 1) => void;
 	reorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
+	setTrackFavorite: (trackId: string, favorite: boolean) => void;
 	removeTrack: (trackId: string) => void;
 	clearTracks: () => void;
 }
 
+interface PersistedQueueTrack {
+	name: string;
+	url: string;
+	size?: number;
+	modifiedDate?: number;
+}
+
 const TracksContext = React.createContext<TracksContextValue | null>(null);
+const database = new Database();
 
 export function TracksProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
 	const [tracks, setTracks] = React.useState<MusicTrack[]>([]);
 	const [currentTrackId, setCurrentTrackId] = React.useState<string | null>(null);
 	const [error, setError] = React.useState<string | null>(null);
+	const [queueReady, setQueueReady] = React.useState(false);
 	const tracksRef = React.useRef(tracks);
 	const currentTrackIdRef = React.useRef(currentTrackId);
+	const previousTrackCountRef = React.useRef<number | null>(null);
+	const favoriteTrackIdsRef = React.useRef(readFavoriteTrackIds());
 	const preferences = usePlayerPreferences();
 
 	tracksRef.current = tracks;
@@ -41,9 +54,10 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		currentTrackIdRef,
 		setTracks,
 		setCurrentTrackId,
-		setError
+		setError,
+		preferences.queueOrdering,
+		favoriteTrackIdsRef
 	);
-	const repeatCurrentTrack = preferences.repeat;
 	const player = useAudioPlayer(
 		tracks,
 		currentTrackId,
@@ -51,9 +65,78 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		setCurrentTrackId,
 		setError,
 		preferences.shuffle,
-		repeatCurrentTrack,
-		preferences.playbackSpeed
+		preferences.repeat,
+		preferences.playbackSpeed,
+		preferences.shuffleOnlyUnplayedTracks,
+		preferences.pauseWhenMuted,
+		preferences.notifyNextSong
 	);
+
+	React.useEffect(() => {
+		let active = true;
+		const savedQueue =
+			preferences.saveQueueTracks === "disabled" ? [] : readSavedQueue();
+
+		void (async () => {
+			try {
+				if (savedQueue.length > 0) {
+					await importer.addFilesToQueue(savedQueue, true);
+				}
+			} catch (restoreError) {
+				console.error("Unable to restore the saved music queue", restoreError);
+			} finally {
+				if (active) setQueueReady(true);
+			}
+		})();
+
+		return () => {
+			active = false;
+		};
+	}, []);
+
+	React.useEffect(() => {
+		if (!queueReady) return;
+
+		const previousCount = previousTrackCountRef.current;
+		if (
+			previousCount === 0 &&
+			tracks.length > 0 &&
+			preferences.autoPlayFirstTrackAdded
+		) {
+			const firstTrackId = currentTrackIdRef.current ?? tracks[0].id;
+			void player.playTrack(firstTrackId);
+		}
+		previousTrackCountRef.current = tracks.length;
+	}, [tracks, queueReady, preferences.autoPlayFirstTrackAdded, player.playTrack]);
+
+	React.useEffect(() => {
+		if (!queueReady) return;
+
+		if (preferences.saveQueueTracks === "disabled") {
+			try {
+				database.delete("savedQueueTracks");
+			} catch (saveError) {
+				console.error("Unable to remove the saved queue", saveError);
+			}
+			return;
+		}
+
+		const tracksToSave = preferences.saveQueueTracks === "favorites"
+			? tracks.filter((track) => track.isFavorite)
+			: tracks;
+		const savedQueue: PersistedQueueTrack[] = tracksToSave.map((track) => ({
+			name: track.fileName || getFileName(track.url),
+			url: track.url,
+			...(Number.isFinite(track.size) ? { size: track.size } : {}),
+			...(Number.isFinite(track.modifiedDate) ? { modifiedDate: track.modifiedDate } : {})
+		}));
+
+		try {
+			database.set("savedQueueTracks", savedQueue);
+		} catch (saveError) {
+			console.error("Unable to save the music queue", saveError);
+		}
+	}, [queueReady, tracks, preferences.saveQueueTracks]);
 
 	const reorderTrack = React.useCallback(
 		(trackId: string, targetTrackId: string, placement: "before" | "after") => {
@@ -88,6 +171,25 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		},
 		[reorderTrack]
 	);
+
+	const setTrackFavorite = React.useCallback((trackId: string, favorite: boolean) => {
+		const nextFavoriteIds = new Set(favoriteTrackIdsRef.current);
+		if (favorite) nextFavoriteIds.add(trackId);
+		else nextFavoriteIds.delete(trackId);
+		favoriteTrackIdsRef.current = nextFavoriteIds;
+
+		try {
+			database.set("favoriteTrackIds", Array.from(nextFavoriteIds));
+		} catch (favoriteError) {
+			console.error("Unable to save favorite tracks", favoriteError);
+		}
+
+		const updatedTracks = tracksRef.current.map((track) =>
+			track.id === trackId ? { ...track, isFavorite: favorite } : track
+		);
+		tracksRef.current = updatedTracks;
+		setTracks(updatedTracks);
+	}, []);
 
 	const removeTrack = React.useCallback(
 		(trackId: string) => {
@@ -140,6 +242,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			addFolderToQueue: importer.addFolderToQueue,
 			moveTrack,
 			reorderTrack,
+			setTrackFavorite,
 			removeTrack,
 			clearTracks
 		}),
@@ -152,6 +255,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			error,
 			moveTrack,
 			reorderTrack,
+			setTrackFavorite,
 			removeTrack,
 			clearTracks
 		]
@@ -164,4 +268,56 @@ export function useTracks(): TracksContextValue {
 	const context = React.useContext(TracksContext);
 	if (!context) throw new Error("useTracks must be used within TracksProvider");
 	return context;
+}
+
+function readFavoriteTrackIds(): Set<string> {
+	try {
+		const value = database.get("favoriteTrackIds")?.data;
+		return Array.isArray(value) && value.every((entry) => typeof entry === "string")
+			? new Set(value)
+			: new Set();
+	} catch (error) {
+		console.error("Unable to read favorite tracks", error);
+		return new Set();
+	}
+}
+
+function readSavedQueue(): AudioFileReference[] {
+	try {
+		const value = database.get("savedQueueTracks")?.data;
+		if (!Array.isArray(value)) return [];
+		return value.flatMap((entry): AudioFileReference[] => {
+			if (
+				typeof entry !== "object" ||
+				entry === null ||
+				!("url" in entry) ||
+				!("name" in entry) ||
+				typeof entry.url !== "string" ||
+				typeof entry.name !== "string"
+			) {
+				return [];
+			}
+			return [{
+				url: entry.url,
+				name: entry.name,
+				...(typeof entry.size === "number" ? { size: entry.size } : {}),
+				...(typeof entry.modifiedDate === "number" ? { modifiedDate: entry.modifiedDate } : {}),
+				statResolved:
+					typeof entry.size === "number" && typeof entry.modifiedDate === "number"
+			}];
+		});
+	} catch (error) {
+		console.error("Unable to read the saved music queue", error);
+		return [];
+	}
+}
+
+function getFileName(url: string): string {
+	try {
+		const parsed = new URL(url);
+		const name = parsed.pathname.split("/").filter(Boolean).pop();
+		return name ? decodeURIComponent(name) : url;
+	} catch {
+		return url.split(/[\\/]/).filter(Boolean).pop() ?? url;
+	}
 }

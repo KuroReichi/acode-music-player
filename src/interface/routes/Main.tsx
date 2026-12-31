@@ -441,10 +441,11 @@ export default (): PageRegistration => {
 							<QueuePanel
 								tracks={tracks.tracks}
 								currentTrackId={tracks.currentTrack?.id ?? null}
-								onSelectTrack={(trackId) => void tracks.playTrack(trackId)}
+								onSelectTrack={(trackId) => void tracks.playTrack(trackId, tracks.playAudioWhenSelected)}
 								onMoveTrack={tracks.moveTrack}
 								onReorderTrack={tracks.reorderTrack}
 								onRemoveTrack={tracks.removeTrack}
+												onToggleFavorite={tracks.setTrackFavorite}
 							/>
 						)}
 					</div>

@@ -15,7 +15,7 @@ export interface AudioPlayerState {
 	currentTime: number;
 	duration: number;
 	isPlaying: boolean;
-	playTrack: (trackId: string) => Promise<void>;
+	playTrack: (trackId: string, autoPlay?: boolean) => Promise<void>;
 	togglePlayback: () => void;
 	seek: (time: number) => void;
 	seekBy: (offset: number) => void;
@@ -33,7 +33,10 @@ export function useAudioPlayer(
 	setError: React.Dispatch<React.SetStateAction<string | null>>,
 	shuffle: boolean,
 	repeatCurrentTrack: boolean,
-	playbackSpeed: number
+	playbackSpeed: number,
+	shuffleOnlyUnplayedTracks: boolean,
+	pauseWhenMuted: boolean,
+	notifyNextSong: boolean
 ): AudioPlayerState {
 	const [currentTime, setCurrentTime] = React.useState(0);
 	const [duration, setDuration] = React.useState(0);
@@ -44,6 +47,9 @@ export function useAudioPlayer(
 	const shuffleRef = React.useRef(shuffle);
 	const repeatCurrentTrackRef = React.useRef(repeatCurrentTrack);
 	const shuffleModeRef = React.useRef(shuffle);
+	const shuffleOnlyUnplayedRef = React.useRef(shuffleOnlyUnplayedTracks);
+	const pauseWhenMutedRef = React.useRef(pauseWhenMuted);
+	const notifyNextSongRef = React.useRef(notifyNextSong);
 	const shuffleCycleRef = React.useRef<ShuffleCycle>({ trackIds: [], currentIndex: -1 });
 	const loadedTrackIdRef = React.useRef<string | null>(null);
 	const loadedRequestIdRef = React.useRef<number | null>(null);
@@ -57,6 +63,9 @@ export function useAudioPlayer(
 	currentTrackIdRef.current = currentTrackId;
 	shuffleRef.current = shuffle;
 	repeatCurrentTrackRef.current = repeatCurrentTrack;
+	shuffleOnlyUnplayedRef.current = shuffleOnlyUnplayedTracks;
+	pauseWhenMutedRef.current = pauseWhenMuted;
+	notifyNextSongRef.current = notifyNextSong;
 
 	const audioRef = useAudioPlayerLifecycle({
 		currentTrackIdRef,
@@ -65,6 +74,7 @@ export function useAudioPlayer(
 		activeSourceRef,
 		loadRequestRef,
 		navigateTrackRef,
+		pauseWhenMutedRef,
 		setCurrentTime,
 		setDuration,
 		setIsPlaying,
@@ -75,6 +85,13 @@ export function useAudioPlayer(
 		const audio = audioRef.current;
 		if (audio) audio.playbackRate = playbackRateOverrideRef.current ?? playbackSpeed;
 	}, [playbackSpeed]);
+
+	React.useEffect(() => {
+		const audio = audioRef.current;
+		if (pauseWhenMuted && audio && (audio.muted || audio.volume <= 0)) {
+			audio.pause();
+		}
+	}, [pauseWhenMuted]);
 
 	const setPlaybackRateOverride = React.useCallback((rate: number | null) => {
 		const nextRate = rate === null
@@ -88,7 +105,7 @@ export function useAudioPlayer(
 	}, [playbackSpeed]);
 
 	const loadTrack = React.useCallback(
-		async (trackId: string) => {
+		async (trackId: string, autoPlay = true) => {
 			const track = tracksRef.current.find((item) => item.id === trackId);
 			const audio = audioRef.current;
 			if (!track || !audio) return;
@@ -132,6 +149,8 @@ export function useAudioPlayer(
 				return;
 			}
 
+			if (!autoPlay) return;
+
 			try {
 				await audio.play();
 			} catch (playError) {
@@ -160,16 +179,16 @@ export function useAudioPlayer(
 	);
 
 	const playTrack = React.useCallback(
-		(trackId: string) => {
+		(trackId: string, autoPlay = true) => {
 			if (!tracksRef.current.some((track) => track.id === trackId)) return Promise.resolve();
 			shuffleModeRef.current = shuffleRef.current;
-			shuffleCycleRef.current = shuffleRef.current
+			shuffleCycleRef.current = shuffleRef.current && shuffleOnlyUnplayedRef.current
 				? createShuffleCycle(
 						tracksRef.current.map((track) => track.id),
 						trackId
 					)
 				: { trackIds: [], currentIndex: -1 };
-			return loadTrack(trackId);
+			return loadTrack(trackId, autoPlay);
 		},
 		[loadTrack]
 	);
@@ -275,7 +294,8 @@ export function useAudioPlayer(
 				direction,
 				shuffleRef.current,
 				shuffleCycleRef.current,
-				shuffleModeRef.current
+				shuffleModeRef.current,
+				shuffleOnlyUnplayedRef.current
 			);
 			shuffleCycleRef.current = decision.shuffleCycle;
 			shuffleModeRef.current = shuffleRef.current;
@@ -292,6 +312,18 @@ export function useAudioPlayer(
 			) {
 				restartCurrentTrack();
 				return;
+			}
+
+			if (automatic && notifyNextSongRef.current) {
+				const nextTrack = tracksRef.current.find((track) => track.id === decision.trackId);
+				if (nextTrack) {
+					const artist = nextTrack.artist ? " — " + nextTrack.artist : "";
+					try {
+						acode.pushNotification("Up next", nextTrack.title + artist, { type: "info" });
+					} catch (notificationError) {
+						console.error("Unable to notify the next track", notificationError);
+					}
+				}
 			}
 
 			void loadTrack(decision.trackId);

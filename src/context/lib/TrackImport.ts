@@ -4,6 +4,7 @@ import type { AudioFileReference } from "src/media/AudioFileReference";
 import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import scanAudioFolder from "src/media/AudioScanner";
 import type { MusicTrack } from "src/types/MusicTrack";
+import type { QueueOrdering } from "./PlayerControls";
 import {
 	getEmptyImportMessage,
 	importAudioFiles,
@@ -19,7 +20,7 @@ export interface TrackImporterState {
 	addFile: () => Promise<void>;
 	addFolder: () => Promise<void>;
 	addFileToQueue: (file: AudioFileReference) => Promise<void>;
-	addFilesToQueue: (files: AudioFileReference[]) => Promise<void>;
+	addFilesToQueue: (files: AudioFileReference[], preserveInputOrder?: boolean) => Promise<void>;
 	addFolderToQueue: (folderUrl: string) => Promise<void>;
 	clearQueueAssets: () => void;
 	releaseTrackResources: (track: MusicTrack, retainedTracks: MusicTrack[]) => void;
@@ -30,7 +31,9 @@ export function useTrackImporter(
 	currentTrackIdRef: React.RefObject<string | null>,
 	setTracks: React.Dispatch<React.SetStateAction<MusicTrack[]>>,
 	setCurrentTrackId: React.Dispatch<React.SetStateAction<string | null>>,
-	setError: React.Dispatch<React.SetStateAction<string | null>>
+	setError: React.Dispatch<React.SetStateAction<string | null>>,
+	queueOrdering: QueueOrdering,
+	favoriteTrackIdsRef: React.RefObject<Set<string>>
 ): TrackImporterState {
 	const [isLoading, setIsLoading] = React.useState(false);
 	const artworkUrlsRef = React.useRef(new Set<string>());
@@ -40,6 +43,8 @@ export function useTrackImporter(
 	const importRequestIdRef = React.useRef(0);
 	const activeImportCountRef = React.useRef(0);
 	const mountedRef = React.useRef(true);
+	const queueOrderingRef = React.useRef(queueOrdering);
+	queueOrderingRef.current = queueOrdering;
 
 	const importState = React.useMemo<TrackImportBatchState>(
 		() => ({
@@ -53,9 +58,10 @@ export function useTrackImporter(
 			pendingTrackUrlsRef,
 			importGenerationRef,
 			importRequestIdRef,
-			mountedRef
+			mountedRef,
+			favoriteTrackIdsRef
 		}),
-		[tracksRef, currentTrackIdRef, setTracks, setCurrentTrackId, setError]
+		[tracksRef, currentTrackIdRef, setTracks, setCurrentTrackId, setError, favoriteTrackIdsRef]
 	);
 
 	React.useEffect(() => {
@@ -78,13 +84,13 @@ export function useTrackImporter(
 	}, []);
 
 	const addTracks = React.useCallback(
-		(files: AudioFileReference[], generation: number, scanErrorCount = 0) =>
-			importAudioFiles(files, generation, scanErrorCount, importState),
+		(files: AudioFileReference[], generation: number, scanErrorCount = 0, preserveInputOrder = false) =>
+			importAudioFiles(files, generation, scanErrorCount, importState, queueOrderingRef.current, preserveInputOrder),
 		[importState]
 	);
 
 	const addFilesToQueue = React.useCallback(
-		async (files: AudioFileReference[]) => {
+		async (files: AudioFileReference[], preserveInputOrder = false) => {
 			const generation = importGenerationRef.current;
 			beginLoading();
 			setError(null);
@@ -94,7 +100,7 @@ export function useTrackImporter(
 					setError("No playable audio files were found in the selection.");
 					return;
 				}
-				await addTracks(playableFiles, generation);
+				await addTracks(playableFiles, generation, 0, preserveInputOrder);
 			} catch (importError) {
 				console.error("Unable to add audio files to the queue", importError);
 				if (mountedRef.current && generation === importGenerationRef.current) {

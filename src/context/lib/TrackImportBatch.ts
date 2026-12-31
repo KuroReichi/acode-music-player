@@ -5,6 +5,7 @@ import type { AudioFileReference } from "src/media/AudioFileReference";
 import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
 import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import type { MusicTrack } from "src/types/MusicTrack";
+import type { QueueOrdering } from "./PlayerControls";
 
 export interface TrackImportBatchState {
 	tracksRef: React.RefObject<MusicTrack[]>;
@@ -18,13 +19,16 @@ export interface TrackImportBatchState {
 	importGenerationRef: React.RefObject<number>;
 	importRequestIdRef: React.RefObject<number>;
 	mountedRef: React.RefObject<boolean>;
+	favoriteTrackIdsRef: React.RefObject<Set<string>>;
 }
 
 export async function importAudioFiles(
 	files: AudioFileReference[],
 	generation: number,
 	scanErrorCount: number,
-	state: TrackImportBatchState
+	state: TrackImportBatchState,
+	queueOrdering: QueueOrdering,
+	preserveInputOrder = false
 ): Promise<void> {
 	if (!isImportActive(generation, state)) return;
 
@@ -57,7 +61,9 @@ export async function importAudioFiles(
 		return;
 	}
 
+	const preparedTracks: PreparedImportedTrack[] = [];
 	let addedCount = 0;
+	let tracksCommitted = false;
 	let metadataFailureCount = 0;
 	let preparationFailureCount = 0;
 
@@ -100,25 +106,21 @@ export async function importAudioFiles(
 				const track: MusicTrack = {
 					id: resolvedFile.url,
 					title: preparedAsset.metadata.title ?? getTrackTitle(resolvedFile.name),
+					fileName: resolvedFile.name,
+					size: resolvedFile.size,
+					modifiedDate: resolvedFile.modifiedDate,
 					url: resolvedFile.url,
 					playbackAssetKey: assetLease.assetKey,
 					artist: preparedAsset.metadata.artist,
 					album: preparedAsset.metadata.album,
-					artworkUrl
+					artworkUrl,
+					isFavorite: state.favoriteTrackIdsRef.current.has(resolvedFile.url)
 				};
 
-				const updatedTracks = [...state.tracksRef.current, track];
-				state.tracksRef.current = updatedTracks;
-				state.setTracks(updatedTracks);
-				state.assetLeasesRef.current.set(track.id, assetLease);
+				preparedTracks.push({ track, file: resolvedFile, lease: assetLease });
 				assetLease = null;
 				currentUrlKeys.add(normalizedUrl);
 				addedCount += 1;
-
-				if (!state.currentTrackIdRef.current) {
-					state.currentTrackIdRef.current = track.id;
-					state.setCurrentTrackId(track.id);
-				}
 			} catch (error) {
 				console.error("Unable to prepare audio file for playback", file.name, error);
 				assetLease?.release();
@@ -128,6 +130,32 @@ export async function importAudioFiles(
 
 			if (!isImportActive(generation, state)) break;
 			await yieldToEventLoop();
+		}
+
+		if (!isImportActive(generation, state)) {
+			releasePreparedTracks(preparedTracks, state);
+			return;
+		}
+
+		if (preparedTracks.length > 0) {
+			const orderedTracks = preserveInputOrder
+				? preparedTracks
+				: sortPreparedTracks(preparedTracks, queueOrdering);
+			const updatedTracks = [
+				...state.tracksRef.current,
+				...orderedTracks.map((entry) => entry.track)
+			];
+			state.tracksRef.current = updatedTracks;
+			state.setTracks(updatedTracks);
+			for (const entry of orderedTracks) {
+				state.assetLeasesRef.current.set(entry.track.id, entry.lease);
+			}
+			tracksCommitted = true;
+			if (!state.currentTrackIdRef.current) {
+				const firstTrack = orderedTracks[0].track;
+				state.currentTrackIdRef.current = firstTrack.id;
+				state.setCurrentTrackId(firstTrack.id);
+			}
 		}
 
 		if (!isImportActive(generation, state)) return;
@@ -150,6 +178,7 @@ export async function importAudioFiles(
 			)
 		);
 	} catch (importError) {
+		if (!tracksCommitted) releasePreparedTracks(preparedTracks, state);
 		console.error("Unable to import audio files", importError);
 		if (state.mountedRef.current && generation === state.importGenerationRef.current) {
 			state.setError("Unable to import the selected audio files.");
@@ -161,6 +190,66 @@ export async function importAudioFiles(
 			}
 		}
 	}
+}
+
+interface PreparedImportedTrack {
+	track: MusicTrack;
+	file: AudioFileReference;
+	lease: QueueAudioAssetLease;
+}
+
+function sortPreparedTracks(
+	entries: PreparedImportedTrack[],
+	ordering: QueueOrdering
+): PreparedImportedTrack[] {
+	const sorted = [...entries];
+	if (ordering === "random") {
+		for (let index = sorted.length - 1; index > 0; index -= 1) {
+			const randomIndex = Math.floor(Math.random() * (index + 1));
+			[sorted[index], sorted[randomIndex]] = [sorted[randomIndex], sorted[index]];
+		}
+		return sorted;
+	}
+
+	const compareText = (first: string, second: string) =>
+		first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
+	const compareByTitle = (first: PreparedImportedTrack, second: PreparedImportedTrack) =>
+		compareText(first.track.title, second.track.title) ||
+		compareText(first.track.artist ?? "", second.track.artist ?? "");
+	const compareByArtist = (first: PreparedImportedTrack, second: PreparedImportedTrack) =>
+		compareText(first.track.artist ?? "", second.track.artist ?? "") ||
+		compareText(first.track.title, second.track.title);
+
+	sorted.sort((first, second) => {
+		switch (ordering) {
+			case "title-desc":
+				return compareByTitle(second, first);
+			case "artist-asc":
+				return compareByArtist(first, second);
+			case "artist-desc":
+				return compareByArtist(second, first);
+			case "newest":
+				return (second.file.modifiedDate ?? 0) - (first.file.modifiedDate ?? 0) ||
+					compareByTitle(first, second);
+			case "oldest":
+				return (first.file.modifiedDate ?? 0) - (second.file.modifiedDate ?? 0) ||
+					compareByTitle(first, second);
+			default:
+				return compareByTitle(first, second);
+		}
+	});
+	return sorted;
+}
+
+function releasePreparedTracks(
+	entries: PreparedImportedTrack[],
+	state: TrackImportBatchState
+): void {
+	for (const entry of entries) {
+		entry.lease.release();
+		releaseArtworkUrl(entry.track.artworkUrl, state.artworkUrlsRef.current);
+	}
+	entries.length = 0;
 }
 
 export function getEmptyImportMessage(hasSupportedFiles: boolean, scanErrorCount: number): string {

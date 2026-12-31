@@ -32,11 +32,27 @@ export function getProgressionDecision(
 	direction: -1 | 1,
 	shuffle: boolean,
 	shuffleCycle: ShuffleCycle,
-	wasShuffleEnabled: boolean
+	wasShuffleEnabled: boolean,
+	shuffleOnlyUnplayedTracks = true
 ): ProgressionDecision {
 	const uniqueTrackIds = Array.from(new Set(trackIds));
 	if (uniqueTrackIds.length === 0) {
 		return { trackId: null, shuffleCycle: { trackIds: [], currentIndex: -1 } };
+	}
+
+	if (shuffle && !shuffleOnlyUnplayedTracks) {
+		const candidates = uniqueTrackIds.filter((trackId) => trackId !== currentTrackId);
+		if (candidates.length === 0) {
+			return {
+				trackId: uniqueTrackIds[0],
+				shuffleCycle: { trackIds: [], currentIndex: -1 }
+			};
+		}
+		const trackId = candidates[Math.floor(Math.random() * candidates.length)];
+		return {
+			trackId,
+			shuffleCycle: { trackIds: [], currentIndex: -1 }
+		};
 	}
 
 	if (!shuffle) {

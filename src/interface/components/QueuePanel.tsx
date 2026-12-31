@@ -11,6 +11,7 @@ interface QueuePanelProps {
 	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
 	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
 	onRemoveTrack: (trackId: string) => void;
+	onToggleFavorite: (trackId: string, favorite: boolean) => void;
 }
 
 export function QueuePanel({
@@ -19,7 +20,8 @@ export function QueuePanel({
 	onSelectTrack,
 	onMoveTrack,
 	onReorderTrack,
-	onRemoveTrack
+	onRemoveTrack,
+	onToggleFavorite
 }: QueuePanelProps): React.JSX.Element {
 	const [searchQuery, setSearchQuery] = React.useState("");
 	const query = searchQuery.trim().toLocaleLowerCase();
@@ -77,6 +79,7 @@ export function QueuePanel({
 				onMoveTrack={onMoveTrack}
 				onReorderTrack={onReorderTrack}
 				onRemoveTrack={onRemoveTrack}
+				onToggleFavorite={onToggleFavorite}
 			/>
 		</div>
 	);

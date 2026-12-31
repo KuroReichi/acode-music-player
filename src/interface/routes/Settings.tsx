@@ -3,490 +3,762 @@ import { css } from "@kuro/css";
 import { useTracks } from "src/context";
 import Icon from "@kuro/icon";
 import type { PageRegistration } from "src/types/PageDefinition";
+import type { QueueOrdering, SaveQueueTracksMode } from "src/context/lib/PlayerControls";
+
+type SettingsPageId = "playback" | "gestures" | "queue" | "general";
+
+interface SelectOption {
+	value: string;
+	text: string;
+	icon?: string;
+}
+
+interface SettingsCategory {
+	id: SettingsPageId;
+	title: string;
+	description: string;
+	icon: string;
+}
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 const ARTWORK_SEEK_INTERVALS = [3, 5, 10, 15] as const;
 const ARTWORK_HOLD_RATES = [1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
 
+const categories: Array<{ group: string; items: SettingsCategory[] }> = [
+	{
+		group: "Playback",
+		items: [
+			{
+				id: "playback",
+				title: "Playback",
+				description: "Speed, shuffle, repeat and playback behaviour.",
+				icon: "play_circle"
+			}
+		]
+	},
+	{
+		group: "Interaction",
+		items: [
+			{
+				id: "gestures",
+				title: "Artwork gestures",
+				description: "Configure seeking and press-and-hold actions.",
+				icon: "gesture"
+			}
+		]
+	},
+	{
+		group: "Queue",
+		items: [
+			{
+				id: "queue",
+				title: "Queue",
+				description: "Ordering, selection and saved queue tracks.",
+				icon: "queue_music"
+			}
+		]
+	},
+	{
+		group: "App",
+		items: [
+			{
+				id: "general",
+				title: "General",
+				description: "Reset plugin preferences.",
+				icon: "settings"
+			}
+		]
+	}
+];
+
 const styles = {
 	screen: css({
 		display: "flex",
-		flex: "1 0 auto !important",
+		flex: "1 1 0%",
 		flexDirection: "column",
-		boxSizing: "border-box",
-		minHeight: "max-content !important",
+		minHeight: 0,
 		minWidth: 0,
 		color: "var(--primary-text-color)",
-		overflow: "visible"
+		overflow: "hidden"
 	}),
 	header: css({
 		display: "flex",
-		flexDirection: "row",
-		minWidth: 0,
-		boxSizing: "border-box",
-		justifyContent: "flex-start",
+		flex: "0 0 auto",
 		alignItems: "center",
-		padding: "16px",
-		"h2": {
-			display: "flex",
+		gap: "10px",
+		minHeight: "52px",
+		padding: "0 16px",
+		borderBottom: "1px solid var(--border-color)",
+		background: "var(--secondary-color)",
+		"> button": {
+			display: "grid",
+			flex: "0 0 32px",
+			width: "32px",
+			height: "32px",
+			placeItems: "center",
+			padding: 0,
+			border: 0,
+			borderRadius: "8px",
+			background: "transparent",
+			color: "var(--primary-text-color)"
+		},
+		"> h1": {
 			flex: "1 1 auto",
-			width: "auto",
 			minWidth: 0,
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "flex-start",
-			gap: "8px",
 			margin: 0,
-			overflow: "hidden",
-			fontSize: "13.8px",
-			fontWeight: 600,
-			whiteSpace: "nowrap",
-			textOverflow: "ellipsis",
-			"> svg": {
-				flex: "0 0 auto",
-				color: "var(--active-color)"
-			}
+			fontSize: "15px",
+			fontWeight: 650,
+			lineHeight: 1.2
 		}
 	}),
-	divider: css({
-		width: "100%",
+	breadcrumb: css({
+		display: "flex",
 		flex: "0 0 auto",
-		borderBottom: "1.6px solid var(--border-color)"
+		alignItems: "center",
+		gap: "6px",
+		minHeight: "34px",
+		padding: "0 16px",
+		borderBottom: "1px solid var(--border-color)",
+		color: "var(--secondary-text-color)",
+		fontSize: "10px",
+		"> button": {
+			padding: 0,
+			border: 0,
+			background: "transparent",
+			color: "var(--secondary-text-color)",
+			font: "inherit"
+		},
+		"> span:last-child": {
+			overflow: "hidden",
+			color: "var(--primary-text-color)",
+			fontWeight: 600,
+			textOverflow: "ellipsis",
+			whiteSpace: "nowrap"
+		}
 	}),
 	content: css({
 		display: "flex",
-		width: "100%",
-		maxWidth: "672px",
-		flex: "0 0 auto !important",
+		flex: "1 1 0%",
 		flexDirection: "column",
-		alignSelf: "stretch",
 		minHeight: 0,
-		height: "auto !important",
-		gap: "16px",
-		boxSizing: "border-box",
-		margin: "0 auto",
-		padding: "16px"
+		minWidth: 0,
+		overflowX: "hidden",
+		overflowY: "auto",
+		overscrollBehavior: "contain",
+		padding: "4px 16px 20px",
+		boxSizing: "border-box"
 	}),
-	intro: css({
+	categoryGroup: css({
 		display: "flex",
 		flexDirection: "column",
-		gap: "4px",
-		marginBottom: "1.6px",
-		"strong": {
-			fontSize: "11.4px",
-			fontWeight: 600
-		},
-		"span": {
-			fontSize: "9.6px",
-			lineHeight: 1.4,
-			color: "var(--text-color)",
-			opacity: 0.75
+		gap: "2px",
+		paddingTop: "16px",
+		"> h2": {
+			margin: "0 0 5px",
+			fontSize: "11px",
+			fontWeight: 700,
+			color: "var(--secondary-text-color)"
 		}
 	}),
-	panel: css({
+	categoryRow: css({
+		display: "grid",
+		gridTemplateColumns: "28px minmax(0, 1fr) 16px",
+		alignItems: "center",
+		gap: "10px",
+		width: "100%",
+		minHeight: "60px",
+		padding: "8px 4px",
+		border: 0,
+		borderBottom: "1px solid color-mix(in srgb, var(--primary-text-color) 8%, transparent)",
+		background: "transparent",
+		color: "var(--primary-text-color)",
+		textAlign: "left",
+		"&:active": { background: "var(--secondary-color)" },
+		"> .category-icon": {
+			display: "grid",
+			width: "28px",
+			height: "28px",
+			placeItems: "center",
+			color: "var(--active-color)"
+		},
+		"> .category-copy": {
+			display: "flex",
+			minWidth: 0,
+			flexDirection: "column",
+			gap: "3px",
+			"> strong": { fontSize: "12px", fontWeight: 600 },
+			"> span": {
+				fontSize: "10px",
+				lineHeight: 1.35,
+				color: "var(--secondary-text-color)"
+			}
+		},
+		"> svg:last-child": { color: "var(--secondary-text-color)" }
+	}),
+	section: css({
 		display: "flex",
-		flex: "0 0 auto !important",
 		flexDirection: "column",
-		justifyContent: "flex-start",
-		minHeight: "0 !important",
-		height: "auto !important",
-		gap: "5.6px",
-		padding: "16px",
-		border: "1px solid var(--border-color)",
-		borderRadius: "12.8px",
-		background: "var(--secondary-color)",
-		"h2": {
-			margin: 0,
-			fontSize: "11.76px",
-			fontWeight: 600
+		paddingTop: "6px",
+		"> h2": {
+			margin: "16px 0 4px",
+			fontSize: "12px",
+			fontWeight: 700,
+			color: "var(--primary-text-color)"
 		},
 		"> p": {
-			margin: "1.6px 0 5.6px",
-			color: "var(--text-color)",
-			opacity: 0.7,
-			fontSize: "9.36px",
-			lineHeight: 1.45
+			margin: "0 0 8px",
+			color: "var(--secondary-text-color)",
+			fontSize: "10px",
+			lineHeight: 1.4
 		}
 	}),
-	row: css({
+	settingRow: css({
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr) auto",
-		flex: "0 0 auto !important",
-		minHeight: "0 !important",
-		height: "auto !important",
 		alignItems: "center",
-		gap: "14px",
-		padding: "12px 0",
-		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
-		"&:first-of-type": {
-			borderTop: "none"
-		}
-	}),
-	stackedRow: css({
-		display: "flex",
-		flex: "0 0 auto !important",
-		minHeight: "0 !important",
-		height: "auto !important",
-		flexDirection: "column",
-		justifyContent: "flex-start",
-		alignItems: "stretch",
-		gap: "8.8px",
-		padding: "11.2px 0",
-		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
-		"&:first-of-type": {
-			borderTop: "none"
-		},
-		"> .copy": {
-			flex: "0 0 auto !important",
-			height: "auto !important",
-			minHeight: "0 !important"
-		}
-	}),
-	copy: css({
-		display: "flex",
-		minWidth: 0,
-		flexDirection: "column",
-		gap: "3.2px",
-		"strong": {
-			fontSize: "10.56px",
-			fontWeight: 600
-		},
-		"span": {
-			fontSize: "9.12px",
-			lineHeight: 1.4,
-			color: "var(--text-color)",
-			opacity: 0.72
+		gap: "12px",
+		minHeight: "58px",
+		padding: "10px 0",
+		borderBottom: "1px solid color-mix(in srgb, var(--primary-text-color) 8%, transparent)",
+		"&[data-disabled=true]": { opacity: 0.42 },
+		"> .setting-copy": {
+			display: "flex",
+			minWidth: 0,
+			flexDirection: "column",
+			gap: "3px",
+			"> strong": {
+				display: "block",
+				fontSize: "12px",
+				fontWeight: 600,
+				lineHeight: 1.25
+			},
+			"> span": {
+				display: "block",
+				color: "var(--secondary-text-color)",
+				fontSize: "10px",
+				lineHeight: 1.35
+			}
 		}
 	}),
 	toggle: css({
 		display: "flex",
-		width: "48px",
-		height: "27.2px",
-		flex: "0 0 auto",
+		flex: "0 0 36px",
 		alignItems: "center",
-		padding: "3.2px",
-		border: "none",
-		borderRadius: "32px",
-		background: "color-mix(in srgb, var(--primary-text-color) 25%, transparent)",
-		cursor: "pointer",
-		transition: "background 150ms ease",
+		width: "36px",
+		height: "20px",
+		padding: "2px",
+		border: 0,
+		borderRadius: "20px",
+		background: "color-mix(in srgb, var(--primary-text-color) 28%, transparent)",
+		transition: "background 140ms ease",
 		"&::after": {
 			content: '""',
 			display: "block",
-			width: "20.8px",
-			height: "20.8px",
+			width: "16px",
+			height: "16px",
 			borderRadius: "50%",
-			background: "white",
-			transition: "transform 150ms ease"
+			background: "#fff",
+			boxShadow: "0 1px 2px rgba(0,0,0,.22)",
+			transition: "transform 140ms ease"
 		},
-		"&[aria-pressed=true]": {
-			background: "var(--active-color)"
-		},
-		"&[aria-pressed=true]::after": {
-			transform: "translateX(20.8px)"
-		},
-		"&:focus-visible": {
-			outline: "2px solid var(--active-color)",
-			outlineOffset: "2px"
-		}
+		"&[aria-checked=true]": { background: "var(--active-color)" },
+		"&[aria-checked=true]::after": { transform: "translateX(16px)" },
+		"&:disabled": { cursor: "not-allowed", opacity: 0.6 }
 	}),
-	choiceGroup: css({
-		display: "grid",
-		width: "max-content",
-		maxWidth: "100%",
-		minWidth: 0,
-		gridAutoFlow: "column",
-		gap: 0,
-		overflowX: "auto",
-		overflowY: "hidden",
-		scrollbarWidth: "none",
-		"&::-webkit-scrollbar": { display: "none" },
-		border: "1px solid color-mix(in srgb, var(--primary-text-color) 14%, transparent)",
-		borderRadius: "8px",
-		background: "color-mix(in srgb, var(--primary-text-color) 5%, transparent)"
-	}),
-	choiceButton: css({
+	selectButton: css({
 		display: "flex",
-		width: "40px",
-		minWidth: "40px",
-		height: "40px",
-		minHeight: "40px",
-		aspectRatio: 1,
-		boxSizing: "border-box",
-		flex: "0 0 40px",
-		justifyContent: "center",
+		flex: "0 0 auto",
 		alignItems: "center",
-		padding: 0,
-		border: "none",
-		borderRight: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
-		borderRadius: 0,
-		background: "transparent",
+		justifyContent: "flex-end",
+		gap: "6px",
+		maxWidth: "132px",
+		minHeight: "32px",
+		padding: "0 9px",
+		border: "1px solid var(--border-color)",
+		borderRadius: "7px",
+		background: "var(--secondary-color)",
 		color: "var(--primary-text-color)",
-		fontSize: "8.64px",
-		fontWeight: 500,
-		fontVariantNumeric: "tabular-nums",
+		fontSize: "11px",
+		fontWeight: 600,
 		whiteSpace: "nowrap",
-		cursor: "pointer",
-		transition: "background 120ms ease, color 120ms ease",
-		"&:last-child": {
-			borderRight: "none"
+		"> span": {
+			overflow: "hidden",
+			textOverflow: "ellipsis"
 		},
-		"&[aria-pressed=true]": {
-			background: "var(--active-color)",
-			color: "var(--button-text-color)"
-		},
-		"&:focus-visible": {
-			position: "relative",
-			zIndex: 1,
-			outline: "2px solid var(--active-color)",
-			outlineOffset: "-2px"
-		},
-		"&:disabled": {
-			opacity: 0.4,
-			cursor: "not-allowed"
-		}
+		"> svg": { flex: "0 0 auto", color: "var(--secondary-text-color)" },
+		"&:disabled": { opacity: 0.5 }
 	}),
-	rangeControl: css({
+	sliderSetting: css({
 		display: "flex",
-		width: "100%",
-		minWidth: 0,
-		alignItems: "center",
-		gap: "12.8px",
-		"input[type=range]": {
+		flexDirection: "column",
+		gap: "10px",
+		padding: "12px 0 14px",
+		borderBottom: "1px solid color-mix(in srgb, var(--primary-text-color) 8%, transparent)",
+		"&[data-disabled=true]": { opacity: 0.42 },
+		"> .setting-copy": {
+			display: "flex",
+			minWidth: 0,
+			flexDirection: "column",
+			gap: "3px",
+			"> strong": { fontSize: "12px", fontWeight: 600 },
+			"> span": {
+				fontSize: "10px",
+				lineHeight: 1.35,
+				color: "var(--secondary-text-color)"
+			}
+		},
+		"> .slider-values": {
+			display: "flex",
+			width: "100%",
+			alignItems: "center",
+			justifyContent: "space-between",
+			fontSize: "10px",
+			fontVariantNumeric: "tabular-nums",
+			"> span:first-child": { color: "var(--active-color)", fontWeight: 700 },
+			"> span:last-child": { color: "var(--secondary-text-color)" }
+		},
+		"> input[type=range]": {
 			display: "block !important",
 			width: "100% !important",
-			height: "auto !important",
+			height: "20px !important",
 			minWidth: 0,
 			margin: "0 !important",
 			padding: "0 !important",
 			accentColor: "var(--active-color) !important",
 			cursor: "pointer !important"
-		},
-		"output": {
-			minWidth: "57.6px",
-			color: "var(--primary-text-color)",
-			fontSize: "9.36px",
-			fontVariantNumeric: "tabular-nums",
-			textAlign: "center",
-			whiteSpace: "nowrap"
-		},
-		"&[data-disabled=true]": {
-			opacity: 0.4,
-			"input": { cursor: "not-allowed !important" }
 		}
+	}),
+	dangerButton: css({
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: "8px",
+		width: "100%",
+		minHeight: "40px",
+		marginTop: "18px",
+		padding: "0 12px",
+		border: "1px solid color-mix(in srgb, var(--error-color, #d9534f) 45%, transparent)",
+		borderRadius: "8px",
+		background: "color-mix(in srgb, var(--error-color, #d9534f) 10%, transparent)",
+		color: "var(--error-color, #e06a66)",
+		fontSize: "11px",
+		fontWeight: 650
 	})
 };
 
-interface ToggleSettingProps {
+function SettingRow({
+	title,
+	description,
+	children,
+	disabled = false
+}: {
 	title: string;
 	description: string;
-	value: boolean;
-	onChange: (value: boolean) => void;
+	children: React.ReactNode;
+	disabled?: boolean;
+}): React.JSX.Element {
+	return (
+		<div className={styles.settingRow} data-disabled={disabled}>
+			<div className="setting-copy">
+				<strong>{title}</strong>
+				<span>{description}</span>
+			</div>
+			{children}
+		</div>
+	);
 }
 
 function ToggleSetting({
 	title,
 	description,
 	value,
-	onChange
-}: ToggleSettingProps): React.JSX.Element {
+	onChange,
+	disabled = false
+}: {
+	title: string;
+	description: string;
+	value: boolean;
+	onChange: (value: boolean) => void;
+	disabled?: boolean;
+}): React.JSX.Element {
 	return (
-		<div className={styles.row}>
-			<div className={styles.copy}>
-				<strong>{title}</strong>
-				<span>{description}</span>
-			</div>
+		<SettingRow title={title} description={description} disabled={disabled}>
 			<button
 				type="button"
 				role="switch"
 				className={styles.toggle}
 				aria-label={title}
 				aria-checked={value}
-				aria-pressed={value}
+				disabled={disabled}
 				onClick={() => onChange(!value)}
 			/>
-		</div>
+		</SettingRow>
 	);
 }
 
-interface ChoiceSettingProps {
-	title: string;
-	description: string;
-	value: number;
-	options: readonly number[];
-	disabled?: boolean;
-	formatValue?: (value: number) => string;
-	onChange: (value: number) => void;
-}
-
-interface ChoiceGroupProps {
-	label: string;
-	value: number;
-	options: readonly number[];
-	disabled?: boolean;
-	formatValue?: (value: number) => string;
-	onChange: (value: number) => void;
-}
-
-function ChoiceGroup({
-	label,
-	value,
-	options,
-	disabled = false,
-	formatValue = (option) => String(option),
-	onChange
-}: ChoiceGroupProps): React.JSX.Element {
-	return (
-		<div
-			className={styles.choiceGroup}
-			role="group"
-			aria-label={label}
-			style={{ gridTemplateColumns: `repeat(${options.length}, 40px)` }}>
-			{options.map((option) => (
-				<button
-					key={option}
-					type="button"
-					className={styles.choiceButton}
-					aria-pressed={value === option}
-					disabled={disabled}
-					onClick={() => onChange(option)}>
-					{formatValue(option)}
-				</button>
-			))}
-		</div>
-	);
-}
-
-function ChoiceSetting({
+function SelectSetting({
 	title,
 	description,
 	value,
+	valueLabel,
 	options,
-	disabled = false,
-	formatValue = (option) => String(option),
-	onChange
-}: ChoiceSettingProps): React.JSX.Element {
+	onChange,
+	disabled = false
+}: {
+	title: string;
+	description: string;
+	value: string;
+	valueLabel: string;
+	options: SelectOption[];
+	onChange: (value: string) => void;
+	disabled?: boolean;
+}): React.JSX.Element {
+	const openSelect = async () => {
+		if (disabled) return;
+		try {
+			const selected = await acode.select(
+				title,
+				options,
+				{ default: value, textTransform: false }
+			);
+			if (selected && options.some((option) => option.value === selected)) {
+				onChange(selected);
+			}
+		} catch {
+			// The native Acode selection dialog was dismissed.
+		}
+	};
+
 	return (
-		<div className={styles.stackedRow}>
-			<div className={styles.copy}>
+		<SettingRow title={title} description={description} disabled={disabled}>
+			<button
+				type="button"
+				className={styles.selectButton}
+				disabled={disabled}
+				aria-label={title + ": " + valueLabel}
+				onClick={() => void openSelect()}>
+				<span>{valueLabel}</span>
+				<Icon name="expand_more" size="14px" />
+			</button>
+		</SettingRow>
+	);
+}
+
+function SliderSetting({
+	title,
+	description,
+	value,
+	min,
+	max,
+	step,
+	formatValue,
+	onChange,
+	disabled = false
+}: {
+	title: string;
+	description: string;
+	value: number;
+	min: number;
+	max: number;
+	step: number;
+	formatValue: (value: number) => string;
+	onChange: (value: number) => void;
+	disabled?: boolean;
+}): React.JSX.Element {
+	return (
+		<div className={styles.sliderSetting} data-disabled={disabled}>
+			<div className="setting-copy">
 				<strong>{title}</strong>
 				<span>{description}</span>
 			</div>
-			<ChoiceGroup
-				label={title}
+			<div className="slider-values">
+				<span>{formatValue(value)}</span>
+				<span>{formatValue(max)}</span>
+			</div>
+			<input
+				type="range"
+				min={min}
+				max={max}
+				step={step}
 				value={value}
-				options={options}
 				disabled={disabled}
-				formatValue={formatValue}
-				onChange={onChange}
+				aria-label={title}
+				onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
 			/>
 		</div>
 	);
+}
+
+function CategoryRow({
+	category,
+	onClick
+}: {
+	category: SettingsCategory;
+	onClick: () => void;
+}): React.JSX.Element {
+	return (
+		<button type="button" className={styles.categoryRow} onClick={onClick}>
+			<span className="category-icon">
+				<Icon name={category.icon as never} size="20px" />
+			</span>
+			<span className="category-copy">
+				<strong>{category.title}</strong>
+				<span>{category.description}</span>
+			</span>
+			<Icon name="chevron_right" size="16px" />
+		</button>
+	);
+}
+
+function openCategorySelectValue(value: number, suffix = "×"): string {
+	return value.toFixed(value % 1 === 0 ? 0 : 2).replace(/0+$/, "").replace(/\.$/, "") + suffix;
 }
 
 function SettingsPage(): React.JSX.Element {
 	const tracks = useTracks();
+	const [activePage, setActivePage] = React.useState<SettingsPageId | null>(null);
+	const selectedCategory = categories.flatMap((group) => group.items).find(
+		(category) => category.id === activePage
+	);
+
+	const resetAllSettings = async () => {
+		try {
+			const confirmed = await acode.confirm(
+				"Reset all settings?",
+				"All Music Player preferences will return to their default values. Your Library and favorite tracks will not be deleted."
+			);
+			if (confirmed) tracks.resetAllSettings();
+		} catch (error) {
+			console.error("Unable to confirm settings reset", error);
+		}
+	};
 
 	return (
 		<div className={styles.screen}>
 			<header className={styles.header}>
-				<h2>
-					<Icon name="settings" />
-					Settings
-				</h2>
+				{activePage && (
+					<button
+						type="button"
+						aria-label="Back to Settings"
+						onClick={() => setActivePage(null)}>
+						<Icon name="arrow_back" size="18px" />
+					</button>
+				)}
+				<h1>{selectedCategory?.title ?? "Settings"}</h1>
 			</header>
-			<div className={styles.divider} />
+			<div className={styles.breadcrumb}>
+				<button type="button" onClick={() => setActivePage(null)}>Settings</button>
+				{selectedCategory && (
+					<>
+						<Icon name="chevron_right" size="12px" />
+						<span>{selectedCategory.title}</span>
+					</>
+				)}
+			</div>
+
 			<div className={styles.content}>
-				<div className={styles.intro}>
-					<strong>Playback preferences</strong>
-					<span>Adjust playback speed and artwork gestures to your liking.</span>
-				</div>
-
-				<section
-					className={styles.panel}
-					aria-labelledby="playback-speed-title">
-					<h2 id="playback-speed-title">Playback speed</h2>
-					<p>Choose the default speed used for normal playback.</p>
-					<ChoiceGroup
-						label="Playback speed"
-						value={tracks.playbackSpeed}
-						options={PLAYBACK_SPEEDS}
-						formatValue={(speed) => `${speed}×`}
-						onChange={tracks.setPlaybackSpeed}
-					/>
-				</section>
-
-				<section
-					className={styles.panel}
-					aria-labelledby="artwork-seek-title">
-					<h2 id="artwork-seek-title">Artwork seek</h2>
-					<p>Double tap either side of the artwork to skip backward or forward.</p>
-					<ToggleSetting
-						title="Enable artwork seek"
-						description="Allow double-tap and consecutive-tap seeking on the artwork."
-						value={tracks.artworkSeekEnabled}
-						onChange={tracks.setArtworkSeekEnabled}
-					/>
-					<ChoiceSetting
-						title="Skip interval"
-						description="Choose how many seconds each tap skips."
-						value={tracks.artworkSeekSeconds}
-						options={ARTWORK_SEEK_INTERVALS}
-						disabled={!tracks.artworkSeekEnabled}
-						formatValue={(seconds) => `${seconds}s`}
-						onChange={tracks.setArtworkSeekSeconds}
-					/>
-				</section>
-
-				<section
-					className={styles.panel}
-					aria-labelledby="artwork-hold-title">
-					<h2 id="artwork-hold-title">Artwork hold boost</h2>
-					<p>Press and hold the artwork temporarily to increase playback speed.</p>
-					<ToggleSetting
-						title="Enable hold to boost"
-						description="Temporarily boost playback while the artwork is being held."
-						value={tracks.artworkHoldBoostEnabled}
-						onChange={tracks.setArtworkHoldBoostEnabled}
-					/>
-					<div className={styles.stackedRow}>
-						<div className={styles.copy}>
-							<strong>Hold duration</strong>
-							<span>How long to hold before the boost activates.</span>
-						</div>
-						<div
-							className={styles.rangeControl}
-							data-disabled={!tracks.artworkHoldBoostEnabled}>
-							<input
-								type="range"
-								min={500}
-								max={5000}
-								step={100}
-								value={tracks.artworkHoldDurationMs}
-								disabled={!tracks.artworkHoldBoostEnabled}
-								aria-label="Artwork hold duration"
-								onChange={(event) =>
-									tracks.setArtworkHoldDurationMs(
-										event.currentTarget.valueAsNumber
-									)
-								}
+				{activePage === null && categories.map((group) => (
+					<section className={styles.categoryGroup} key={group.group}>
+						<h2>{group.group}</h2>
+						{group.items.map((category) => (
+							<CategoryRow
+								key={category.id}
+								category={category}
+								onClick={() => setActivePage(category.id)}
 							/>
-							<output>{(tracks.artworkHoldDurationMs / 1000).toFixed(1)}s</output>
-						</div>
-					</div>
-					<ChoiceSetting
-						title="Boost speed"
-						description="Playback rate while the artwork is held."
-						value={tracks.artworkHoldPlaybackRate}
-						options={ARTWORK_HOLD_RATES}
-						disabled={!tracks.artworkHoldBoostEnabled}
-						formatValue={(speed) => `${speed}×`}
-						onChange={tracks.setArtworkHoldPlaybackRate}
-					/>
-				</section>
+						))}
+					</section>
+				))}
+
+				{activePage === "playback" && (
+					<>
+						<section className={styles.section}>
+							<h2>Playback</h2>
+							<p>Control how tracks are selected and played.</p>
+							<SelectSetting
+								title="Default Playback Speed"
+								description="Playback speed used when a new track starts."
+								value={String(tracks.playbackSpeed)}
+								valueLabel={openCategorySelectValue(tracks.playbackSpeed)}
+								options={PLAYBACK_SPEEDS.map((speed) => ({
+									value: String(speed),
+									text: openCategorySelectValue(speed)
+								}))}
+								onChange={(value) => tracks.setPlaybackSpeed(Number(value))}
+							/>
+							<ToggleSetting
+								title="Remember Shuffle"
+								description="Restore the shuffle state the next time Music Player opens."
+								value={tracks.rememberShuffle}
+								onChange={tracks.setRememberShuffle}
+							/>
+							<ToggleSetting
+								title="Remember Repeat One"
+								description="Restore Repeat One when Music Player opens again."
+								value={tracks.rememberRepeatOne}
+								onChange={tracks.setRememberRepeatOne}
+							/>
+							<ToggleSetting
+								title="Pause when muted"
+								description="Pause playback when the audio element is muted or its volume reaches zero."
+								value={tracks.pauseWhenMuted}
+								onChange={tracks.setPauseWhenMuted}
+							/>
+							<ToggleSetting
+								title="Notify next song"
+								description="Show a notification when the current track finishes and the next one starts."
+								value={tracks.notifyNextSong}
+								onChange={tracks.setNotifyNextSong}
+							/>
+						</section>
+					</>
+				)}
+
+				{activePage === "gestures" && (
+					<section className={styles.section}>
+						<h2>Artwork gestures</h2>
+						<p>Configure the actions available directly on track artwork.</p>
+						<ToggleSetting
+							title="Artwork seek"
+							description="Double tap the left or right half of the artwork to seek."
+							value={tracks.artworkSeekEnabled}
+							onChange={tracks.setArtworkSeekEnabled}
+						/>
+						<SelectSetting
+							title="Skip interval"
+							description="Distance skipped by each artwork double tap."
+							value={String(tracks.artworkSeekSeconds)}
+							valueLabel={tracks.artworkSeekSeconds + "s"}
+							options={ARTWORK_SEEK_INTERVALS.map((seconds) => ({
+								value: String(seconds),
+								text: seconds + " seconds"
+							}))}
+							onChange={(value) => tracks.setArtworkSeekSeconds(Number(value))}
+							disabled={!tracks.artworkSeekEnabled}
+						/>
+						<ToggleSetting
+							title="Artwork hold boost"
+							description="Hold the artwork to temporarily increase playback speed."
+							value={tracks.artworkHoldBoostEnabled}
+							onChange={tracks.setArtworkHoldBoostEnabled}
+						/>
+						<SliderSetting
+							title="Hold duration"
+							description="Time required before the speed boost activates."
+							value={tracks.artworkHoldDurationMs}
+							min={500}
+							max={5000}
+							step={100}
+							formatValue={(value) => (value / 1000).toFixed(1) + "s"}
+							onChange={tracks.setArtworkHoldDurationMs}
+							disabled={!tracks.artworkHoldBoostEnabled}
+						/>
+						<SelectSetting
+							title="Boost speed"
+							description="Playback rate while artwork is held."
+							value={String(tracks.artworkHoldPlaybackRate)}
+							valueLabel={openCategorySelectValue(tracks.artworkHoldPlaybackRate)}
+							options={ARTWORK_HOLD_RATES.map((rate) => ({
+								value: String(rate),
+								text: openCategorySelectValue(rate)
+							}))}
+							onChange={(value) => tracks.setArtworkHoldPlaybackRate(Number(value))}
+							disabled={!tracks.artworkHoldBoostEnabled}
+						/>
+					</section>
+				)}
+
+				{activePage === "queue" && (
+					<section className={styles.section}>
+						<h2>Queue behaviour</h2>
+						<p>Choose how imported tracks are ordered and which tracks are restored.</p>
+						<SelectSetting
+							title="Queue Ordering"
+							description="Sort each newly added folder or batch before it enters the queue."
+							value={tracks.queueOrdering}
+							valueLabel={queueOrderingLabel(tracks.queueOrdering)}
+							options={queueOrderingOptions}
+							onChange={(value) => tracks.setQueueOrdering(value as QueueOrdering)}
+						/>
+						<SelectSetting
+							title="Save Queue Tracks"
+							description="Restore these tracks when Music Player is opened again."
+							value={tracks.saveQueueTracks}
+							valueLabel={saveQueueModeLabel(tracks.saveQueueTracks)}
+							options={[
+								{ value: "all", text: "All tracks", icon: "queue_music" },
+								{ value: "favorites", text: "Only favorite tracks", icon: "favorite" },
+								{ value: "disabled", text: "Disable", icon: "block" }
+							]}
+							onChange={(value) => tracks.setSaveQueueTracks(value as SaveQueueTracksMode)}
+						/>
+						<ToggleSetting
+							title="Play audio when selected"
+							description="Start playback immediately when selecting a different track in the Queue."
+							value={tracks.playAudioWhenSelected}
+							onChange={tracks.setPlayAudioWhenSelected}
+						/>
+						<ToggleSetting
+							title="Shuffle only unplayed tracks"
+							description="When Shuffle is enabled, do not repeat a track until every track in the cycle has played."
+							value={tracks.shuffleOnlyUnplayedTracks}
+							onChange={tracks.setShuffleOnlyUnplayedTracks}
+						/>
+						<ToggleSetting
+							title="Auto play first track added"
+							description="Automatically start the first track when an empty queue receives new audio."
+							value={tracks.autoPlayFirstTrackAdded}
+							onChange={tracks.setAutoPlayFirstTrackAdded}
+						/>
+					</section>
+				)}
+
+				{activePage === "general" && (
+					<section className={styles.section}>
+						<h2>General</h2>
+						<p>Restore Music Player preferences to their default values.</p>
+						<button
+							type="button"
+							className={styles.dangerButton}
+							onClick={() => void resetAllSettings()}>
+							<Icon name="restart_alt" size="16px" />
+							Reset all settings
+						</button>
+					</section>
+				)}
 			</div>
 		</div>
 	);
+}
+
+function queueOrderingLabel(value: QueueOrdering): string {
+	switch (value) {
+		case "title-desc": return "Title (Z–A)";
+		case "artist-asc": return "Artist (A–Z)";
+		case "artist-desc": return "Artist (Z–A)";
+		case "newest": return "Newest";
+		case "oldest": return "Oldest";
+		case "random": return "Randomize";
+		default: return "Title (A–Z)";
+	}
+}
+
+const queueOrderingOptions: SelectOption[] = [
+	{ value: "title-asc", text: "Title (A–Z)", icon: "sort_by_alpha" },
+	{ value: "title-desc", text: "Title (Z–A)", icon: "sort_by_alpha" },
+	{ value: "artist-asc", text: "Artist (A–Z)", icon: "person" },
+	{ value: "artist-desc", text: "Artist (Z–A)", icon: "person" },
+	{ value: "newest", text: "Newest", icon: "schedule" },
+	{ value: "oldest", text: "Oldest", icon: "history" },
+	{ value: "random", text: "Randomize", icon: "shuffle" }
+];
+
+function saveQueueModeLabel(value: SaveQueueTracksMode): string {
+	switch (value) {
+		case "all": return "All";
+		case "favorites": return "Only favorite tracks";
+		default: return "Disabled";
+	}
 }
 
 export default function registerSettings(): PageRegistration {

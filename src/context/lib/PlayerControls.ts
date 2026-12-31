@@ -1,11 +1,40 @@
 import React from "react";
 import Database from "src/database";
 
+export type QueueOrdering =
+	| "title-asc"
+	| "title-desc"
+	| "artist-asc"
+	| "artist-desc"
+	| "newest"
+	| "oldest"
+	| "random";
+
+export type SaveQueueTracksMode = "all" | "favorites" | "disabled";
+
 export interface PlayerPreferences {
 	shuffle: boolean;
 	setShuffleState: React.Dispatch<React.SetStateAction<boolean>>;
 	repeat: boolean;
 	setRepeatState: React.Dispatch<React.SetStateAction<boolean>>;
+	rememberShuffle: boolean;
+	setRememberShuffle: React.Dispatch<React.SetStateAction<boolean>>;
+	rememberRepeatOne: boolean;
+	setRememberRepeatOne: React.Dispatch<React.SetStateAction<boolean>>;
+	pauseWhenMuted: boolean;
+	setPauseWhenMuted: React.Dispatch<React.SetStateAction<boolean>>;
+	playAudioWhenSelected: boolean;
+	setPlayAudioWhenSelected: React.Dispatch<React.SetStateAction<boolean>>;
+	shuffleOnlyUnplayedTracks: boolean;
+	setShuffleOnlyUnplayedTracks: React.Dispatch<React.SetStateAction<boolean>>;
+	autoPlayFirstTrackAdded: boolean;
+	setAutoPlayFirstTrackAdded: React.Dispatch<React.SetStateAction<boolean>>;
+	notifyNextSong: boolean;
+	setNotifyNextSong: React.Dispatch<React.SetStateAction<boolean>>;
+	queueOrdering: QueueOrdering;
+	setQueueOrdering: React.Dispatch<React.SetStateAction<QueueOrdering>>;
+	saveQueueTracks: SaveQueueTracksMode;
+	setSaveQueueTracks: React.Dispatch<React.SetStateAction<SaveQueueTracksMode>>;
 	artworkSeekEnabled: boolean;
 	setArtworkSeekEnabled: React.Dispatch<React.SetStateAction<boolean>>;
 	artworkSeekSeconds: number;
@@ -18,14 +47,46 @@ export interface PlayerPreferences {
 	setArtworkHoldDurationMs: React.Dispatch<React.SetStateAction<number>>;
 	artworkHoldPlaybackRate: number;
 	setArtworkHoldPlaybackRate: React.Dispatch<React.SetStateAction<number>>;
+	resetAllSettings: () => void;
 }
 
 const database = new Database();
 
 export function usePlayerPreferences(): PlayerPreferences {
-	const [shuffle, setShuffleState] = React.useState(() => readBooleanPreference("shuffle"));
+	const [rememberShuffle, setRememberShuffle] = React.useState(() =>
+		readBooleanPreference("rememberShuffle", true)
+	);
+	const [rememberRepeatOne, setRememberRepeatOne] = React.useState(() =>
+		readBooleanPreference("rememberRepeatOne", true)
+	);
+	const [shuffle, setShuffleState] = React.useState(() =>
+		readBooleanPreference("rememberShuffle", true) &&
+		readBooleanPreference("shuffle", false)
+	);
 	const [repeatCurrentTrack, setRepeatState] = React.useState(() =>
-		readBooleanPreference("repeatOne")
+		readBooleanPreference("rememberRepeatOne", true) &&
+		readBooleanPreference("repeatOne", false)
+	);
+	const [pauseWhenMuted, setPauseWhenMuted] = React.useState(() =>
+		readBooleanPreference("pauseWhenMuted", false)
+	);
+	const [playAudioWhenSelected, setPlayAudioWhenSelected] = React.useState(() =>
+		readBooleanPreference("playAudioWhenSelected", true)
+	);
+	const [shuffleOnlyUnplayedTracks, setShuffleOnlyUnplayedTracks] = React.useState(() =>
+		readBooleanPreference("shuffleOnlyUnplayedTracks", true)
+	);
+	const [autoPlayFirstTrackAdded, setAutoPlayFirstTrackAdded] = React.useState(() =>
+		readBooleanPreference("autoPlayFirstTrackAdded", false)
+	);
+	const [notifyNextSong, setNotifyNextSong] = React.useState(() =>
+		readBooleanPreference("notifyNextSong", false)
+	);
+	const [queueOrdering, setQueueOrdering] = React.useState<QueueOrdering>(() =>
+		readQueueOrderingPreference()
+	);
+	const [saveQueueTracks, setSaveQueueTracks] = React.useState<SaveQueueTracksMode>(() =>
+		readSaveQueueTracksPreference()
 	);
 	const [artworkSeekEnabled, setArtworkSeekEnabled] = React.useState(() =>
 		readBooleanPreference("artworkSeekEnabled", true)
@@ -45,12 +106,30 @@ export function usePlayerPreferences(): PlayerPreferences {
 	);
 
 	React.useEffect(() => {
-		persistBooleanPreference("shuffle", shuffle);
-	}, [shuffle]);
+		persistBooleanPreference("rememberShuffle", rememberShuffle);
+		if (rememberShuffle) persistBooleanPreference("shuffle", shuffle);
+		else deletePreference("shuffle");
+	}, [rememberShuffle, shuffle]);
 
 	React.useEffect(() => {
-		persistBooleanPreference("repeatOne", repeatCurrentTrack);
-	}, [repeatCurrentTrack]);
+		persistBooleanPreference("rememberRepeatOne", rememberRepeatOne);
+		if (rememberRepeatOne) persistBooleanPreference("repeatOne", repeatCurrentTrack);
+		else deletePreference("repeatOne");
+	}, [rememberRepeatOne, repeatCurrentTrack]);
+
+	React.useEffect(() => persistBooleanPreference("pauseWhenMuted", pauseWhenMuted), [pauseWhenMuted]);
+	React.useEffect(() => persistBooleanPreference("playAudioWhenSelected", playAudioWhenSelected), [playAudioWhenSelected]);
+	React.useEffect(() => persistBooleanPreference("shuffleOnlyUnplayedTracks", shuffleOnlyUnplayedTracks), [shuffleOnlyUnplayedTracks]);
+	React.useEffect(() => persistBooleanPreference("autoPlayFirstTrackAdded", autoPlayFirstTrackAdded), [autoPlayFirstTrackAdded]);
+	React.useEffect(() => persistBooleanPreference("notifyNextSong", notifyNextSong), [notifyNextSong]);
+
+	React.useEffect(() => {
+		persistStringPreference("queueOrdering", queueOrdering);
+	}, [queueOrdering]);
+
+	React.useEffect(() => {
+		persistStringPreference("saveQueueTracks", saveQueueTracks);
+	}, [saveQueueTracks]);
 
 	React.useEffect(() => {
 		persistBooleanPreference("artworkSeekEnabled", artworkSeekEnabled);
@@ -98,12 +177,50 @@ export function usePlayerPreferences(): PlayerPreferences {
 		}
 	}, []);
 
+	const resetAllSettings = React.useCallback(() => {
+		setRememberShuffle(true);
+		setRememberRepeatOne(true);
+		setShuffleState(false);
+		setRepeatState(false);
+		setPauseWhenMuted(false);
+		setPlayAudioWhenSelected(true);
+		setShuffleOnlyUnplayedTracks(true);
+		setAutoPlayFirstTrackAdded(false);
+		setNotifyNextSong(false);
+		setQueueOrdering("title-asc");
+		setSaveQueueTracks("disabled");
+		setArtworkSeekEnabled(true);
+		setArtworkSeekSeconds(10);
+		setPlaybackSpeed(1);
+		setArtworkHoldBoostEnabled(true);
+		setArtworkHoldDurationMs(500);
+		setArtworkHoldPlaybackRate(2);
+	}, []);
+
 	return React.useMemo(
 		() => ({
 			shuffle,
 			setShuffleState,
 			repeat: repeatCurrentTrack,
 			setRepeatState,
+			rememberShuffle,
+			setRememberShuffle,
+			rememberRepeatOne,
+			setRememberRepeatOne,
+			pauseWhenMuted,
+			setPauseWhenMuted,
+			playAudioWhenSelected,
+			setPlayAudioWhenSelected,
+			shuffleOnlyUnplayedTracks,
+			setShuffleOnlyUnplayedTracks,
+			autoPlayFirstTrackAdded,
+			setAutoPlayFirstTrackAdded,
+			notifyNextSong,
+			setNotifyNextSong,
+			queueOrdering,
+			setQueueOrdering,
+			saveQueueTracks,
+			setSaveQueueTracks,
 			artworkSeekEnabled,
 			setArtworkSeekEnabled,
 			artworkSeekSeconds,
@@ -115,17 +232,28 @@ export function usePlayerPreferences(): PlayerPreferences {
 			artworkHoldDurationMs,
 			setArtworkHoldDurationMs,
 			artworkHoldPlaybackRate,
-			setArtworkHoldPlaybackRate
+			setArtworkHoldPlaybackRate,
+			resetAllSettings
 		}),
 		[
 			shuffle,
 			repeatCurrentTrack,
+			rememberShuffle,
+			rememberRepeatOne,
+			pauseWhenMuted,
+			playAudioWhenSelected,
+			shuffleOnlyUnplayedTracks,
+			autoPlayFirstTrackAdded,
+			notifyNextSong,
+			queueOrdering,
+			saveQueueTracks,
 			artworkSeekEnabled,
 			artworkSeekSeconds,
 			playbackSpeed,
 			artworkHoldBoostEnabled,
 			artworkHoldDurationMs,
-			artworkHoldPlaybackRate
+			artworkHoldPlaybackRate,
+			resetAllSettings
 		]
 	);
 }
@@ -148,6 +276,30 @@ function persistBooleanPreference(name: string, value: boolean): void {
 	}
 }
 
+function persistNumberPreference(name: string, value: number): void {
+	try {
+		database.set(name, value);
+	} catch (error) {
+		console.error("Unable to save numeric player preference", error);
+	}
+}
+
+function persistStringPreference(name: string, value: string): void {
+	try {
+		database.set(name, value);
+	} catch (error) {
+		console.error("Unable to save player preference", error);
+	}
+}
+
+function deletePreference(name: string): void {
+	try {
+		database.delete(name);
+	} catch (error) {
+		console.error("Unable to remove player preference", error);
+	}
+}
+
 function readNumberPreference(name: string, fallback: number): number {
 	try {
 		const value = database.get(name)?.data;
@@ -157,14 +309,6 @@ function readNumberPreference(name: string, fallback: number): number {
 	} catch (error) {
 		console.error("Unable to read numeric player preference", error);
 		return fallback;
-	}
-}
-
-function persistNumberPreference(name: string, value: number): void {
-	try {
-		database.set(name, value);
-	} catch (error) {
-		console.error("Unable to save numeric player preference", error);
 	}
 }
 
@@ -233,4 +377,38 @@ function normalizeArtworkHoldRate(value: number): number {
 
 function normalizeArtworkHoldDuration(value: number): number {
 	return Math.min(5000, Math.max(500, Math.round(value)));
+}
+
+const QUEUE_ORDERINGS: readonly QueueOrdering[] = [
+	"title-asc",
+	"title-desc",
+	"artist-asc",
+	"artist-desc",
+	"newest",
+	"oldest",
+	"random"
+];
+
+function readQueueOrderingPreference(): QueueOrdering {
+	try {
+		const value = database.get("queueOrdering")?.data;
+		return typeof value === "string" && QUEUE_ORDERINGS.includes(value as QueueOrdering)
+			? value as QueueOrdering
+			: "title-asc";
+	} catch (error) {
+		console.error("Unable to read queue ordering preference", error);
+		return "title-asc";
+	}
+}
+
+function readSaveQueueTracksPreference(): SaveQueueTracksMode {
+	try {
+		const value = database.get("saveQueueTracks")?.data;
+		return value === "all" || value === "favorites" || value === "disabled"
+			? value
+			: "disabled";
+	} catch (error) {
+		console.error("Unable to read queue save preference", error);
+		return "disabled";
+	}
 }
