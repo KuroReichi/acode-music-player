@@ -62,6 +62,9 @@ export function FloatingPlayer({ open, onClose }: FloatingPlayerProps): React.JS
 		const resize = () => {
 			if (minimized) {
 				const normalSize = normalSizeRef.current;
+				if (normalSize) {
+					normalSize.width = getExpandedWindowWidth();
+				}
 				const nextBubble = {
 					x:
 						minimizedEdge === "left"
@@ -507,6 +510,11 @@ function MusicWave({ playing }: { playing: boolean }): React.JSX.Element {
 			/>
 		</svg>
 	);
+}
+
+function getExpandedWindowWidth(): number {
+	const maximumWidth = window.matchMedia("(orientation: landscape)").matches ? 360 : 292;
+	return Math.min(maximumWidth, Math.max(0, window.innerWidth - 24));
 }
 
 function readPosition(): FloatingPosition {

@@ -8,6 +8,10 @@ const floatingPlayerWindowClass = css`
 	display: flex !important;
 	flex-direction: column !important;
 	width: min(292px, calc(100vw - 24px)) !important;
+
+	@media (orientation: landscape) {
+		width: min(360px, calc(100vw - 24px)) !important;
+	}
 	min-height: 98px !important;
 	padding: 0.55em !important;
 	gap: 0.45em !important;
