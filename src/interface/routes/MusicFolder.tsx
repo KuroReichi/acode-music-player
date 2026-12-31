@@ -17,6 +17,41 @@ export default (): PageRegistration => {
 				const library = useMusicLibrary();
 				const tracks = useTracks();
 				const [orientation] = useOrientation();
+				const headerRef = React.useRef<HTMLDivElement>(null);
+				const titleRef = React.useRef<HTMLHeadingElement>(null);
+				const actionsRef = React.useRef<HTMLDivElement>(null);
+				const [compactActions, setCompactActions] = React.useState(false);
+
+				React.useLayoutEffect(() => {
+					const header = headerRef.current;
+					const title = titleRef.current;
+					const actions = actionsRef.current;
+					if (!header || !title || !actions) return;
+
+					const updateLayout = () => {
+						const headerStyle = window.getComputedStyle(header);
+						const titleStyle = window.getComputedStyle(title);
+						const padding =
+							parseFloat(headerStyle.paddingLeft) +
+							parseFloat(headerStyle.paddingRight);
+						const gap = parseFloat(headerStyle.columnGap) || 0;
+						const minimumTitleWidth = parseFloat(titleStyle.minWidth) || 0;
+						const requiredWidth = padding + gap + minimumTitleWidth + actions.scrollWidth;
+					const nextCompact = header.clientWidth < requiredWidth;
+					setCompactActions((current) =>
+						current === nextCompact ? current : nextCompact
+						);
+					};
+
+					const resizeObserver = new ResizeObserver(updateLayout);
+					resizeObserver.observe(header);
+					resizeObserver.observe(title);
+					resizeObserver.observe(actions);
+					updateLayout();
+
+					return () => resizeObserver.disconnect();
+				}, []);
+
 				return (
 					<div
 						className={css({
@@ -63,10 +98,11 @@ export default (): PageRegistration => {
 							}
 						})}>
 						<div
+							ref={headerRef}
 							className={css({
 								display: "flex",
 								flexDirection: "row",
-								flexWrap: "wrap",
+								flexWrap: "nowrap",
 								minWidth: 0,
 								boxSizing: "border-box",
 								justifyContent: "space-between",
@@ -97,22 +133,23 @@ export default (): PageRegistration => {
 									}
 								}
 							})}>
-							<h2>
+							<h2 ref={titleRef}>
 								<Icon name="newsstand" />
 								<span>Library</span>
 							</h2>
 							<div
+								ref={actionsRef}
+								data-compact={compactActions}
 								className={css({
 									display: "flex",
-									flex: "0 1 auto",
+									flex: "0 0 auto",
 									flexDirection: "row",
-									flexWrap: "wrap",
+									flexWrap: "nowrap",
 									alignItems: "center",
 									justifyContent: "flex-end",
 									gap: "0.5rem",
-									width: "auto",
+									width: "max-content",
 									minWidth: 0,
-									maxWidth: "100%",
 									overflow: "visible",
 									overscrollBehaviorX: "contain",
 									scrollbarWidth: "none",
@@ -122,13 +159,13 @@ export default (): PageRegistration => {
 									aria-label="Add Folder"
 									onClick={() => void library.addLibraryItem("folder")}>
 									<i className="icon folder-add" />
-									{orientation === "portrait" && <span>Add Folder</span>}
+									{orientation === "portrait" && !compactActions && <span>Add Folder</span>}
 								</button>
 								<button
 									aria-label="Add File"
 									onClick={() => void library.addLibraryItem("file")}>
 									<i className="icon document-add" />
-									{orientation === "portrait" && <span>Add File</span>}
+									{orientation === "portrait" && !compactActions && <span>Add File</span>}
 								</button>
 							</div>
 						</div>
