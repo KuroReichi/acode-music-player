@@ -19,14 +19,14 @@ export default (): PageRegistration => {
 				const [orientation] = useOrientation();
 				const headerRef = React.useRef<HTMLDivElement>(null);
 				const titleRef = React.useRef<HTMLHeadingElement>(null);
-				const actionsRef = React.useRef<HTMLDivElement>(null);
+				const measurementRef = React.useRef<HTMLDivElement>(null);
 				const [compactActions, setCompactActions] = React.useState(false);
 
 				React.useLayoutEffect(() => {
 					const header = headerRef.current;
 					const title = titleRef.current;
-					const actions = actionsRef.current;
-					if (!header || !title || !actions) return;
+					const measurement = measurementRef.current;
+					if (!header || !title || !measurement) return;
 
 					const updateLayout = () => {
 						const headerStyle = window.getComputedStyle(header);
@@ -36,21 +36,24 @@ export default (): PageRegistration => {
 							parseFloat(headerStyle.paddingRight);
 						const gap = parseFloat(headerStyle.columnGap) || 0;
 						const minimumTitleWidth = parseFloat(titleStyle.minWidth) || 0;
-						const requiredWidth = padding + gap + minimumTitleWidth + actions.scrollWidth;
-					const nextCompact = header.clientWidth < requiredWidth;
-					setCompactActions((current) =>
-						current === nextCompact ? current : nextCompact
+						const fullActionsWidth = measurement.getBoundingClientRect().width;
+						const requiredWidth =
+							padding + gap + minimumTitleWidth + fullActionsWidth;
+						const nextCompact =
+							orientation === "portrait" && header.clientWidth < requiredWidth;
+						setCompactActions((current) =>
+							current === nextCompact ? current : nextCompact
 						);
 					};
 
 					const resizeObserver = new ResizeObserver(updateLayout);
 					resizeObserver.observe(header);
 					resizeObserver.observe(title);
-					resizeObserver.observe(actions);
+					resizeObserver.observe(measurement);
 					updateLayout();
 
 					return () => resizeObserver.disconnect();
-				}, []);
+				}, [orientation]);
 
 				return (
 					<div
@@ -138,8 +141,6 @@ export default (): PageRegistration => {
 								<span>Library</span>
 							</h2>
 							<div
-								ref={actionsRef}
-								data-compact={compactActions}
 								className={css({
 									display: "flex",
 									flex: "0 0 auto",
@@ -166,6 +167,31 @@ export default (): PageRegistration => {
 									onClick={() => void library.addLibraryItem("file")}>
 									<i className="icon document-add" />
 									{orientation === "portrait" && !compactActions && <span>Add File</span>}
+								</button>
+							</div>
+							<div
+								ref={measurementRef}
+								aria-hidden="true"
+								className={css({
+									position: "absolute",
+									left: "-10000px",
+									top: 0,
+									display: "flex",
+									flexDirection: "row",
+									flexWrap: "nowrap",
+									alignItems: "center",
+									gap: "0.5rem",
+									width: "max-content",
+									visibility: "hidden",
+									pointerEvents: "none"
+								})}>
+								<button type="button" tabIndex={-1}>
+									<i className="icon folder-add" />
+									<span>Add Folder</span>
+								</button>
+								<button type="button" tabIndex={-1}>
+									<i className="icon document-add" />
+									<span>Add File</span>
 								</button>
 							</div>
 						</div>
