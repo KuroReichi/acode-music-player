@@ -1,7 +1,5 @@
 # Kuro Music Player
 
-![Kuro Music Player](icon.png)
-
 **Kuro Music Player** is an open-source music player plugin for [Acode](https://acode.app/). It brings local audio playback into Acode through a dedicated sidebar workspace, with a persistent music library, an editable playback queue, track metadata and artwork, configurable playback gestures, and a compact floating player.
 
 The interface is designed to work across portrait and landscape layouts while keeping playback controls and music organization close to your coding workspace.
@@ -73,12 +71,12 @@ The Floating Player provides playback controls in a compact overlay while you wo
 
 Kuro Music is organized into four pages:
 
-| Page | Description |
-| --- | --- |
-| **Main** | Track artwork, metadata, playback progress, controls, and the portrait queue panel. |
-| **Queue** | Search and manage the current playback queue. The dedicated page is available in landscape orientation. |
-| **Library** | Add, browse, refresh, and manage saved audio file and folder references. |
-| **Settings** | Configure playback speed, artwork seek, and artwork hold boost. |
+| Page         | Description                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| **Main**     | Track artwork, metadata, playback progress, controls, and the portrait queue panel.                     |
+| **Queue**    | Search and manage the current playback queue. The dedicated page is available in landscape orientation. |
+| **Library**  | Add, browse, refresh, and manage saved audio file and folder references.                                |
+| **Settings** | Configure playback speed, artwork seek, and artwork hold boost.                                         |
 
 ## Getting started
 
@@ -107,12 +105,12 @@ npm install
 
 Available scripts:
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the local development build and watch for changes. |
-| `npm run typecheck` | Run the TypeScript type check. |
-| `npm test` | Run the project test suite. |
-| `npm run build` | Type-check, build the production plugin, and package `plugin.zip`. |
+| Command             | Description                                                        |
+| ------------------- | ------------------------------------------------------------------ |
+| `npm run dev`       | Start the local development build and watch for changes.           |
+| `npm run typecheck` | Run the TypeScript type check.                                     |
+| `npm test`          | Run the project test suite.                                        |
+| `npm run build`     | Type-check, build the production plugin, and package `plugin.zip`. |
 
 The build uses the Acode plugin metadata in `plugin.json` and includes the configured README, changelog, icon, bundled output, and plugin assets in the generated package.
 
