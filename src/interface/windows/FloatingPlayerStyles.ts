@@ -3,7 +3,7 @@ import { css } from "@kuro/css";
 const floatingPlayerWindowClass = css`
 	position: fixed !important;
 	z-index: 10000 !important;
-	font-size: 16px !important;
+	font-size: 12px !important;
 	line-height: 1.25 !important;
 	display: flex !important;
 	flex-direction: column !important;
@@ -165,8 +165,8 @@ const floatingPlayerHeaderClass = css`
 	height: 40px !important;
 	min-height: 40px !important;
 	max-height: 40px !important;
-	font-size: 16px !important;
-	line-height: 20px !important;
+	font-size: inherit !important;
+	line-height: 16px !important;
 	align-items: center !important;
 	justify-content: space-between !important;
 	gap: 8px !important;
@@ -191,7 +191,7 @@ const floatingPlayerBrandClass = css`
 	align-items: center !important;
 	gap: 8.64px !important;
 	color: rgba(255, 255, 255, 0.96) !important;
-	font-size: 12.48px !important;
+	font-size: 9.36px !important;
 	font-weight: 650 !important;
 	letter-spacing: 0.4px !important;
 `;
@@ -339,13 +339,13 @@ const floatingPlayerMetadataClass = css`
 	}
 
 	& span:first-child {
-		font-size: 11.68px !important;
+		font-size: 8.76px !important;
 		font-weight: 650 !important;
 		color: rgba(255, 255, 255, 0.96) !important;
 	}
 
 	& span:last-child {
-		font-size: 10.24px !important;
+		font-size: 7.68px !important;
 		color: rgba(255, 255, 255, 0.68) !important;
 	}
 `;

@@ -55,7 +55,7 @@ export function QueuePanel({
 						padding: "8px !important",
 						border: "none",
 						outline: "none",
-						fontSize: "16px",
+						fontSize: "inherit",
 						color: "var(--primary-text-color)",
 						background: "transparent"
 					}

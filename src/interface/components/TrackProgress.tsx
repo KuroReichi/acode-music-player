@@ -31,7 +31,7 @@ export function TrackProgress(): React.JSX.Element {
 					flexDirection: "row",
 					justifyContent: "space-between",
 					alignItems: "center",
-					fontSize: "16px",
+					fontSize: "inherit",
 					fontVariant: "contextual"
 				}
 			})}>

@@ -71,7 +71,7 @@ const artworkSeekBadgeClass = css`
 	}
 
 	& strong {
-		font-size: 12.48px !important;
+		font-size: 9.36px !important;
 		font-weight: 500 !important;
 		line-height: 1 !important;
 		color: #fff !important;
@@ -102,14 +102,14 @@ const artworkBoostBadgeClass = css`
 	}
 
 	& strong {
-		font-size: 25.6px !important;
+		font-size: 19.2px !important;
 		font-weight: 700 !important;
 		line-height: 1 !important;
 		color: #fff !important;
 	}
 
 	& span {
-		font-size: 11.52px !important;
+		font-size: 8.64px !important;
 		font-weight: 600 !important;
 		color: rgba(255, 255, 255, 0.82) !important;
 	}
@@ -405,13 +405,13 @@ export default (): PageRegistration => {
 								"span": {
 									display: "block",
 									maxWidth: "80%",
-									fontSize: "16px",
+									fontSize: "inherit",
 									lineHeight: 1,
 									overflow: "hidden",
 									whiteSpace: "nowrap",
 									textOverflow: "ellipsis",
 									"&:last-child": {
-										fontSize: "12.8px",
+										fontSize: "9.6px",
 										opacity: 0.7
 									}
 								}

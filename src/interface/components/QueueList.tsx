@@ -86,7 +86,7 @@ export default function QueueList({
 				padding: "10.4px 12px",
 				border: "none",
 				borderRadius: "8px",
-				fontSize: "16px",
+				fontSize: "inherit",
 				color: "var(--primary-text-color)",
 				background: "transparent",
 				textAlign: "left",
@@ -193,9 +193,9 @@ export default function QueueList({
 												overflow: "hidden",
 												whiteSpace: "nowrap",
 												textOverflow: "ellipsis",
-												fontSize: "16px",
+												fontSize: "inherit",
 												"&:last-child:not([title])": {
-													fontSize: "12.8px",
+													fontSize: "9.6px",
 													opacity: 0.7
 												}
 											}

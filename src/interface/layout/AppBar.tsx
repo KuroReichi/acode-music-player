@@ -90,9 +90,9 @@ export default function AppBar(): React.JSX.Element {
 								whiteSpace: "nowrap",
 								textOverflow: "ellipsis"
 							},
-							"> span:first-of-type": { fontSize: "16px" },
+							"> span:first-of-type": { fontSize: "inherit" },
 							"> span:last-of-type": {
-								fontSize: "14.08px",
+								fontSize: "10.56px",
 								color: "var(--text-color)",
 								opacity: 0.6
 							}

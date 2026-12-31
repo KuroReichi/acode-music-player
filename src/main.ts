@@ -23,7 +23,7 @@ if (window.acode) {
 						display: "flex",
 						flexDirection: "column",
 						flex: "1 1 auto",
-						font: "16px/1.5 system-ui, sans-serif",
+						font: "12px/1.5 system-ui, sans-serif",
 						minHeight: 0,
 						minWidth: 0,
 						overflow: "hidden"

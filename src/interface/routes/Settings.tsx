@@ -38,7 +38,7 @@ const styles = {
 			gap: "8px",
 			margin: 0,
 			overflow: "hidden",
-			fontSize: "18.4px",
+			fontSize: "13.8px",
 			fontWeight: 600,
 			whiteSpace: "nowrap",
 			textOverflow: "ellipsis",
@@ -73,11 +73,11 @@ const styles = {
 		gap: "4px",
 		marginBottom: "1.6px",
 		"strong": {
-			fontSize: "15.2px",
+			fontSize: "11.4px",
 			fontWeight: 600
 		},
 		"span": {
-			fontSize: "12.8px",
+			fontSize: "9.6px",
 			lineHeight: 1.4,
 			color: "var(--text-color)",
 			opacity: 0.75
@@ -97,14 +97,14 @@ const styles = {
 		background: "var(--secondary-color)",
 		"h2": {
 			margin: 0,
-			fontSize: "15.68px",
+			fontSize: "11.76px",
 			fontWeight: 600
 		},
 		"> p": {
 			margin: "1.6px 0 5.6px",
 			color: "var(--text-color)",
 			opacity: 0.7,
-			fontSize: "12.48px",
+			fontSize: "9.36px",
 			lineHeight: 1.45
 		}
 	}),
@@ -149,11 +149,11 @@ const styles = {
 		flexDirection: "column",
 		gap: "3.2px",
 		"strong": {
-			fontSize: "14.08px",
+			fontSize: "10.56px",
 			fontWeight: 600
 		},
 		"span": {
-			fontSize: "12.16px",
+			fontSize: "9.12px",
 			lineHeight: 1.4,
 			color: "var(--text-color)",
 			opacity: 0.72
@@ -215,7 +215,7 @@ const styles = {
 		borderRadius: 0,
 		background: "transparent",
 		color: "var(--primary-text-color)",
-		fontSize: "11.52px",
+		fontSize: "8.64px",
 		fontWeight: 500,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
@@ -258,7 +258,7 @@ const styles = {
 		"output": {
 			minWidth: "57.6px",
 			color: "var(--primary-text-color)",
-			fontSize: "12.48px",
+			fontSize: "9.36px",
 			fontVariantNumeric: "tabular-nums",
 			textAlign: "center",
 			whiteSpace: "nowrap"

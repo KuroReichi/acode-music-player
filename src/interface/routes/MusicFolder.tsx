@@ -89,7 +89,7 @@ export default (): PageRegistration => {
 								justifyContent: "center",
 								alignItems: "center",
 								padding: "6.88px",
-								fontSize: "14.4px",
+								fontSize: "10.8px",
 								color: "var(--button-text-color)",
 								background: "var(--active-color)",
 								border: "none",
