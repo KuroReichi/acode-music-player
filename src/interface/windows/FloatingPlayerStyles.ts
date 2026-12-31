@@ -161,7 +161,7 @@ const floatingPlayerHeaderClass = css`
 	display: flex !important;
 	box-sizing: border-box !important;
 	flex: 0 0 40px !important;
-	width: 100% !important;
+	width: calc(100% + 17.6px) !important;
 	height: 40px !important;
 	min-height: 40px !important;
 	max-height: 40px !important;
