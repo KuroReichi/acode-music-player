@@ -116,7 +116,7 @@ export default function AppNav(): React.JSX.Element {
 						})}>
 						<Icon
 							name={page.icon}
-							size="20.32px"
+							size="16px"
 						/>
 					</button>
 				))}

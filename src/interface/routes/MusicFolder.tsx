@@ -88,8 +88,14 @@ export default (): PageRegistration => {
 								gap: "6.4px",
 								justifyContent: "center",
 								alignItems: "center",
-								padding: "6.88px",
+								padding: "6px",
 								fontSize: "10.8px",
+								"> i.icon": {
+									width: "16px",
+									height: "16px",
+									fontSize: "16px",
+									lineHeight: 1
+								},
 								color: "var(--button-text-color)",
 								background: "var(--active-color)",
 								border: "none",

@@ -94,7 +94,7 @@ export default function QueueList({
 					background: "var(--secondary-color)",
 					color: "var(--active-color)"
 				},
-				"svg": { flexShrink: 0, width: "20px", height: "20px" },
+				"svg": { flexShrink: 0, width: "16px", height: "16px" },
 				"span": {
 					minWidth: 0,
 					overflow: "hidden",

@@ -22,15 +22,15 @@ export default function LibraryItemActions({
 				display: "flex",
 				justifyContent: "center",
 				alignItems: "center",
-				width: "28px !important",
-				height: "28px !important",
+				width: "24px !important",
+				height: "24px !important",
 				marginRight: "4px",
 				".icon": {
 					borderRadius: "8px",
-					fontSize: "inherit",
+					fontSize: "16px",
 					opacity: 0.55,
-					width: "28px !important",
-					height: "28px !important"
+					width: "16px !important",
+					height: "16px !important"
 				}
 			})}>
 			<span

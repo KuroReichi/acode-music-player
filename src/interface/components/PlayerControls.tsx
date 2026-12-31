@@ -25,19 +25,19 @@ export function PlayerControls(): React.JSX.Element {
 				"&::-webkit-scrollbar": { display: "none" },
 				"> button": {
 					display: "flex",
-					flex: "0 0 42.4px",
-					width: "42.4px",
-					minWidth: "42.4px",
-					height: "42.4px",
+					flex: "0 0 36px",
+					width: "36px",
+					minWidth: "36px",
+					height: "36px",
 					boxSizing: "border-box",
 					padding: 0,
 					scrollSnapAlign: "center"
 				},
 				'> button[data-primary="true"]': {
-					flex: "0 0 48px",
-					width: "48px",
-					minWidth: "48px",
-					height: "48px"
+					flex: "0 0 42px",
+					width: "42px",
+					minWidth: "42px",
+					height: "42px"
 				},
 				"button": {
 					WebkitAppearance: "none",
@@ -58,8 +58,8 @@ export function PlayerControls(): React.JSX.Element {
 					"*": {
 						display: "flex",
 						flex: "0 0 auto !important",
-						width: "20px !important",
-						height: "20px !important",
+						width: "16px !important",
+						height: "16px !important",
 						aspectRatio: 1
 					},
 					"&:active": {
@@ -67,8 +67,8 @@ export function PlayerControls(): React.JSX.Element {
 							"color-mix(in srgb, var(--secondary-color) 95%,	var(--primary-text-color))"
 					},
 					'&[data-primary="true"] > *': {
-						width: "25.6px !important",
-						height: "25.6px !important"
+						width: "20px !important",
+						height: "20px !important"
 					}
 				}
 			})}>

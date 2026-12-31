@@ -105,8 +105,8 @@ export default function AppBar(): React.JSX.Element {
 						"> button": {
 							display: "grid",
 							placeItems: "center",
-							width: "36px",
-							height: "36px",
+							width: "32px",
+							height: "32px",
 							padding: 0,
 							background: "var(--button-background-color)",
 							color: "var(--button-text-color)",
@@ -116,7 +116,7 @@ export default function AppBar(): React.JSX.Element {
 					}
 				})}>
 				<div>
-					<Icon name="books_movies_and_music" />
+					<Icon name="books_movies_and_music" size="20px" />
 					<div>
 						<span>Music Player</span>
 						<span>Your comfortable workspace.</span>

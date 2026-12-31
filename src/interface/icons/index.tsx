@@ -12,7 +12,7 @@ interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBo
 
 export default function Icon({
 	name = "warning",
-	size = "24px",
+	size = "16px",
 	duration = 200,
 	maxSegmentLength = 4,
 	onError,
