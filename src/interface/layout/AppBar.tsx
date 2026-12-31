@@ -67,7 +67,7 @@ export default function AppBar(): React.JSX.Element {
 					justifyContent: "space-between",
 					alignItems: "center",
 					gap: "12px",
-					padding: "12px",
+					padding: "8px",
 					background: "var(--secondary-color)",
 					borderBottom: "1.6px solid var(--border-color)",
 					"& > div:first-of-type": {
@@ -105,18 +105,21 @@ export default function AppBar(): React.JSX.Element {
 						"> button": {
 							display: "grid",
 							placeItems: "center",
-							width: "22px",
-							height: "22px",
+							width: "28px",
+							height: "28px",
 							padding: 0,
 							background: "var(--button-background-color)",
 							color: "var(--button-text-color)",
 							border: "1px solid var(--border-color)",
-							borderRadius: "8.8px"
+							borderRadius: "6px"
 						}
 					}
 				})}>
 				<div>
-					<Icon name="books_movies_and_music" size="20px" />
+					<Icon
+						name="books_movies_and_music"
+						size="20px"
+					/>
 					<div>
 						<span>Music Player</span>
 						<span>Your comfortable workspace.</span>

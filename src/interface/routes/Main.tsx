@@ -293,149 +293,149 @@ export default (): PageRegistration => {
 							})}>
 							<div
 								className={artworkFrameClass}
-							onPointerDown={handleArtworkPointerDown}
-							onPointerUp={cancelArtworkHold}
-							onPointerCancel={cancelArtworkHold}
-							onLostPointerCapture={cancelArtworkHold}
-							onContextMenu={(event) => event.preventDefault()}
-							onClick={handleArtworkClick}
-							onDoubleClick={handleArtworkDoubleClick}
-							aria-label={
-								[
-									tracks.artworkSeekEnabled
-										? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
-										: "",
-									tracks.artworkHoldBoostEnabled
-										? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
-										: ""
-								]
-									.filter(Boolean)
-									.join(". ") || "Track artwork"
-							}>
-							{artworkSeekFeedback && !artworkBoostActive && (
-								<div
-									key={artworkSeekFeedback.sequence}
-									className={artworkFeedbackLayerClass}
-									role="status"
-									aria-live="polite">
+								onPointerDown={handleArtworkPointerDown}
+								onPointerUp={cancelArtworkHold}
+								onPointerCancel={cancelArtworkHold}
+								onLostPointerCapture={cancelArtworkHold}
+								onContextMenu={(event) => event.preventDefault()}
+								onClick={handleArtworkClick}
+								onDoubleClick={handleArtworkDoubleClick}
+								aria-label={
+									[
+										tracks.artworkSeekEnabled
+											? `Double tap left or right side to seek ${tracks.artworkSeekSeconds} seconds`
+											: "",
+										tracks.artworkHoldBoostEnabled
+											? `Hold for ${tracks.artworkHoldDurationMs / 1000} seconds for ${tracks.artworkHoldPlaybackRate} times speed`
+											: ""
+									]
+										.filter(Boolean)
+										.join(". ") || "Track artwork"
+								}>
+								{artworkSeekFeedback && !artworkBoostActive && (
 									<div
-										className={artworkSeekBadgeClass}
-										style={{
-											...(artworkSeekFeedback.direction === "backward"
-												? { left: 0 }
-												: { right: 0 })
-										}}>
-										<Icon
-											name={
-												artworkSeekFeedback.direction === "backward"
-													? "fast_rewind"
-													: "fast_forward"
-											}
-											size="28.8px"
-											color="#fff"
-										/>
-										<strong>
-											{artworkSeekFeedback.direction === "backward"
-												? "−"
-												: "+"}
-											{artworkSeekFeedback.seconds} seconds
-										</strong>
+										key={artworkSeekFeedback.sequence}
+										className={artworkFeedbackLayerClass}
+										role="status"
+										aria-live="polite">
+										<div
+											className={artworkSeekBadgeClass}
+											style={{
+												...(artworkSeekFeedback.direction === "backward"
+													? { left: 0 }
+													: { right: 0 })
+											}}>
+											<Icon
+												name={
+													artworkSeekFeedback.direction === "backward"
+														? "fast_rewind"
+														: "fast_forward"
+												}
+												size="28.8px"
+												color="#fff"
+											/>
+											<strong>
+												{artworkSeekFeedback.direction === "backward"
+													? "−"
+													: "+"}
+												{artworkSeekFeedback.seconds} seconds
+											</strong>
+										</div>
 									</div>
-								</div>
-							)}
-							{artworkBoostActive && tracks.isPlaying && (
-								<div
-									className={artworkFeedbackLayerClass}
-									role="status"
-									aria-live="assertive">
-									<div className={artworkBoostBadgeClass}>
-										<Icon
-											name="speed"
-											size="21.6px"
-											color="#fff"
-										/>
-										<strong>{tracks.artworkHoldPlaybackRate}×</strong>
-										<span>Speed boost</span>
+								)}
+								{artworkBoostActive && tracks.isPlaying && (
+									<div
+										className={artworkFeedbackLayerClass}
+										role="status"
+										aria-live="assertive">
+										<div className={artworkBoostBadgeClass}>
+											<Icon
+												name="speed"
+												size="21.6px"
+												color="#fff"
+											/>
+											<strong>{tracks.artworkHoldPlaybackRate}×</strong>
+											<span>Speed boost</span>
+										</div>
 									</div>
-								</div>
-							)}
+								)}
 
-							{tracks.currentTrack ? (
-								tracks.currentTrack.artworkUrl ? (
-									<img
-										className={artworkImageClass}
-										src={tracks.currentTrack.artworkUrl}
-										alt=""
-										draggable={false}
-									/>
-								) : (
-									<div
-										style={{
-											display: "flex",
-											justifyContent: "center",
-											alignItems: "center",
-											width: "100%",
-											height: "100%",
-											background: "rgba(0, 0, 0, 0.16)"
-										}}>
-										<Icon
-											name="music_note_2"
-											size="32px"
-											color="var(--primary-text-color)"
+								{tracks.currentTrack ? (
+									tracks.currentTrack.artworkUrl ? (
+										<img
+											className={artworkImageClass}
+											src={tracks.currentTrack.artworkUrl}
+											alt=""
+											draggable={false}
 										/>
-									</div>
-								)
-							) : (
-								<Skeleton
-									slope={25}
-									variant="rectangle"
-								/>
-							)}
-						</div>
-						<div
-							className={css({
-								display: "flex",
-								flexDirection: "column",
-								flexWrap: "nowrap",
-								justifyContent: "center",
-								alignItems: "flex-start",
-								marginTop: "8px",
-								gap: "8px",
-								color: "var(--primary-text-color)",
-								"span": {
-									display: "block",
-									maxWidth: "80%",
-									fontSize: "inherit",
-									lineHeight: 1,
-									overflow: "hidden",
-									whiteSpace: "nowrap",
-									textOverflow: "ellipsis",
-									"&:last-child": {
-										fontSize: "9.6px",
-										opacity: 0.7
+									) : (
+										<div
+											style={{
+												display: "flex",
+												justifyContent: "center",
+												alignItems: "center",
+												width: "100%",
+												height: "100%",
+												background: "rgba(0, 0, 0, 0.16)"
+											}}>
+											<Icon
+												name="music_note_2"
+												size="32px"
+												color="var(--primary-text-color)"
+											/>
+										</div>
+									)
+								) : (
+									<Skeleton
+										slope={25}
+										variant="rectangle"
+									/>
+								)}
+							</div>
+							<div
+								className={css({
+									display: "flex",
+									flexDirection: "column",
+									flexWrap: "nowrap",
+									justifyContent: "center",
+									alignItems: "flex-start",
+									marginTop: "8px",
+									gap: "8px",
+									color: "var(--primary-text-color)",
+									"span": {
+										display: "block",
+										maxWidth: "80%",
+										fontSize: "inherit",
+										lineHeight: 1,
+										overflow: "hidden",
+										whiteSpace: "nowrap",
+										textOverflow: "ellipsis",
+										"&:last-child": {
+											fontSize: "9.6px",
+											opacity: 0.7
+										}
 									}
-								}
-							})}>
-							<span>{tracks.currentTrack?.title ?? "Untitled"}</span>
-							<span>
-								{tracks.currentTrack
-									? (tracks.currentTrack.artist ?? "Unknown Artist")
-									: "Unknown Artist"}
-							</span>
-						</div>
-						<div
-							className={css({
-								display: "flex",
-								width: "100%",
-								minWidth: 0,
-								boxSizing: "border-box",
-								flexDirection: "column",
-								flexWrap: "nowrap",
-								gap: "12px"
-							})}>
-							<TrackProgress />
-							<PlayerControls />
-						</div>
+								})}>
+								<span>{tracks.currentTrack?.title ?? "Untitled"}</span>
+								<span>
+									{tracks.currentTrack
+										? (tracks.currentTrack.artist ?? "Unknown Artist")
+										: "Unknown Artist"}
+								</span>
+							</div>
+							<div
+								className={css({
+									display: "flex",
+									width: "100%",
+									minWidth: 0,
+									boxSizing: "border-box",
+									flexDirection: "column",
+									flexWrap: "nowrap",
+									gap: "12px"
+								})}>
+								<TrackProgress />
+								<PlayerControls />
+							</div>
 						</div>
 						{orientation === "portrait" && (
 							<QueuePanel

@@ -30,7 +30,8 @@ export default (): PageRegistration => {
 					const title = titleRef.current;
 					const fullActionsMeasurement = fullActionsMeasurementRef.current;
 					const iconActionsMeasurement = iconActionsMeasurementRef.current;
-					if (!header || !title || !fullActionsMeasurement || !iconActionsMeasurement) return;
+					if (!header || !title || !fullActionsMeasurement || !iconActionsMeasurement)
+						return;
 
 					const updateLayout = () => {
 						const headerStyle = window.getComputedStyle(header);
@@ -54,9 +55,7 @@ export default (): PageRegistration => {
 									? "icons"
 									: "menu";
 
-						setActionsMode((current) =>
-							current === nextMode ? current : nextMode
-						);
+						setActionsMode((current) => (current === nextMode ? current : nextMode));
 					};
 
 					const resizeObserver = new ResizeObserver(updateLayout);
@@ -85,10 +84,10 @@ export default (): PageRegistration => {
 								WebkitAppearance: "none",
 								display: "flex",
 								flexDirection: "row",
-								gap: "6.4px",
+								gap: "5.75px",
 								justifyContent: "center",
 								alignItems: "center",
-								padding: "6px",
+								padding: "4px 6px",
 								fontSize: "10.8px",
 								"> i.icon": {
 									width: "16px",
@@ -130,7 +129,7 @@ export default (): PageRegistration => {
 								boxSizing: "border-box",
 								justifyContent: "space-between",
 								alignItems: "center",
-								padding: "16px",
+								padding: "12px",
 								gap: "12px",
 								"> h2": {
 									display: "flex",
@@ -168,7 +167,7 @@ export default (): PageRegistration => {
 									flexWrap: "nowrap",
 									alignItems: "center",
 									justifyContent: "flex-end",
-									gap: "8px",
+									gap: "4px",
 									width: "max-content",
 									minWidth: 0
 								})}>
@@ -177,8 +176,9 @@ export default (): PageRegistration => {
 										type="button"
 										aria-label="Add to Library"
 										title="Add to Library"
-										onClick={() => void showLibraryAddMenu(library.addLibraryItem)}
-										>
+										onClick={() =>
+											void showLibraryAddMenu(library.addLibraryItem)
+										}>
 										<i className="icon add" />
 									</button>
 								) : (
@@ -220,11 +220,15 @@ export default (): PageRegistration => {
 										gap: "8px",
 										width: "max-content"
 									})}>
-									<button type="button" tabIndex={-1}>
+									<button
+										type="button"
+										tabIndex={-1}>
 										<i className="icon folder-add" />
 										<span>Add Folder</span>
 									</button>
-									<button type="button" tabIndex={-1}>
+									<button
+										type="button"
+										tabIndex={-1}>
 										<i className="icon document-add" />
 										<span>Add File</span>
 									</button>
@@ -239,16 +243,20 @@ export default (): PageRegistration => {
 										gap: "8px",
 										width: "max-content"
 									})}>
-									<button type="button" tabIndex={-1}>
+									<button
+										type="button"
+										tabIndex={-1}>
 										<i className="icon folder-add" />
 									</button>
-									<button type="button" tabIndex={-1}>
+									<button
+										type="button"
+										tabIndex={-1}>
 										<i className="icon document-add" />
 									</button>
 								</div>
 							</div>
 						</div>
-						<div style={{ border: "1.6px solid var(--border-color)" }} />
+						<div style={{ border: "1px solid var(--border-color)" }} />
 						{library.libraryItems.length === 0 ? (
 							<div
 								className={css({

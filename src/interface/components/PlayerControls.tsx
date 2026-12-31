@@ -25,19 +25,19 @@ export function PlayerControls(): React.JSX.Element {
 				"&::-webkit-scrollbar": { display: "none" },
 				"> button": {
 					display: "flex",
-					flex: "0 0 20px",
+					flex: "0 0 28px",
 					width: "20px",
-					minWidth: "20px",
-					height: "20px",
+					minWidth: "28px",
+					height: "28px",
 					boxSizing: "border-box",
 					padding: 0,
 					scrollSnapAlign: "center"
 				},
 				'> button[data-primary="true"]': {
-					flex: "0 0 28px",
-					width: "28px",
-					minWidth: "28px",
-					height: "28px"
+					flex: "0 0 32px",
+					width: "32px",
+					minWidth: "32px",
+					height: "32px"
 				},
 				"button": {
 					WebkitAppearance: "none",
