@@ -105,8 +105,8 @@ export default function AppBar(): React.JSX.Element {
 						"> button": {
 							display: "grid",
 							placeItems: "center",
-							width: "32px",
-							height: "32px",
+							width: "22px",
+							height: "22px",
 							padding: 0,
 							background: "var(--button-background-color)",
 							color: "var(--button-text-color)",

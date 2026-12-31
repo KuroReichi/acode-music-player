@@ -109,15 +109,14 @@ const styles = {
 		}
 	}),
 	row: css({
-		display: "flex",
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr) auto",
 		flex: "0 0 auto !important",
 		minHeight: "0 !important",
 		height: "auto !important",
 		alignItems: "center",
-		justifyContent: "space-between",
-		flexWrap: "wrap",
-		gap: "12px 16px",
-		padding: "12.8px 0",
+		gap: "14px",
+		padding: "12px 0",
 		borderTop: "1px solid color-mix(in srgb, var(--primary-text-color) 9%, transparent)",
 		"&:first-of-type": {
 			borderTop: "none"
@@ -193,23 +192,31 @@ const styles = {
 	}),
 	choiceGroup: css({
 		display: "grid",
-		width: "100%",
+		width: "max-content",
+		maxWidth: "100%",
 		minWidth: 0,
 		gridAutoFlow: "column",
 		gap: 0,
-		overflow: "hidden",
+		overflowX: "auto",
+		overflowY: "hidden",
+		scrollbarWidth: "none",
+		"&::-webkit-scrollbar": { display: "none" },
 		border: "1px solid color-mix(in srgb, var(--primary-text-color) 14%, transparent)",
-		borderRadius: "10.4px",
+		borderRadius: "8px",
 		background: "color-mix(in srgb, var(--primary-text-color) 5%, transparent)"
 	}),
 	choiceButton: css({
 		display: "flex",
-		width: "100%",
-		minWidth: 0,
-		minHeight: "37.6px",
+		width: "40px",
+		minWidth: "40px",
+		height: "40px",
+		minHeight: "40px",
+		aspectRatio: 1,
+		boxSizing: "border-box",
+		flex: "0 0 40px",
 		justifyContent: "center",
 		alignItems: "center",
-		padding: "8px 1.6px",
+		padding: 0,
 		border: "none",
 		borderRight: "1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)",
 		borderRadius: 0,
@@ -334,7 +341,7 @@ function ChoiceGroup({
 			className={styles.choiceGroup}
 			role="group"
 			aria-label={label}
-			style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+			style={{ gridTemplateColumns: `repeat(${options.length}, 40px)` }}>
 			{options.map((option) => (
 				<button
 					key={option}
