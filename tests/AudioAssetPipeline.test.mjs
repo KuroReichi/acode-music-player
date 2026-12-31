@@ -115,7 +115,8 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /interact\.modifiers\.restrictRect/);
 	assert.match(source, /allowFrom:/);
 	assert.match(source, /draggable\.unset\(\)/);
-	assert.match(source, /positionRef\.current = next;\s*setPosition\(next\);\s*setDragging\(true\)/);
+	assert.match(source, /start: \(\) => \{\s*setDragging\(true\);/);
+	assert.match(source, /if \(minimized\) \{[\s\S]*bubblePositionRef\.current = nextBubble/);
 	assert.match(source, /positionRef\.current = next;\s*setPosition\(next\);\s*\},/);
 	assert.doesNotMatch(source, /window\.addEventListener\("pointermove"/);
 	assert.match(styles, /filter: blur\(12px\) brightness\(0\.52\)/);
