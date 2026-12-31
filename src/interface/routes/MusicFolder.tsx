@@ -48,7 +48,7 @@ export default (): PageRegistration => {
 							iconActionsMeasurement.getBoundingClientRect().width;
 
 						const nextMode: LibraryActionsMode =
-							orientation === "portrait" && fullActionsWidth <= availableActionsWidth
+							fullActionsWidth <= availableActionsWidth
 								? "full"
 								: iconActionsWidth <= availableActionsWidth
 									? "icons"
@@ -171,9 +171,8 @@ export default (): PageRegistration => {
 										type="button"
 										aria-label="Add to Library"
 										title="Add to Library"
-										onClick={(event) =>
-											showLibraryAddMenu(event.currentTarget, library.addLibraryItem)
-										}>
+										onClick={() => void showLibraryAddMenu(library.addLibraryItem)}
+										>
 										<i className="icon add" />
 									</button>
 								) : (
@@ -301,25 +300,19 @@ function collectLibraryAudioFiles(item: LibraryItem): AudioFileReference[] {
 	return (item.children ?? []).flatMap(collectLibraryAudioFiles);
 }
 
-function showLibraryAddMenu(
-	button: HTMLButtonElement,
-	addLibraryItem: (type: "folder" | "file") => void
-): void {
-	const bounds = button.getBoundingClientRect();
-	const menu = acode.require("contextmenu")({
-		top: bounds.bottom,
-		right: window.innerWidth - bounds.right,
-		transformOrigin: "top right",
-		items: [
-			["Add Folder", "folder"],
-			["Add File", "file"]
-		],
-		onselect: (action) => {
-			const selectedAction = String(action);
-			if (selectedAction === "folder" || selectedAction === "file") {
-				addLibraryItem(selectedAction);
-			}
+async function showLibraryAddMenu(
+	addLibraryItem: (type: "folder" | "file") => Promise<void>
+): Promise<void> {
+	try {
+		const selectedAction = await acode.require("select")("Add to Library", [
+			{ value: "folder", text: "Add Folder", icon: "folder-add" },
+			{ value: "file", text: "Add File", icon: "document-add" }
+		]);
+
+		if (selectedAction === "folder" || selectedAction === "file") {
+			await addLibraryItem(selectedAction);
 		}
-	});
-	menu.show();
+	} catch {
+		// The selection dialog was dismissed.
+	}
 }
