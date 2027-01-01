@@ -43,7 +43,7 @@ test("Library file-icons integration is guarded and has a local fallback", async
 test("manifest and package versions match the supported Acode API floor", async () => {
 	const manifest = JSON.parse(await readProjectSource("plugin.json"));
 	const packageData = JSON.parse(await readProjectSource("package.json"));
-	assert.equal(manifest.version, "1.1.0");
+	assert.equal(manifest.version, "1.1.1");
 	assert.equal(packageData.version, "1.1.0");
 	assert.equal(manifest.minVersionCode, 1029);
 	assert.equal("@iconify/react" in packageData.devDependencies, false);
@@ -67,7 +67,7 @@ test("Floating Player stays below Acode modal layers", async () => {
 test("README and changelog document the offline and resource-management changes", async () => {
 	const readme = await readProjectSource("readme.md");
 	const changelog = await readProjectSource("changelogs.md");
-	assert.match(readme, /toInternalUrl\(\)/);
+	assert.match(readme, /Blob URL/);
 	assert.match(readme, /Offline interface icons/);
 	assert.match(readme, /does not retain a full audio Blob for every queued track/);
 	assert.match(changelog, /1\.1\.0/);
