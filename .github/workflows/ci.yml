@@ -1,5 +1,7 @@
 name: Kuro Music CI
 
+# Format release sources before the final validation run.
+
 # Release formatting is applied by the marked release-preparation commit.
 
 on:
