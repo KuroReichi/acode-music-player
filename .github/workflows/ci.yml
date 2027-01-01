@@ -24,36 +24,42 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        run: |
+          git init
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      - name: Setup Node.js 22
+        run: |
+          NODE_BIN="$(find /opt/hostedtoolcache/node -type f -path '*/22.*/x64/bin/node' | sort -V | tail -n 1)"
+          if [ -z "$NODE_BIN" ]; then
+            echo "Node.js 22 is not installed on this runner."
+            exit 1
+          fi
+          echo "$(dirname "$NODE_BIN")" >> "$GITHUB_PATH"
+          "${NODE_BIN}" --version
 
       - name: Install dependencies
         run: npm ci
 
       - name: Apply release formatting
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm run format
           npx prettier --write .github/workflows/ci.yml --ignore-path /dev/null
           echo '--- PRETTIER WORKFLOW OUTPUT START ---'
           cat .github/workflows/ci.yml
           echo '--- PRETTIER WORKFLOW OUTPUT END ---'
-
-      - name: Commit formatted files except workflow
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
-        run: |
-          git restore --source=HEAD -- .github/workflows/ci.yml
-          if ! git diff --quiet; then
+          git add -A -- . ':!.github/workflows/ci.yml'
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
             git commit -m "style: apply Prettier formatting for v1.1.2"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+            git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
       - name: Check Prettier formatting
