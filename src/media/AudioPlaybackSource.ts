@@ -1,5 +1,3 @@
-import { getAudioMimeType } from "./AudioFormatRegistry";
-
 export interface AudioPlaybackFile {
 	name: string;
 	url: string;
@@ -56,4 +54,24 @@ function toAudioBytes(fileData: unknown): Uint8Array {
 	}
 
 	throw new TypeError("Acode returned an unsupported audio file data format.");
+}
+
+const audioMimeTypes: Record<string, string> = {
+	aac: "audio/aac",
+	flac: "audio/flac",
+	m4a: "audio/mp4",
+	mp3: "audio/mpeg",
+	oga: "audio/ogg",
+	ogg: "audio/ogg",
+	opus: "audio/ogg; codecs=opus",
+	wav: "audio/wav",
+	weba: "audio/webm",
+	webm: "audio/webm",
+	wma: "audio/x-ms-wma",
+	"3gp": "audio/3gpp"
+};
+
+function getAudioMimeType(fileName: string): string {
+	const extension = fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
+	return audioMimeTypes[extension] ?? "application/octet-stream";
 }
