@@ -1,5 +1,5 @@
 import React from "react";
-import { loadIcon } from "@iconify/react";
+import { ICON_PATHS } from "./registry";
 import { combine, interpolate, interpolateAll, separate, splitPathString } from "flubber";
 
 interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBox" | "onError"> {
@@ -21,37 +21,17 @@ export default function Icon({
 	const pathRef = React.useRef<SVGPathElement>(null);
 	const currentPath = React.useRef<string | null>(null);
 	const onErrorRef = React.useRef(onError);
-
-	const [targetPath, setTargetPath] = React.useState<string | null>(null);
-
-	const iconName = React.useMemo(() => {
-		const normalized = name
-			.trim()
-			.replace(/_/g, "-")
-			.replace(/-rounded$/, "");
-		return `material-symbols:${normalized}-rounded`;
-	}, [name]);
+	const targetPath = ICON_PATHS[name] ?? ICON_PATHS.help;
 
 	React.useEffect(() => {
 		onErrorRef.current = onError;
 	}, [onError]);
+
 	React.useEffect(() => {
-		let active = true;
-
-		loadIcon(iconName)
-			.then((icon) => {
-				if (!active) return;
-				setTargetPath(extractPath(icon.body));
-			})
-			.catch((error) => {
-				if (!active) return;
-				onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
-			});
-
-		return () => {
-			active = false;
-		};
-	}, [iconName]);
+		if (!ICON_PATHS[name]) {
+			onErrorRef.current?.(new Error(`Unknown local icon: ${name}`));
+		}
+	}, [name]);
 
 	React.useEffect(() => {
 		if (!targetPath || !pathRef.current) return;
@@ -71,7 +51,6 @@ export default function Icon({
 			morph = createMorph(from, targetPath, maxSegmentLength);
 		} catch (error) {
 			onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
-
 			currentPath.current = targetPath;
 			element.setAttribute("d", targetPath);
 			return;
@@ -81,14 +60,10 @@ export default function Icon({
 		let startTime: number | undefined;
 
 		const animate = (now: number) => {
-			if (startTime === undefined) {
-				startTime = now;
-			}
-
+			if (startTime === undefined) startTime = now;
 			const progress = duration <= 0 ? 1 : Math.min((now - startTime) / duration, 1);
 			const eased = progress * progress * (3 - 2 * progress);
 			const d = morph(eased);
-
 			element.setAttribute("d", d);
 			currentPath.current = d;
 
@@ -99,11 +74,9 @@ export default function Icon({
 				currentPath.current = targetPath;
 			}
 		};
-		frame = requestAnimationFrame(animate);
 
-		return () => {
-			cancelAnimationFrame(frame);
-		};
+		frame = requestAnimationFrame(animate);
+		return () => cancelAnimationFrame(frame);
 	}, [targetPath, duration, maxSegmentLength]);
 
 	return (
@@ -120,22 +93,6 @@ export default function Icon({
 	);
 }
 
-function extractPath(body: string): string {
-	const document = new DOMParser().parseFromString(
-		`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
-		"image/svg+xml"
-	);
-
-	if (document.querySelector("parsererror")) throw new Error("Invalid SVG icon data");
-
-	const paths = Array.from(document.querySelectorAll("path[d]"))
-		.map((path) => path.getAttribute("d"))
-		.filter((path): path is string => Boolean(path));
-
-	if (paths.length === 0) throw new Error("SVG icon has no path data");
-	return paths.join(" ");
-}
-
 function createMorph(fromPath: string, targetPath: string, maxSegmentLength: number) {
 	const fromShapes = splitPathString(fromPath);
 	const targetShapes = splitPathString(targetPath);
@@ -146,8 +103,9 @@ function createMorph(fromPath: string, targetPath: string, maxSegmentLength: num
 	}
 	if (fromShapes.length === 1) return separate(fromShapes[0], targetShapes, options);
 	if (targetShapes.length === 1) return combine(fromShapes, targetShapes[0], options);
-	if (fromShapes.length === targetShapes.length)
+	if (fromShapes.length === targetShapes.length) {
 		return interpolateAll(fromShapes, targetShapes, options);
+	}
 
 	return createGroupedMorph(fromShapes, targetShapes, maxSegmentLength);
 }
@@ -199,6 +157,5 @@ function createGroupedMorph(
 		}
 	}
 
-	return (progress: number) =>
-		interpolators.map((interpolator) => interpolator(progress)).join(" ");
+	return (progress: number) => interpolators.map((interpolator) => interpolator(progress)).join(" ");
 }

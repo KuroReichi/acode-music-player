@@ -6,7 +6,43 @@ import type { LibraryItem } from "src/types/LibraryItem";
 import LibraryItemActions from "./LibraryItemActions";
 import showLibraryItemActionMenu from "./LibraryItemActionMenu";
 
-const fileIcon = acode.require("fileicons");
+interface FileIconsApi {
+	icon: (options: {
+		name: string;
+		kind: "file" | "folder";
+		expanded: boolean;
+		isRoot: boolean;
+	}) => unknown;
+}
+
+function resolveFileIconsApi(): FileIconsApi | null {
+	try {
+		const api = acode.require("fileicons") as FileIconsApi | null;
+		return api && typeof api.icon === "function" ? api : null;
+	} catch {
+		return null;
+	}
+}
+
+const fileIcon = resolveFileIconsApi();
+
+function getLibraryIconClass(
+	item: LibraryItem,
+	isOpen: boolean,
+	isRoot: boolean
+): string | null {
+	try {
+		const value = fileIcon?.icon({
+			name: item.name,
+			kind: item.type,
+			expanded: isOpen,
+			isRoot
+		});
+		return typeof value === "string" && value.trim() ? value : null;
+	} catch {
+		return null;
+	}
+}
 const indentGuideClass = css({
 	position: "relative",
 	"&::before": {
@@ -106,12 +142,7 @@ export default function LibraryTree({
 				sortedItems.map((item) => {
 					const isFolder = item.type === "folder";
 					const isOpen = isFolder && item.isOpen === true;
-					const iconClass = fileIcon.icon({
-						name: item.name,
-						kind: item.type,
-						expanded: isOpen,
-						isRoot
-					});
+					const iconClass = getLibraryIconClass(item, isOpen, isRoot);
 
 					if (isFolder) {
 						return (
@@ -145,7 +176,11 @@ export default function LibraryTree({
 														onRemoveFromLibrary
 													)
 									}>
-									<span className={iconClass} />
+									{iconClass ? (
+										<span className={iconClass} aria-hidden="true" />
+									) : (
+										<Icon name={isOpen ? "folder_open" : "folder"} size="36px" />
+									)}
 									<span
 										className="text"
 										style={{
@@ -211,13 +246,15 @@ export default function LibraryTree({
 												onRemoveFromLibrary
 											)
 							}>
-							<span
-								className={iconClass}
-								style={{
-									width: "36px",
-									height: "36px"
-								}}
-							/>
+							{iconClass ? (
+								<span
+									className={iconClass}
+									style={{ width: "36px", height: "36px" }}
+									aria-hidden="true"
+								/>
+							) : (
+								<Icon name="audio_file" size="36px" />
+							)}
 							<span
 								className="text"
 								style={{

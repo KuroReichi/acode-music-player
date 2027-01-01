@@ -2,7 +2,7 @@ import { css } from "@kuro/css";
 
 const floatingPlayerWindowClass = css`
 	position: fixed !important;
-	z-index: 10000 !important;
+	z-index: 200 !important;
 	display: flex !important;
 	flex-direction: column !important;
 	width: min(292px, calc(100vw - 24px)) !important;
