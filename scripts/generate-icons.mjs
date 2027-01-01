@@ -1,0 +1,67 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const metadataRoot = join(projectRoot, "node_modules/@material-symbols-svg/metadata");
+const pathsRoot = join(metadataRoot, "paths");
+const indexPath = join(metadataRoot, "icon-index.json");
+const outputRegistry = join(projectRoot, "src/interface/icons/registry.ts");
+const outputTypes = join(projectRoot, "src/types/IconTypes.d.ts");
+
+const iconIndex = JSON.parse(await readFile(indexPath, "utf8"));
+const iconNames = Object.keys(iconIndex).sort();
+const availableFiles = new Set(await readdir(pathsRoot));
+const icons = [];
+
+for (const name of iconNames) {
+	const fileName = name + ".json";
+	if (!availableFiles.has(fileName)) continue;
+
+	const data = JSON.parse(await readFile(join(pathsRoot, fileName), "utf8"));
+	const path =
+		data.rounded?.["400"] ??
+		data.outlined?.["400"] ??
+		data.sharp?.["400"] ??
+		data.rounded?.["500"] ??
+		data.outlined?.["500"] ??
+		data.sharp?.["500"] ??
+		data.rounded?.["300"] ??
+		data.outlined?.["300"] ??
+		data.sharp?.["300"];
+
+	if (typeof path !== "string" || !path.trim()) continue;
+	icons.push([name, path.replace(/\\s+/g, " ").trim()]);
+}
+
+if (icons.length === 0) {
+	throw new Error("No Material Symbols paths were generated. Check the metadata package installation.");
+}
+
+const registryLines = [
+	"/** Generated from @material-symbols-svg/metadata. Do not edit by hand. */",
+	'import type { IconTypes } from "../../types/IconTypes";',
+	"export const ICON_PATHS: Record<IconTypes, string> = {",
+	...icons.map(([name, path]) => `\\t${JSON.stringify(name)}: ${JSON.stringify(path)},`),
+	"};",
+	""
+];
+
+const typeLines = [
+	"/** Generated from @material-symbols-svg/metadata. Do not edit by hand. */",
+	"export {};",
+	"",
+	"declare global {",
+	"\\ttype IconTypes =",
+		icons.map(([name]) => `\\t\\t| ${JSON.stringify(name)}`).join("\\n"),
+	";",
+	"};",
+	""
+];
+
+await Promise.all([
+	writeFile(outputRegistry, registryLines.join("\\n"), "utf8"),
+	writeFile(outputTypes, typeLines.join("\\n"), "utf8")
+]);
+
+console.log(`Generated ${icons.length.toLocaleString("en-US")} offline Material Symbols icons.`);
