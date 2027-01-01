@@ -35,7 +35,16 @@ for (const name of iconNames) {
 }
 
 if (icons.length === 0) {
-	throw new Error("No Material Symbols paths were generated. Check the metadata package installation.");
+	const sampleFile = [...availableFiles].find((file) => file.endsWith(".json"));
+	const sampleData = sampleFile
+		? JSON.parse(await readFile(join(pathsRoot, sampleFile), "utf8"))
+		: null;
+	throw new Error(
+		"No Material Symbols paths were generated. " +
+		`Index entries: ${iconNames.length}; path files: ${availableFiles.size}; ` +
+		`first icon: ${iconNames[0] ?? "none"}; first path file: ${sampleFile ?? "none"}; ` +
+		`path styles: ${Object.keys(sampleData ?? {}).join(", ") || "none"}`
+	);
 }
 
 const registryLines = [
