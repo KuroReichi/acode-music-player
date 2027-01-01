@@ -8,6 +8,8 @@ async function readProjectSource(path) {
 
 test("Material Symbols metadata generates a complete offline SVG registry", async () => {
 	const icon = await readProjectSource("src/interface/icons/index.tsx");
+	const morph = await readProjectSource("src/interface/icons/morph.ts");
+	const audioPlayer = await readProjectSource("src/context/lib/AudioPlayer.ts");
 	const registry = await readProjectSource("src/interface/icons/registry.ts");
 	const generator = await readProjectSource("scripts/generate-icons.mjs");
 	assert.ok(icon.includes('import { ICON_PATHS } from "./registry"'));
@@ -30,7 +32,13 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	assert.match(icon, /restoreStyles\(\)/);
 	assert.match(icon, /<path ref=\{pathRef\} \/>/);
 	assert.doesNotMatch(icon, /<path[^>]+\sd=\{/);
-	assert.match(icon, /duration = 480/);
+	assert.match(icon, /duration = 320/);
+	assert.match(icon, /preloadIconMorph\(playPath, pausePath, maxSegmentLength\)/);
+	assert.match(icon, /preloadIconMorph\(pausePath, playPath, maxSegmentLength\)/);
+	assert.match(morph, /const morphCache = new Map/);
+	assert.match(morph, /maxSegmentLength = 16/);
+	assert.match(audioPlayer, /setIsPlaying\(false\);\n\s*audio\.pause\(\)/);
+	assert.match(audioPlayer, /setIsPlaying\(true\);\n\s*void resumePlayback\(\)/);
 	assert.ok(registry.includes("export const ICON_PATHS"));
 	assert.ok((registry.match(/": "/g) ?? []).length > 30, "expected the complete Material Symbols path registry");
 	for (const name of [

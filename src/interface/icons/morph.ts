@@ -6,13 +6,24 @@ const { interpolate, separate, combine, interpolateAll, splitPathString } = flub
 
 export type IconMorph = (progress: number) => string;
 
+const morphCache = new Map<string, IconMorph>();
+const MORPH_CACHE_LIMIT = 96;
+
 export function createIconMorph(
 	fromPath: string,
 	targetPath: string,
-	maxSegmentLength = 4
+	maxSegmentLength = 16
 ): IconMorph {
 	if (!fromPath || !targetPath) throw new TypeError("Icon paths must not be empty.");
-	if (fromPath === targetPath) return () => targetPath;
+
+	const cacheKey = `${maxSegmentLength}\0${fromPath}\0${targetPath}`;
+	const cachedMorph = morphCache.get(cacheKey);
+	if (cachedMorph) return cachedMorph;
+	if (fromPath === targetPath) {
+		const samePathMorph = () => targetPath;
+		cacheMorph(cacheKey, samePathMorph);
+		return samePathMorph;
+	}
 
 	const fromShapes = getDrawableShapes(fromPath);
 	const targetShapes = getDrawableShapes(targetPath);
@@ -55,7 +66,25 @@ export function createIconMorph(
 			].join(" ");
 	}
 
-	return withExactEndpoints(interpolator, fromPath, targetPath);
+	const morph = withExactEndpoints(interpolator, fromPath, targetPath);
+	cacheMorph(cacheKey, morph);
+	return morph;
+}
+
+export function preloadIconMorph(
+	fromPath: string,
+	targetPath: string,
+	maxSegmentLength = 16
+): IconMorph {
+	return createIconMorph(fromPath, targetPath, maxSegmentLength);
+}
+
+function cacheMorph(key: string, morph: IconMorph): void {
+	if (morphCache.size >= MORPH_CACHE_LIMIT) {
+		const oldestKey = morphCache.keys().next().value;
+		if (oldestKey !== undefined) morphCache.delete(oldestKey);
+	}
+	morphCache.set(key, morph);
 }
 
 function getDrawableShapes(path: string): string[] {

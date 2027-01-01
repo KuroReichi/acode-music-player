@@ -1,6 +1,6 @@
 import React from "react";
 import { ICON_PATHS } from "./registry";
-import { createIconMorph } from "./morph";
+import { createIconMorph, preloadIconMorph } from "./morph";
 
 interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBox" | "onError"> {
 	name?: IconTypes;
@@ -13,8 +13,8 @@ interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBo
 export default function Icon({
 	name = "warning",
 	size = "16px",
-	duration = 480,
-	maxSegmentLength = 4,
+	duration = 320,
+	maxSegmentLength = 16,
 	onError,
 	...svgProps
 }: IconProps) {
@@ -33,6 +33,19 @@ export default function Icon({
 			onErrorRef.current?.(new Error(`Unknown local Material Symbol: ${name}`));
 		}
 	}, [name]);
+
+	React.useEffect(() => {
+		const playPath = ICON_PATHS.play_arrow;
+		const pausePath = ICON_PATHS.pause;
+		if (!playPath || !pausePath) return;
+
+		try {
+			preloadIconMorph(playPath, pausePath, maxSegmentLength);
+			preloadIconMorph(pausePath, playPath, maxSegmentLength);
+		} catch (error) {
+			console.warn("[Kuro Music] Unable to preload playback icon morphs", error);
+		}
+	}, [maxSegmentLength]);
 
 	React.useLayoutEffect(() => {
 		const svg = svgRef.current;

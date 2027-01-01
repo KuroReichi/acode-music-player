@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createIconMorph } from "../src/interface/icons/morph.ts";
+import { createIconMorph, preloadIconMorph } from "../src/interface/icons/morph.ts";
 import { ICON_PATHS } from "../src/interface/icons/registry.ts";
 
 test("every bundled Material Symbol can interpolate through Flubber", () => {
@@ -70,4 +70,17 @@ test("play and pause icons morph across their compound SVG paths", () => {
 		assert.notEqual(quarter, threeQuarter);
 		assert.ok((middle.match(/M/g) ?? []).length > 1, "expected compound paths during morph");
 	}
+});
+
+
+test("preloaded play and pause morphs are reused on interaction", () => {
+	const play = ICON_PATHS.play_arrow;
+	const pause = ICON_PATHS.pause;
+	assert.ok(play);
+	assert.ok(pause);
+
+	const preparedForward = preloadIconMorph(play, pause, 16);
+	const preparedReverse = preloadIconMorph(pause, play, 16);
+	assert.strictEqual(createIconMorph(play, pause, 16), preparedForward);
+	assert.strictEqual(createIconMorph(pause, play, 16), preparedReverse);
 });

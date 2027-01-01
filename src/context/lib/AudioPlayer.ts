@@ -199,12 +199,14 @@ export function useAudioPlayer(
 		try {
 			await audio.play();
 			if (requestId === loadRequestRef.current && loadedTrackIdRef.current === trackId) {
+				setIsPlaying(!audio.paused);
 				setError(null);
 			}
 		} catch (playError) {
 			if (requestId !== loadRequestRef.current || loadedTrackIdRef.current !== trackId) {
 				return;
 			}
+			setIsPlaying(!audio.paused);
 			console.error("Unable to resume audio playback", playError);
 			if (audio.error) {
 				detachActiveSource(audio, activeSourceRef, loadedTrackIdRef, loadedRequestIdRef);
@@ -217,7 +219,7 @@ export function useAudioPlayer(
 				setError(getPlaybackStartError(playError));
 			}
 		}
-	}, [setError]);
+	}, [setError, setIsPlaying]);
 
 	const restartCurrentTrack = React.useCallback(() => {
 		const audio = audioRef.current;
@@ -242,6 +244,7 @@ export function useAudioPlayer(
 		if (!audio || !trackId) return;
 
 		if (!audio.paused) {
+			setIsPlaying(false);
 			audio.pause();
 			return;
 		}
@@ -251,6 +254,7 @@ export function useAudioPlayer(
 			return;
 		}
 
+		setIsPlaying(true);
 		void resumePlayback();
 	}, [playTrack, resumePlayback]);
 
