@@ -18,10 +18,10 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - name: Checkout development branch
+            - name: Checkout release branch (master)
               uses: actions/checkout@v7
               with:
-                  ref: dev
+                  ref: master
                   fetch-depth: 0
 
             - name: Setup Node.js
@@ -76,88 +76,47 @@ jobs:
               if: steps.check.outputs.skip != 'true'
               env:
                   GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.metadata.outputs.version }}
               run: |
-                  PREVIOUS_TAG="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease)] | .[0].tagName // empty')"
+                  RELEASES_JSON="$(gh release list --limit 100 --json tagName,isPrerelease,isDraft,publishedAt)"
 
-                  if [ -n "$PREVIOUS_TAG" ] && git rev-parse "$PREVIOUS_TAG" >/dev/null 2>&1; then
+                  PREVIOUS_VERSION_TAG="$(printf '%s' "$RELEASES_JSON" | jq -r --arg prefix "${VERSION}-nightly." '
+                    [.[] | select(.isPrerelease and ((.tagName // "") | startswith($prefix)))]
+                    | sort_by(.publishedAt)
+                    | last
+                    | .tagName // empty
+                  ')"
+
+                  if [ -n "$PREVIOUS_VERSION_TAG" ] && git rev-parse "${PREVIOUS_VERSION_TAG}^{commit}" >/dev/null 2>&1; then
+                    PREVIOUS_TAG="$PREVIOUS_VERSION_TAG"
                     RANGE="${PREVIOUS_TAG}..HEAD"
+                    MODE="commits"
                   else
-                    RANGE="HEAD"
+                    LATEST_STABLE_TAG="$(printf '%s' "$RELEASES_JSON" | jq -r '
+                      [.[] | select((.isPrerelease | not) and (.isDraft | not))]
+                      | sort_by(.publishedAt)
+                      | last
+                      | .tagName // empty
+                    ')"
+
+                    if [ -n "$LATEST_STABLE_TAG" ] && git rev-parse "${LATEST_STABLE_TAG}^{commit}" >/dev/null 2>&1; then
+                      PREVIOUS_TAG="$LATEST_STABLE_TAG"
+                      RANGE="${PREVIOUS_TAG}..HEAD"
+                    else
+                      PREVIOUS_TAG=""
+                      RANGE="HEAD"
+                    fi
+
+                    MODE="changelog"
                   fi
 
-                  RANGE="$RANGE" node <<'NODE'
-                  const { execFileSync } = require("node:child_process");
-                  const fs = require("node:fs");
+                  echo "Changelog baseline: ${PREVIOUS_TAG:-HEAD}"
+                  echo "Changelog mode: $MODE"
 
-                  const raw = execFileSync("git", [
-                    "log", process.env.RANGE,
-                    "--no-merges",
-                    "--format=%H%x09%s"
-                  ], { encoding: "utf8" });
-
-                  const commits = raw.trim().split("\n").filter(Boolean).map(line => {
-                    const [sha, subject] = line.split("\t");
-                    const match = subject.match(/^([a-z][a-z0-9-]*)(?:\(([^)]+)\))?(!)?:\s*(.+)$/i);
-
-                    return match
-                      ? { sha, type: match[1].toLowerCase(), scope: match[2] || "", breaking: !!match[3], subject: match[4] }
-                      : { sha, type: "other", scope: "", breaking: false, subject };
-                  });
-
-                  const fixes = new Map();
-                  const selected = [];
-
-                  for (const commit of commits) {
-                    if (["fix", "hotfix"].includes(commit.type)) {
-                      const key = commit.scope.toLowerCase() || "general";
-                      if (!fixes.has(key)) fixes.set(key, commit);
-                    } else {
-                      selected.push(commit);
-                    }
-                  }
-
-                  selected.push(...fixes.values());
-
-                  const labels = {
-                    feat: "Features",
-                    fix: "Fixes",
-                    hotfix: "Fixes",
-                    refactor: "Refactoring",
-                    perf: "Performance",
-                    docs: "Documentation",
-                    style: "Styling",
-                    test: "Tests",
-                    build: "Build",
-                    ci: "CI",
-                    chore: "Chores",
-                    revert: "Reverts"
-                  };
-
-                  const groups = new Map();
-
-                  for (const commit of selected) {
-                    const heading = labels[commit.type] ||
-                      (commit.type === "other" ? "Other Changes" : commit.type);
-
-                    if (!groups.has(heading)) groups.set(heading, []);
-
-                    const scope = commit.scope ? `**${commit.scope}:** ` : "";
-                    const breaking = commit.breaking ? " **(BREAKING)**" : "";
-
-                    groups.get(heading).push(
-                      `- ${scope}${commit.subject}${breaking} (${commit.sha.slice(0, 7)})`
-                    );
-                  }
-
-                  const notes = [...groups].map(([heading, entries]) =>
-                    `### ${heading}\n\n${entries.join("\n")}`
-                  );
-
-                  fs.writeFileSync(
-                    "release-notes.md",
-                    `## Kuro Music Player Nightly\n\n${notes.join("\n\n") || "No categorized commits."}\n`
-                  );
-                  NODE
+                  RELEASE_RANGE="$RANGE" \
+                    RELEASE_VERSION="$VERSION" \
+                    RELEASE_NOTES_MODE="$MODE" \
+                    node ./scripts/generate-release-notes.mjs
 
             - name: Publish GitHub Release
               if: steps.check.outputs.skip != 'true'
@@ -172,7 +131,7 @@ jobs:
                   gh release create "$TAG" \
                     "$ASSET" \
                     "$ASSET.sha256" \
-                    --target dev \
+                    --target master \
                     --title "$NAME v$VERSION Nightly ($SHA)" \
                     --notes-file release-notes.md \
                     --prerelease
