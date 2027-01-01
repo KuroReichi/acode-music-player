@@ -1,10 +1,10 @@
 # Tracks Context
 
-`TracksProvider` owns the in-memory music collection and composes playback, import, and preference behavior into one public context. Interface components should use `useTracks()` rather than reaching into internal hooks.
+`TracksProvider` owns the in-memory music collection and composes audio playback, Queue importing, favorite management, and player preferences into one public context. Interface components should use `useTracks()` rather than reaching into internal hooks.
 
 ## Provider setup
 
-Mount one provider of each kind around components that read or update music state. The application places the page provider outside the tracks provider and the music-library provider inside it:
+The application mounts `TracksProvider` below `PageProvider` and above `MusicLibraryProvider`:
 
 ```tsx
 <PageProvider>
@@ -18,73 +18,93 @@ Mount one provider of each kind around components that read or update music stat
 </PageProvider>
 ```
 
-All three providers are exported from `src/context`. A component outside the matching provider receives a descriptive error from its hook. See [Music Library Context](./MusicLibraryContext.md) for the saved library API.
+All three providers are exported from `src/context`. A component outside the matching provider receives a descriptive error from its hook. See [Music Library Context](./MusicLibraryContext.md) for saved Library state.
 
-## Public hook
+## Public hook and API
 
 `useTracks()` returns the shared context value. The value interface is internal, so consumers should rely on the hook and its inferred TypeScript type.
 
-| Value                                   | Type                                                                 | Purpose                                                         |
-| --------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `tracks`                                | `MusicTrack[]`                                                       | Current runtime collection. It is not persisted.                |
-| `currentTrack`                          | `MusicTrack                                                          | null`                                                           | Derived from the collection and selected track ID.        |
-| `isLoading`, `error`                    | `boolean`, `string                                                   | null`                                                           | Import activity and the latest user-facing context error. |
-| `addFile()`, `addFolder()`              | `() => Promise<void>`                                                | Open Acode pickers and import supported audio into the queue.   |
-| `addFileToQueue(file)`                  | `(file: AudioFileReference) => Promise<void>`                        | Add one supplied file reference to the queue.                   |
-| `addFilesToQueue(files)`                | `(files: AudioFileReference[]) => Promise<void>`                     | Add an existing scan result without scanning the folder again.  |
-| `addFolderToQueue(url)`                 | `(url: string) => Promise<void>`                                     | Scan a folder and add supported audio to the queue.             |
-| `removeTrack(id)`, `clearTracks()`      | `void`                                                               | Remove one track or clear the collection and owned resources.   |
-| `moveTrack(id, direction)`              | `(id: string, direction: -1 or 1) => void`                           | Move one track by one queue position.                           |
-| `reorderTrack(id, targetId, placement)` | `(id: string, targetId: string, placement: before or after) => void` | Place a track relative to another.                              |
-| `playTrack(id)`                         | `(id: string) => Promise<void>`                                      | Select and attempt to play a known track.                       |
-| `togglePlayback()`, `stopPlayback()`    | `() => void`                                                         | Pause/resume or stop and detach the active source.              |
-| `seek(time)`                            | `(time: number) => void`                                             | Seek to a finite time clamped to the loaded media duration.     |
-| `playNext()`, `playPrevious()`          | `() => void`                                                         | Navigate using the shared shuffle order; queue boundaries wrap. |
-| `currentTime`, `duration`               | `number`                                                             | Current media position and duration in seconds.                 |
-| `isPlaying`                             | `boolean`                                                            | Actual media-element state, not a persisted preference.         |
-| `shuffle`, `repeat`                     | `boolean`                                                            | Persistent shuffle and repeat-current-track preferences.        |
-| `setShuffleState`, `setRepeatState`     | React state dispatchers                                              | Set a value directly or with a functional update.               |
+### Queue and track state
 
-`MusicTrack` is defined in `src/types/MusicTrack.d.ts`. It has required `id`, `title`, `url`, and `playbackAssetKey` fields plus optional `artist`, `album`, and `artworkUrl` metadata. `AudioFileReference` is defined in `src/media/AudioFileReference.ts` and includes optional `size`, `modifiedDate`, and `statResolved` fingerprint fields. The importer currently uses the source file URL as `id`. The artwork URL is a runtime object URL, not persistent data.
+| Value | Purpose |
+| --- | --- |
+| `tracks` | Current runtime `MusicTrack[]` collection. |
+| `currentTrack` | Selected track, derived from `tracks` and the selected track ID. |
+| `isLoading`, `error` | Import activity and latest user-facing error. |
+| `setTrackFavorite(id, favorite)` | Marks/unmarks a track and persists its source URL in the favorite ID set. |
+| `removeTrack(id)`, `clearTracks()` | Remove a track or clear the current Queue and release owned resources. |
+| `moveTrack(id, direction)` | Move a track one position up/down. |
+| `reorderTrack(id, targetId, placement)` | Place a track before or after another track. |
+
+### Import methods
+
+| Method | Purpose |
+| --- | --- |
+| `addFile()` | Open Acode's file picker and import a supported audio file. |
+| `addFolder()` | Open Acode's folder picker, scan, sort, and import supported audio. |
+| `addFileToQueue(file)` | Import one existing file reference. |
+| `addFilesToQueue(files)` | Import an existing list of file references without rescanning a folder. |
+| `addFolderToQueue(url)` | Scan a supplied folder URL and import its supported audio files. |
+
+### Playback methods and state
+
+| Value | Purpose |
+| --- | --- |
+| `playTrack(id)` | Select and load a known track, then attempt playback. |
+| `togglePlayback()` | Pause/resume the current source or start the selected source. |
+| `stopPlayback()` | Invalidate pending loads, detach the active source, and reset timing. |
+| `seek(time)`, `seekBy(offset)` | Seek to a finite time or relative offset. |
+| `playNext()`, `playPrevious()` | Navigate using the shared linear/shuffle progression policy. |
+| `currentTime`, `duration` | Current position and media duration in seconds. |
+| `isPlaying` | Actual media-element state, updated by media events. |
+
+### Preference fields
+
+Player preferences are also included in the context. See [Player Preferences](./PlayerPreferences.md) for defaults and persistence.
+
+| Group | Fields |
+| --- | --- |
+| Playback | `shuffle`, `setShuffleState`, `repeat`, `setRepeatState`, `rememberShuffle`, `setRememberShuffle`, `rememberRepeatOne`, `setRememberRepeatOne`, `playbackSpeed`, `setPlaybackSpeed` |
+| Queue behavior | `preventQueueTrackSwitch`, `setPreventQueueTrackSwitch`, `shuffleOnlyUnplayedTracks`, `setShuffleOnlyUnplayedTracks`, `autoPlayFirstTrackAdded`, `setAutoPlayFirstTrackAdded`, `notifyNextSong`, `setNotifyNextSong` |
+| Queue import/restoration | `queueOrdering`, `setQueueOrdering`, `saveQueueTracks`, `setSaveQueueTracks` |
+| Artwork gestures | `artworkSeekEnabled`, `setArtworkSeekEnabled`, `artworkSeekSeconds`, `setArtworkSeekSeconds`, `artworkHoldBoostEnabled`, `setArtworkHoldBoostEnabled`, `artworkHoldDurationMs`, `setArtworkHoldDurationMs`, `artworkHoldPlaybackRate`, `setArtworkHoldPlaybackRate` |
+| General | `resetAllSettings()` |
 
 ## Consumer examples
 
-Use the context for controls and progress. The current interface follows this pattern in `Main.tsx` and `TrackProgress.tsx`:
+Use the context for controls and progress. This example keeps the media element private to the provider:
 
 ```tsx
 import type React from "react";
 import { useTracks } from "src/context";
 
 function PlaybackActions(): React.JSX.Element {
-  const { currentTrack, isPlaying, togglePlayback, playNext, playPrevious } = useTracks();
+  const {
+    currentTrack,
+    isPlaying,
+    togglePlayback,
+    playNext,
+    playPrevious
+  } = useTracks();
 
   return (
     <section>
       <p>{currentTrack?.title ?? "No track selected"}</p>
-      <button
-        type="button"
-        onClick={playPrevious}>
-        Previous
-      </button>
-      <button
-        type="button"
-        onClick={togglePlayback}>
+      <button type="button" onClick={playPrevious}>Previous</button>
+      <button type="button" onClick={togglePlayback}>
         {isPlaying ? "Pause" : "Play"}
       </button>
-      <button
-        type="button"
-        onClick={playNext}>
-        Next
-      </button>
+      <button type="button" onClick={playNext}>Next</button>
     </section>
   );
 }
 ```
 
-Picker-based import operations are asynchronous. Avoid returning their promises from a DOM event handler. These methods add to the current queue; they do not save items to the persistent Library:
+Picker-based import operations are asynchronous. Avoid returning their promises directly from an event handler:
 
 ```tsx
 import type React from "react";
+import { useTracks } from "src/context";
 
 function ImportActions(): React.JSX.Element {
   const { addFile, addFolder, isLoading, error } = useTracks();
@@ -109,59 +129,76 @@ function ImportActions(): React.JSX.Element {
 }
 ```
 
-To update a preference, use its state dispatcher from the same context:
+Update preferences through the same public context:
 
 ```tsx
-const { setShuffleState, setRepeatState } = useTracks();
-setShuffleState((enabled) => !enabled);
-setRepeatState((enabled) => !enabled);
+function PreferenceActions(): React.JSX.Element {
+  const { setShuffleState, setPreventQueueTrackSwitch } = useTracks();
+
+  return (
+    <section>
+      <button onClick={() => setShuffleState((enabled) => !enabled)}>
+        Toggle Shuffle
+      </button>
+      <button onClick={() => setPreventQueueTrackSwitch(true)}>
+        Enable Queue protection
+      </button>
+    </section>
+  );
+}
 ```
 
-## Ownership and behavior
+## Queue behavior
 
-- The collection and selected track ID are runtime state. Reloading the app starts with an empty collection.
-- `currentTrack` is derived from `tracks` and the selected ID; do not maintain another copy in a page.
-- Adding the first imported track selects it but does not automatically start playback.
+- The collection and selected track ID are runtime state. The current Queue is not restored unless Queue saving is enabled.
+- `currentTrack` is derived from `tracks` and the selected ID; do not keep a second copy in a page.
 - Removing the active track stops and detaches playback, then selects the item at the removed position (or the last remaining item). The replacement is not automatically played.
-- `clearTracks()` invalidates outstanding imports, stops playback, clears selection and errors, and releases artwork URLs and Queue audio leases owned by the provider.
-- Queue progression wraps by default in linear and shuffled modes; `repeat` only replays the current track when media ends naturally. Manual next/previous always navigate the queue regardless of `repeat`.
-- Artwork remains alive if another retained track still refers to the same URL.
-- Every queued playable track owns one `QueueAudioAssetLease`; removing a track releases its lease, while changing the current track does not.
-- Local playback Blobs stay pinned for the entire time their tracks remain in Queue, including during sequential and shuffled playback.
+- `clearTracks()` invalidates outstanding imports, stops playback, clears selection and errors, and releases artwork URLs and Queue audio leases.
+- Queue order is canonical. Shuffle navigation uses a separate cycle and does not reorder the canonical `tracks` array.
+- With Shuffle and `shuffleOnlyUnplayedTracks` enabled, each track is visited once in a cycle. A new cycle avoids immediately choosing the track that completed the previous cycle.
+- Queue progression wraps by default. Repeat One only replays the current track on natural media end; manual previous/next still navigate.
+- `preventQueueTrackSwitch` ignores normal taps on another Queue row while audio is playing. The explicit Play action in a track's menu remains available for intentional switching. Tapping the active row still toggles playback.
+- `queueOrdering` sorts each newly imported batch before playback assets are prepared. The importer then appends and publishes each track one at a time.
+- When `autoPlayFirstTrackAdded` is enabled, the first user-added track starts playback only when the Queue was empty. Startup restoration does not count as a user addition.
+- `notifyNextSong` displays a notification when automatic end-of-track progression starts another track.
+- `setTrackFavorite()` persists favorite source URLs. Queue save mode `favorites` uses these flags when it writes the saved Queue.
+- Artwork object URLs and Queue audio leases are owned by the provider/cache, not by pages.
+
+## Queue and provider flow
 
 ```mermaid
 flowchart TD
-    APP[SidebarApp] --> PAGE[PageProvider]
-    PAGE --> TRACKS[TracksProvider]
-    TRACKS --> STATE[Collection and selected ID]
-    TRACKS --> PLAYER[Audio player hook]
-    TRACKS --> IMPORT[Importer hook]
-    TRACKS --> PREF[Preference hook]
-    STATE --> VALUE[Memoized TracksContext value]
-    PLAYER --> VALUE
-    IMPORT --> VALUE
-    PREF --> VALUE
-    VALUE --> CONSUMERS[useTracks consumers]
+  APP[SidebarApp] --> PAGE[PageProvider]
+  PAGE --> PROVIDER[TracksProvider]
+  PROVIDER --> PREF[Player preferences]
+  PROVIDER --> IMPORT[Queue importer]
+  PROVIDER --> PLAYER[Audio player]
+  PROVIDER --> STATE[Queue and selected track state]
+  IMPORT --> STATE
+  PLAYER --> STATE
+  STATE --> PERSIST[Save Queue / favorite records]
+  STATE --> API[Memoized TracksContext value]
+  API --> UI[useTracks consumers]
 
-    classDef provider fill:#183153,stroke:#4472c4,color:#ffffff,stroke-width:2px;
-    classDef state fill:#d9eafd,stroke:#2680c2,color:#102a43,stroke-width:1.5px;
-    classDef hook fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
-    classDef api fill:#e4f7e8,stroke:#2f855a,color:#17452b,stroke-width:1.5px;
-
-    class PAGE,TRACKS provider;
-    class STATE state;
-    class PLAYER,IMPORT,PREF hook;
-    class VALUE,CONSUMERS api;
+  classDef provider fill:#183153,stroke:#4472c4,color:#fff,stroke-width:2px;
+  classDef internal fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
+  classDef state fill:#d9eafd,stroke:#2680c2,color:#102a43,stroke-width:1.5px;
+  classDef api fill:#e4f7e8,stroke:#2f855a,color:#17452b,stroke-width:1.5px;
+  class PAGE,PROVIDER provider;
+  class PREF,IMPORT,PLAYER internal;
+  class STATE,PERSIST state;
+  class API,UI api;
 ```
 
 ## Implementation checklist
 
-1. Mount one `TracksProvider` above the UI that needs music.
-2. Read or update state through `useTracks()`.
-3. Keep only view-local state, such as a search query, in the component.
-4. Use `removeTrack()` or `clearTracks()` rather than editing the collection outside the provider.
-5. Let the provider own media resources and artwork cleanup.
+1. Mount one `TracksProvider` above components that need music state.
+2. Read or update Queue, playback, favorites, and preferences through `useTracks()`.
+3. Keep only view-local state (for example, a Queue search query) in the component.
+4. Use `removeTrack()` or `clearTracks()` rather than editing the Queue outside the provider.
+5. Let the provider own audio assets, artwork URLs, and their cleanup.
+6. Use `useMusicLibrary()` for persistent Library entries; do not treat Library items as Queue tracks.
 
 ## Audio asset contract
 
-Use `src/media/AudioAssetCache.ts` for metadata and playback asset preparation. Do not read audio files or create playback Blob URLs from UI components. Library scanning preloads reusable assets; Queue acquires a lease through `prepareQueueAsset()` during import. Public Context consumers use file-list and queue methods rather than cache internals.
+Use `src/media/AudioAssetCache.ts` for metadata and playback asset preparation. Do not read audio files or create playback object URLs from UI components. Queue acquires a lease through `prepareQueueAsset()` during import. Public context consumers use file-list and Queue methods rather than cache internals.

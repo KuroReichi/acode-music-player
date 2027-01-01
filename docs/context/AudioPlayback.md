@@ -85,11 +85,14 @@ When detaching an owned object URL, pause the media, remove `src`, call `load()`
 | Setting                  | Behavior                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Shuffle off              | Follow canonical collection order; next/previous wrap at the ends.                                            |
-| Shuffle on               | Keep a stable shuffled cycle anchored at the active track; start another cycle when the current one ends.     |
-| Repeat current track off | On natural media end, advance through the queue, including its next cycle.                                    |
-| Repeat current track on  | On natural media end, seek the loaded source to zero and resume without advancing the queue or shuffle cycle. |
+| Shuffle on, unplayed-only on | Keep a shuffled cycle anchored at the active track. Visit each track once before starting another cycle. The next cycle does not immediately select the track that ended the previous cycle. |
+| Shuffle on, unplayed-only off | Choose a random track other than the current track for each navigation. |
+| Repeat current track off | On natural media end, advance through the queue, including its next cycle. |
+| Repeat current track on | On natural media end, seek the loaded source to zero and resume without advancing the queue or shuffle cycle. |
 
-Manual next/previous always navigate the queue regardless of repeat-current-track. A one-track queue naturally starts that track again at its cycle boundary. Turning shuffle on mid-track anchors the new cycle at the current track rather than replaying it immediately.
+Manual next/previous always navigate the queue regardless of repeat-current-track. With unplayed-only Shuffle enabled, a cycle contains every current track ID exactly once. When the cycle ends, a new order is created around the current track so that the previous track is not selected immediately again. If unplayed-only Shuffle is disabled, each navigation chooses a random candidate other than the current track. A one-track queue naturally starts that track again at its cycle boundary. Turning Shuffle on mid-track anchors the new cycle at the current track rather than replaying it immediately.
+
+When `notifyNextSong` is enabled, only automatic end-of-track progression emits an Acode `Up next` notification. Manual previous/next navigation does not send that notification. The notification is best-effort and cannot block loading the next track.
 
 ```mermaid
 flowchart LR
@@ -105,7 +108,7 @@ flowchart LR
     classDef policy fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
     classDef output fill:#e4f7e8,stroke:#2f855a,color:#17452b,stroke-width:1.5px;
 
-    class TRACKS,CURRENT,SHUFFLE,CYCLE input;
+    class TRACKS,CURRENT,SHUFFLE,CYCLE,UNPLAYED input;
     class DECIDE policy;
     class NEXT,LOAD,STOP output;
 ```

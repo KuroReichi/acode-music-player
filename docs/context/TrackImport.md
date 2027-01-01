@@ -65,7 +65,9 @@ flowchart TD
     PICKER --> SELECTED[Selected file or folder]
     SELECTED --> SCAN[Scan supported audio files]
     SCAN --> DEDUPE[Deduplicate existing and pending URLs]
-    DEDUPE --> NEXT[Take next file in order]
+    DEDUPE --> ORDER[Resolve Queue ordering metadata]
+    ORDER --> SORT[Sort file-reference array]
+    SORT --> NEXT[Take next file in sorted order]
     NEXT --> PREP[Prepare playback asset and parse metadata]
     PREP --> TRACK[Build MusicTrack with filename fallback]
     TRACK --> ART[Create optional artwork URL]
@@ -82,7 +84,7 @@ flowchart TD
     classDef state fill:#183153,stroke:#4472c4,color:#ffffff,stroke-width:2px;
 
     class USER,SELECTED user;
-    class PICKER,SCAN,DEDUPE,NEXT,PREP,TRACK,MORE,DONE process;
+    class PICKER,SCAN,DEDUPE,ORDER,SORT,NEXT,PREP,TRACK,MORE,DONE process;
     class ART,OWN resource;
     class ADD,STATE state;
 ```
@@ -93,7 +95,27 @@ Library and Queue share one case-insensitive extension registry in `src/media/Au
 
 Queue folder scanning uses the shared breadth-first scanner only when a caller supplies a folder URL without an already-loaded Library tree. Concurrent requests for the same normalized folder URL join one active scan and share its directory listings and file fingerprints. A loaded Library folder is flattened and passed to `addFilesToQueue()`, so Queue does not call `lsDir()` for that folder again. Repeated directory URLs are skipped and symbolic links are not followed. A root-folder failure is reported to the caller; a child-folder failure is counted and scanning continues with the other directories. Partial results can still be imported.
 
-Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Each import batch prepares files sequentially: after one file's metadata and playback asset are ready, that track is appended to Queue immediately before the next file starts. The importer yields to the event loop between additions so the interface can render each update instead of batching the whole folder into one visible change. Bulk Library folder scans remain discovery-only: they do not read file bytes, parse metadata, prepare playback Blobs, or enqueue media preloads. An explicit single-file Library addition may schedule one background preload. If Queue requests that same file while its single-file preload is waiting or in flight, Queue promotes or joins the work and acquires its lease before awaiting preparation. The shared asset cache defaults metadata parsing, source preparation, and any explicit single-file background preload concurrency to one. For a local playable file without a warm or in-flight cached asset, one file read supplies both `music-metadata` parsing and the retained playback Blob.
+Tracks are deduplicated by their source URL, including URLs already reserved by another concurrent import. Before playback preparation starts, the importer resolves the configured Queue ordering and sorts the file-reference array. Title/artist modes read cached metadata through the metadata-only cache path; date modes use each file's modification time; Randomize shuffles the references without reading audio metadata. This ordering phase does not create playback Blobs or Queue leases.
+
+After sorting, the importer prepares files sequentially: once one file's playback asset and metadata are ready, that track is appended to Queue immediately before the next file starts. The importer yields to the event loop between additions so the interface can render each update instead of batching the whole folder into one visible change. Bulk Library folder scans remain discovery-only: they do not read file bytes, parse metadata, prepare playback Blobs, or enqueue media preloads. An explicit single-file Library addition may schedule one background preload. If Queue requests that same file while its single-file preload is waiting or in flight, Queue promotes or joins the work and acquires its lease before awaiting preparation. The shared asset cache defaults metadata parsing, source preparation, and any explicit single-file background preload concurrency to one. For a local playable file without a warm or in-flight cached asset, one file read supplies both `music-metadata` parsing and the retained playback Blob.
+
+## Queue ordering
+
+Queue ordering is selected by the `queueOrdering` player preference. Supported modes are:
+
+| Stored value | Ordering |
+| --- | --- |
+| `title-asc` | Title (A–Z) |
+| `title-desc` | Title (Z–A) |
+| `artist-asc` | Artist (A–Z) |
+| `artist-desc` | Artist (Z–A) |
+| `newest` | Newest file modification time first |
+| `oldest` | Oldest file modification time first |
+| `random` | Randomized file-reference order |
+
+The helper in `src/context/lib/QueueOrdering.ts` compares titles and artists naturally (numeric-aware and case-insensitive). Artist entries without a tag sort after tracks with a known artist. Date modes use `modifiedDate`; missing dates are treated as zero. Randomize uses Fisher–Yates on a copied array, so the caller's array is not mutated.
+
+For title/artist ordering, `sortImportFiles()` reads only the metadata required to establish the order. It does not prepare playback assets. After the references have been sorted, the normal import loop calls `prepareQueueAsset()`, appends each track to context state, and yields before taking the next file. This keeps Queue ordering deterministic without losing incremental rendering.
 
 ## Metadata and artwork
 
@@ -164,7 +186,7 @@ flowchart LR
 
 ```ts
 addFileToQueue(file: AudioFileReference): Promise<void>;
-addFilesToQueue(files: AudioFileReference[]): Promise<void>;
+addFilesToQueue(files: AudioFileReference[], preserveInputOrder?: boolean): Promise<void>;
 addFolderToQueue(folderUrl: string): Promise<void>;
 ```
 
