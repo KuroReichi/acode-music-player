@@ -9,7 +9,7 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 	const target = ICON_PATHS.help ?? entries[0][1];
 
 	for (const [name, path] of entries) {
-		assert.ok(path.startsWith("M"), `invalid SVG path for ${name}`);
+		assert.match(path, /^[Mm]/, `invalid SVG path for ${name}`);
 		const morph = createIconMorph(path, target);
 		for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
 			const interpolated = morph(progress);
