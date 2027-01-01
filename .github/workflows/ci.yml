@@ -50,7 +50,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           npm run format
-          npx prettier --write .github/workflows/ci.yml --ignore-path /dev/null
           echo '--- PRETTIER WORKFLOW OUTPUT START ---'
           cat .github/workflows/ci.yml
           echo '--- PRETTIER WORKFLOW OUTPUT END ---'
