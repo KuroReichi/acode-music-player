@@ -68,9 +68,9 @@ test("README and changelog document the offline and resource-management changes"
 	const readme = await readProjectSource("readme.md");
 	const changelog = await readProjectSource("changelogs.md");
 	assert.match(readme, /Blob URL/);
-	assert.match(readme, /Offline interface icons/);
-	assert.match(readme, /does not retain a full audio Blob for every queued track/);
+	assert.match(readme, /Offline Material Symbols/);
+	assert.match(readme, /Queue preparation stores only file references/);
 	assert.match(changelog, /1\.1\.0/);
-	assert.match(changelog, /Offline icons/);
+	assert.match(changelog, /Offline Material Symbols/);
 	assert.match(changelog, /AudioAssetCache\.clear\(\)/);
 });
