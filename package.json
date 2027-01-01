@@ -32,7 +32,8 @@
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"typescript": "^7.0.2",
-		"@material-symbols-svg/metadata": "^0.15.0"
+		"@material-symbols-svg/metadata": "^0.15.0",
+		"svgpath": "^2.6.0"
 	},
 	"scripts": {
 		"dev": "npm run generate:icons && node ./scripts/ESBuildConfig.mjs --serve",
