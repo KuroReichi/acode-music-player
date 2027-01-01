@@ -4,6 +4,7 @@ import plugin from "../plugin.json";
 import SidebarApp from "src/interface/SidebarApp";
 import { cleanupStyles } from "@kuro/css";
 import { css } from "@kuro/css";
+import { audioAssetCache } from "src/media/AudioAssetCache";
 
 if (window.acode) {
 	const sidebarApps = acode.require("sidebarapps") as Acode.SidebarApps;
@@ -48,6 +49,7 @@ if (window.acode) {
 			container.removeEventListener("touchstart", stopHostSidebarSwipeForQueueDrag);
 			root.unmount();
 		}
+		audioAssetCache.clear();
 		cleanupStyles();
 		sidebarRoots.clear();
 		sidebarApps.remove(plugin.id);
