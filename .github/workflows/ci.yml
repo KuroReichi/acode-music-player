@@ -1,5 +1,7 @@
 name: Kuro Music CI
 
+# Release formatting is applied by the marked release-preparation commit.
+
 on:
   push:
     branches:
