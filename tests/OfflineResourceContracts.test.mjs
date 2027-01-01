@@ -12,10 +12,10 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	const generator = await readProjectSource("scripts/generate-icons.mjs");
 	assert.ok(icon.includes('import { ICON_PATHS } from "./registry"'));
 	assert.ok(icon.includes("createIconMorph"));
-	assert.ok(icon.includes('viewBox="0 0 24 24"'));
+	assert.ok(icon.includes('viewBox="0 -960 960 960"'));
 	assert.doesNotMatch(icon, /@iconify\\/react|loadIcon|api\\.iconify\\.design|api2\\.iconify\\.design/);
 	assert.ok(generator.includes("@material-symbols-svg/metadata"));
-	assert.ok(generator.includes('data.rounded?.["400"]'));
+	assert.ok(generator.includes("data.rounded?.outline?.w400"));
 	assert.ok(registry.includes("export const ICON_PATHS"));
 	assert.ok((registry.match(/": "/g) ?? []).length > 3500, "expected the complete Material Symbols path registry");
 	for (const name of [
