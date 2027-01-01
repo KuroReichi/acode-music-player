@@ -10,7 +10,12 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 
 	for (const [name, path] of entries) {
 		assert.match(path, /^[Mm]/, `invalid SVG path for ${name}`);
-		const morph = createIconMorph(path, target);
+		let morph;
+		try {
+			morph = createIconMorph(path, target);
+		} catch (error) {
+			throw new Error(`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}`);
+		}
 		for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
 			const interpolated = morph(progress);
 			assert.equal(typeof interpolated, "string", `invalid morph output for ${name}`);
