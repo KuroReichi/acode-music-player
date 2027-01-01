@@ -3,4 +3,6 @@ yarn.lock
 dist.zip
 dist
 plugin.zip
+
 src/interface/icons/registry.ts
+src/types/IconTypes.d.ts
