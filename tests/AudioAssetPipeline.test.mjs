@@ -59,7 +59,7 @@ test("Queue preparation stores file references and creates Blob URLs only on pla
 	const queueMethod = source.slice(queueStart, queueEnd);
 	const playbackMethod = source.slice(playbackStart, playbackEnd);
 	assert.doesNotMatch(queueMethod, /readAudioBytes|createAudioPlaybackSource|toInternalUrl/);
-	assert.match(playbackMethod, /await createAudioPlaybackSource/);
+	assert.ok(playbackMethod.includes("await createAudioPlaybackSource"));
 	assert.match(playbackMethod, /acode\\.fsOperation\\(fileUrl\\)\\.readFile\\(\\)/);
 	assert.doesNotMatch(source, /resolvePlaybackUrl|toInternalUrl/);
 	assert.match(source, /generation !== this.#generation/);
