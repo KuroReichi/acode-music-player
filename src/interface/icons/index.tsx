@@ -74,6 +74,22 @@ export default function Icon({
 			currentPath.current = targetPath;
 			return;
 		}
+		if (!morph) element.setAttribute("d", targetPath);
+
+		const previousStyles = {
+			opacity: svg.style.opacity,
+			transform: svg.style.transform,
+			transformOrigin: svg.style.transformOrigin,
+			transformBox: svg.style.transformBox,
+			willChange: svg.style.willChange
+		};
+		const restoreStyles = () => {
+			svg.style.opacity = previousStyles.opacity;
+			svg.style.transform = previousStyles.transform;
+			svg.style.transformOrigin = previousStyles.transformOrigin;
+			svg.style.transformBox = previousStyles.transformBox;
+			svg.style.willChange = previousStyles.willChange;
+		};
 
 		element.setAttribute("fill-rule", "nonzero");
 		svg.style.transformOrigin = "50% 50%";
@@ -124,11 +140,7 @@ export default function Icon({
 			} else {
 				element.setAttribute("d", targetPath);
 				element.removeAttribute("fill-rule");
-				svg.style.removeProperty("opacity");
-				svg.style.removeProperty("transform");
-				svg.style.removeProperty("transform-origin");
-				svg.style.removeProperty("transform-box");
-				svg.style.removeProperty("will-change");
+				restoreStyles();
 				currentPath.current = targetPath;
 			}
 		};
@@ -137,11 +149,7 @@ export default function Icon({
 		return () => {
 			cancelled = true;
 			cancelFrame(frame);
-			svg.style.removeProperty("opacity");
-			svg.style.removeProperty("transform");
-			svg.style.removeProperty("transform-origin");
-			svg.style.removeProperty("transform-box");
-			svg.style.removeProperty("will-change");
+			restoreStyles();
 		};
 	}, [targetPath, duration, maxSegmentLength, name]);
 
