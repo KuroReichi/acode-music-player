@@ -26,7 +26,7 @@ The interface supports portrait and landscape layouts so you can manage music wh
 - Continue through the Queue with wrap-around navigation.
 - Receive an optional notification when automatic playback advances to the next track.
 
-Playback uses the browser's HTML Audio engine. Local file URLs are resolved through Acode's `toInternalUrl()` API before they are assigned to the audio element. Queue playback assets store lightweight internal URLs instead of retaining a full audio Blob for each queued track. Audio bytes are read temporarily for metadata extraction. Actual codec support depends on the Android WebView/browser engine and the device.
+Playback uses the browser's HTML Audio engine. The Queue does not retain a full audio Blob for every queued track. Local audio playback sources are stored as Acode internal URLs resolved through `toInternalUrl()`. Local file URLs are resolved through Acode's `toInternalUrl()` API before they are assigned to the audio element. Queue playback assets store lightweight internal URLs instead of retaining a full audio Blob for each queued track. Audio bytes are read temporarily for metadata extraction. Actual codec support depends on the Android WebView/browser engine and the device.
 
 ### Queue management
 
@@ -104,6 +104,12 @@ The Floating Player provides playback controls in a compact overlay while you wo
 - Drag the minimized bubble; it docks to the nearest screen edge.
 - Restore the player from the bubble's position. The normal player position follows the bubble's docked location.
 - Close and reopen the player without losing its last normal position during the current WebView session.
+
+## Offline interface icons
+
+The plugin bundles Material-style SVG path data in its local icon registry. Icon rendering does not request remote Iconify icon data and works without a network connection. Flubber path transitions also run locally.
+
+The Library uses Acode's file-icons API when available and falls back to bundled folder and audio-file icons when the API is unavailable or fails.
 
 ## Workspace
 
