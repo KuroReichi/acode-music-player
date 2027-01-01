@@ -73,7 +73,8 @@ export function renderCommitNotes(commits, version = "") {
 	const groups = new Map();
 
 	for (const commit of commits) {
-		const heading = CATEGORY_LABELS[commit.type] || (commit.type === "other" ? "Other Changes" : commit.type);
+		const heading =
+			CATEGORY_LABELS[commit.type] || (commit.type === "other" ? "Other Changes" : commit.type);
 		if (!groups.has(heading)) groups.set(heading, []);
 		const scope = commit.scope ? `**${commit.scope}:** ` : "";
 		const breaking = commit.breaking ? " **(BREAKING)**" : "";
