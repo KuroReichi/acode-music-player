@@ -103,7 +103,7 @@ export default function Icon({
 			{...svgProps}
 			width={svgProps.width ?? size}
 			height={svgProps.height ?? size}
-			viewBox="0 0 24 24"
+			viewBox="0 -960 960 960"
 			fill="currentColor"
 			role={svgProps.role ?? "img"}
 			focusable="false">
