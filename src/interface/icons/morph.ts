@@ -2,7 +2,7 @@ import * as flubberModule from "flubber";
 
 const flubber =
 	(flubberModule as unknown as { default?: typeof flubberModule }).default ?? flubberModule;
-const { combine, interpolate, interpolateAll, separate, splitPathString } = flubber;
+const { interpolate, interpolateAll, splitPathString } = flubber;
 
 export type IconMorph = (progress: number) => string;
 
@@ -16,69 +16,50 @@ export function createIconMorph(
 
 	const fromShapes = splitPathString(fromPath);
 	const targetShapes = splitPathString(targetPath);
-	const options = { maxSegmentLength, single: true };
-
 	if (fromShapes.length === 0 || targetShapes.length === 0) {
-		return interpolate(fromPath, targetPath, { maxSegmentLength });
-	}
-	if (fromShapes.length === 1 && targetShapes.length === 1) {
-		return interpolate(fromShapes[0], targetShapes[0], { maxSegmentLength });
-	}
-	if (fromShapes.length === 1) {
-		return separate(fromShapes[0], targetShapes, options);
-	}
-	if (targetShapes.length === 1) {
-		return combine(fromShapes, targetShapes[0], options);
-	}
-	if (fromShapes.length === targetShapes.length) {
-		return interpolateAll(fromShapes, targetShapes, options);
+		return withExactEndpoints(
+			interpolate(fromPath, targetPath, { maxSegmentLength }),
+			fromPath,
+			targetPath
+		);
 	}
 
-	return createGroupedMorph(fromShapes, targetShapes, maxSegmentLength);
+	if (fromShapes.length === 1 && targetShapes.length === 1) {
+		return withExactEndpoints(
+			interpolate(fromShapes[0], targetShapes[0], { maxSegmentLength }),
+			fromPath,
+			targetPath
+		);
+	}
+
+	const shapeCount = Math.max(fromShapes.length, targetShapes.length);
+	const normalizedFrom = Array.from(
+		{ length: shapeCount },
+		(_, index) => fromShapes[index % fromShapes.length]
+	);
+	const normalizedTarget = Array.from(
+		{ length: shapeCount },
+		(_, index) => targetShapes[index % targetShapes.length]
+	);
+
+	return withExactEndpoints(
+		interpolateAll(normalizedFrom, normalizedTarget, {
+			maxSegmentLength,
+			single: true
+		}),
+		fromPath,
+		targetPath
+	);
 }
 
-function createGroupedMorph(
-	fromShapes: string[],
-	targetShapes: string[],
-	maxSegmentLength: number
+function withExactEndpoints(
+	interpolator: IconMorph,
+	fromPath: string,
+	targetPath: string
 ): IconMorph {
-	const interpolators: IconMorph[] = [];
-	const options = { maxSegmentLength, single: true };
-
-	if (fromShapes.length < targetShapes.length) {
-		let targetIndex = 0;
-
-		for (let fromIndex = 0; fromIndex < fromShapes.length; fromIndex += 1) {
-			const remainingSources = fromShapes.length - fromIndex;
-			const remainingTargets = targetShapes.length - targetIndex;
-			const groupSize = Math.ceil(remainingTargets / remainingSources);
-			const targetGroup = targetShapes.slice(targetIndex, targetIndex + groupSize);
-
-			interpolators.push(
-				targetGroup.length === 1
-					? interpolate(fromShapes[fromIndex], targetGroup[0], { maxSegmentLength })
-					: separate(fromShapes[fromIndex], targetGroup, options)
-			);
-			targetIndex += groupSize;
-		}
-	} else {
-		let fromIndex = 0;
-
-		for (let targetIndex = 0; targetIndex < targetShapes.length; targetIndex += 1) {
-			const remainingSources = fromShapes.length - fromIndex;
-			const remainingTargets = targetShapes.length - targetIndex;
-			const groupSize = Math.ceil(remainingSources / remainingTargets);
-			const fromGroup = fromShapes.slice(fromIndex, fromIndex + groupSize);
-
-			interpolators.push(
-				fromGroup.length === 1
-					? interpolate(fromGroup[0], targetShapes[targetIndex], { maxSegmentLength })
-					: combine(fromGroup, targetShapes[targetIndex], options)
-			);
-			fromIndex += groupSize;
-		}
-	}
-
-	return (progress) =>
-		interpolators.map((interpolator) => interpolator(progress)).join(" ");
+	return (progress) => {
+		if (progress <= 0) return fromPath;
+		if (progress >= 1) return targetPath;
+		return interpolator(progress);
+	};
 }
