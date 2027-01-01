@@ -6,16 +6,25 @@ async function readProjectSource(path) {
 	return readFile(new URL("../" + path, import.meta.url), "utf8");
 }
 
-test("icons are bundled locally and do not load Iconify resources at runtime", async () => {
+test("Material Symbols metadata generates a complete offline SVG registry", async () => {
 	const icon = await readProjectSource("src/interface/icons/index.tsx");
 	const registry = await readProjectSource("src/interface/icons/registry.ts");
-	assert.match(icon, /import \{ ICON_PATHS \} from "\.\/registry"/);
-	assert.doesNotMatch(icon, /@iconify\/react|loadIcon|api\.iconify\.design|api2\.iconify\.design/);
+	const generator = await readProjectSource("scripts/generate-icons.mjs");
+	assert.match(icon, /import \\{ ICON_PATHS \\} from "\\.\\/registry"/);
+	assert.match(icon, /createIconMorph/);
+	assert.match(icon, /viewBox="0 0 24 24"/);
+	assert.doesNotMatch(icon, /@iconify\\/react|loadIcon|api\\.iconify\\.design|api2\\.iconify\\.design/);
+	assert.match(generator, /@material-symbols-svg\\/metadata/);
+	assert.match(generator, /data\\.rounded\\?\\.\\["400"\\]/);
+	assert.match(registry, /export const ICON_PATHS/);
+	assert.ok((registry.match(/": "/g) ?? []).length > 3500, "expected the complete Material Symbols path registry");
 	for (const name of [
 		"play_arrow", "pause", "skip_previous", "skip_next", "repeat_one",
-		"music_note_2", "search", "settings", "folder", "folder_open", "audio_file"
+		"music_note_2", "search", "settings", "folder", "folder_open", "audio_file",
+		"favorite", "keyboard_arrow_up", "keyboard_arrow_down", "play_circle",
+		"gesture", "queue_music", "arrow_back", "chevron_right", "restart_alt"
 	]) {
-		assert.ok(registry.includes(name + ":"), "Expected bundled icon path: " + name);
+		assert.ok(registry.includes(JSON.stringify(name) + ":"), "Expected bundled icon path: " + name);
 	}
 });
 
