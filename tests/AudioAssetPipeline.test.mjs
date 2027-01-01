@@ -244,7 +244,7 @@ test("player footer and playback controls stay aligned and overflow safely", asy
 	assert.match(controls, /minWidth: 0/);
 	assert.match(controls, /overflowX: "auto"/);
 	assert.match(controls, /overscrollBehaviorX: "contain"/);
-	assert.match(controls, /flex: "0 0 2\.65rem"/);
+	assert.match(controls, /flex: "0 0 28px"/);
 	assert.match(progress, /width: "100%"/);
 	assert.match(progress, /boxSizing: "border-box"/);
 });
@@ -355,7 +355,9 @@ test("artwork seek and hold gestures provide visible on-artwork feedback", async
 	assert.match(main, /Speed boost/);
 	assert.match(main, /setArtworkBoostActive\(true\)/);
 	assert.match(main, /setArtworkBoostActive\(false\)/);
-	assert.match(main, /@keyframes artwork-feedback-in/);
+	assert.match(main, /@keyframes artwork-feedback-fade-in/);
+	assert.match(main, /artwork-seek-feedback-fade/);
+	assert.match(main, /artwork-seek-ripple/);
 	assert.match(main, /pointer-events: none !important/);
 });
 
@@ -365,7 +367,7 @@ test("responsive navigation keeps tab targets usable and scrolls when crowded", 
 	assert.match(source, /overscrollBehaviorX: "contain"/);
 	assert.match(source, /width: "max-content"/);
 	assert.match(source, /minWidth: "100%"/);
-	assert.match(source, /flex: "0 0 3\.5rem"/);
+	assert.match(source, /flex: "0 0 56px"/);
 	assert.match(source, /scrollbarWidth: "none"/);
 });
 
@@ -373,15 +375,15 @@ test("main player controls use compact icons and preserve usable scroll targets"
 	const source = await readProjectSource("src/interface/components/PlayerControls.tsx");
 	assert.match(source, /overflowX: "auto"/);
 	assert.match(source, /flex: "0 0 2\.65rem"/);
-	assert.match(source, /width: "1\.25rem !important"/);
+	assert.match(source, /width: "16px !important"/);
 	assert.match(source, /data-primary="true"/);
-	assert.match(source, /flex: "0 0 3rem"/);
+	assert.match(source, /flex: "0 0 32px"/);
 	assert.match(source, /scrollbarWidth: "none"/);
 });
 
 test("Library header actions remain reachable on narrow sidebars", async () => {
 	const source = await readProjectSource("src/interface/routes/MusicFolder.tsx");
-	assert.match(source, /maxWidth: "58%"/);
+	assert.match(source, /flex: "1 1 112px"/);
 	assert.match(source, /overflowX: "auto"/);
 	assert.match(source, /overscrollBehaviorX: "contain"/);
 	assert.match(source, /minWidth: "max-content"/);
@@ -400,7 +402,7 @@ test("Main player and Queue keep independent bounded vertical scroll regions", a
 	assert.match(main, /overflowY: "auto"/);
 	assert.match(main, /overscrollBehavior: "contain"/);
 	assert.match(panel, /flex: "1 1 0%"/);
-	assert.match(panel, /minHeight: "10rem"/);
+	assert.match(panel, /minHeight: "160px"/);
 	assert.match(panel, /overflow: "hidden"/);
 	assert.match(list, /flex: "1 1 0%"/);
 	assert.match(list, /minHeight: 0/);
@@ -440,19 +442,19 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /tracks\.setArtworkHoldPlaybackRate/);
 	assert.match(settings, /ARTWORK_SEEK_INTERVALS = \[3, 5, 10, 15\]/);
 	assert.match(settings, /min=\{500\}[\s\S]*max=\{5000\}/);
-	assert.match(settings, /options=\{PLAYBACK_SPEEDS\}/);
-	assert.match(settings, /options\.map\(\(option\)/);
+	assert.match(settings, /options=\{PLAYBACK_SPEEDS\.map\(\(speed\)/);
+	assert.match(settings, /acode\.select\(/);
 	assert.match(settings, /options=\{ARTWORK_HOLD_RATES\}/);
 	assert.match(settings, /options\.map\(\(option\)/);
 	assert.match(settings, /input\[type=range\]/);
 	assert.match(settings, /width: "100% !important"/);
-	assert.match(settings, /height: "auto !important"/);
+	assert.match(settings, /height: "20px !important"/);
 	assert.match(settings, /margin: "0 !important"/);
 	assert.match(settings, /padding: "0 !important"/);
-	assert.match(settings, /"> \.copy":/);
+	assert.match(settings, /"> \.setting-copy":/);
 	assert.match(settings, /flex: "0 0 auto !important"/);
 	assert.match(settings, /height: "auto !important"/);
-	assert.match(settings, /name="settings"/);
+	assert.match(settings, /className=\{styles\.breadcrumb\}/);
 	for (const key of [
 		"playbackSpeed",
 		"artworkSeekEnabled",
