@@ -19,7 +19,7 @@ This update fixes the playback source failure and the incomplete Material Symbol
 ## Offline Material Symbols and Flubber
 
 - Added `@material-symbols-svg/metadata` as a build-time source for the complete Material Symbols catalog.
-- Added a generator that bundles **3,927** local Rounded SVG paths and regenerates the `IconTypes` union.
+- Added a generator that bundles every Material Symbols path referenced by the plugin and regenerates the matching `IconTypes` union.
 - Removed the limited hand-maintained path list; all catalogued symbols are available locally without Iconify network requests.
 - Updated the SVG viewBox to the Material Symbols 960-unit coordinate system.
 - Reworked Flubber morphing to interpolate each compound subpath independently, avoiding topology-collapse errors when source and target icons have different subpath counts.
