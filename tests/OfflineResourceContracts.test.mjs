@@ -44,7 +44,7 @@ test("manifest and package versions match the supported Acode API floor", async 
 	const manifest = JSON.parse(await readProjectSource("plugin.json"));
 	const packageData = JSON.parse(await readProjectSource("package.json"));
 	assert.equal(manifest.version, "1.1.1");
-	assert.equal(packageData.version, "1.1.0");
+	assert.equal(packageData.version, "1.1.1");
 	assert.equal(manifest.minVersionCode, 1029);
 	assert.equal("@iconify/react" in packageData.devDependencies, false);
 });
