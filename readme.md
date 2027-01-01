@@ -1,5 +1,16 @@
 # Kuro Music Player
 
+## Version 1.1.0
+
+This release improves Acode compatibility, offline icon availability, local audio playback resource usage, and Floating Player layering while retaining the Queue, Library, Favorites, Queue restoration, and preference features documented below.
+
+- **Minimum Acode version:** 113.8 (version code 1029).
+- **Offline icons:** the plugin bundles its SVG icon paths and no longer fetches icon data from Iconify at runtime.
+- **Local playback:** local audio uses an Acode internal URL resolved with `toInternalUrl()`; queued playback sources no longer retain a full audio Blob per track.
+- **Resource lifecycle:** audio metadata/playback cache state is cleared on plugin unmount, with generation guards for in-flight work.
+- **Floating Player:** stacking level is reduced so Acode dialogs can appear above the player.
+
+
 **Kuro Music Player** is an open-source local music player plugin for [Acode](https://acode.app/). It brings audio playback and music organization into a dedicated Acode sidebar workspace, with a persistent Library, an editable playback Queue, track metadata and artwork, configurable gestures, and a draggable Floating Player.
 
 The interface supports portrait and landscape layouts so you can manage music while keeping your coding workspace open.
@@ -15,7 +26,7 @@ The interface supports portrait and landscape layouts so you can manage music wh
 - Continue through the Queue with wrap-around navigation.
 - Receive an optional notification when automatic playback advances to the next track.
 
-Playback uses the browser's HTML Audio engine. Actual codec support depends on the Android WebView/browser engine and the device.
+Playback uses the browser's HTML Audio engine. The Queue does not retain a full audio Blob for every queued track. Local audio playback sources are stored as Acode internal URLs resolved through `toInternalUrl()`. Local file URLs are resolved through Acode's `toInternalUrl()` API before they are assigned to the audio element. Queue playback assets store lightweight internal URLs instead of retaining a full audio Blob for each queued track. Audio bytes are read temporarily for metadata extraction. Actual codec support depends on the Android WebView/browser engine and the device.
 
 ### Queue management
 
@@ -93,6 +104,12 @@ The Floating Player provides playback controls in a compact overlay while you wo
 - Drag the minimized bubble; it docks to the nearest screen edge.
 - Restore the player from the bubble's position. The normal player position follows the bubble's docked location.
 - Close and reopen the player without losing its last normal position during the current WebView session.
+
+## Offline interface icons
+
+The plugin bundles Material-style SVG path data in its local icon registry. Icon rendering does not request remote Iconify icon data and works without a network connection. Flubber path transitions also run locally.
+
+The Library uses Acode's file-icons API when available and falls back to bundled folder and audio-file icons when the API is unavailable or fails.
 
 ## Workspace
 
@@ -196,7 +213,7 @@ The build uses the metadata in `plugin.json`. The package includes the configure
 
 - **Repository:** [KuroReichi/acode-music-player](https://github.com/KuroReichi/acode-music-player)
 - **Plugin ID:** `kuro.music.player`
-- **Version:** `1.0.0`
+- **Version:** `1.1.0`
 - **Author:** Kuro Reichi
 - **License:** [Apache-2.0](https://github.com/KuroReichi/acode-music-player/blob/master/LICENSE)
 

@@ -45,28 +45,23 @@ test("Library persistence uses IndexedDB and migrates the previous local storage
 	assert.match(context, /publishLibraryItems\(items, libraryItemsRef, setLibraryItems\)/);
 });
 
-test("Queue promotes pending Library preload work and pins the asset before waiting", async () => {
+test("Queue preparation keeps audio as an internal URL rather than a retained Blob", async () => {
 	const source = await readProjectSource("src/media/AudioAssetCache.ts");
-	const scheduleStart = source.indexOf("scheduleLibraryPreload(files");
 	const queueStart = source.indexOf("async prepareQueueAsset");
 	const queueEnd = source.indexOf("async acquireQueueAsset", queueStart);
-	assert.ok(scheduleStart >= 0);
-	assert.ok(queueStart > scheduleStart);
+	assert.ok(queueStart >= 0);
 	assert.ok(queueEnd > queueStart);
 
-	const scheduleMethod = source.slice(scheduleStart, queueStart);
 	const queueMethod = source.slice(queueStart, queueEnd);
-	const promotionIndex = queueMethod.indexOf("this.#libraryPreloadQueue.delete(cacheKey)");
-	const leaseIndex = queueMethod.indexOf("entry.queueLeaseCount += 1");
-
-	assert.ok(scheduleMethod.includes("this.#libraryPreloadQueue.has(cacheKey)"));
-	assert.ok(scheduleMethod.includes("entry?.preparationPromise"));
-	assert.ok(promotionIndex >= 0);
-	assert.ok(leaseIndex > promotionIndex);
-	assert.ok(queueMethod.includes("this.#playbackInFlightJoins += 1"));
-	assert.ok(source.includes("await entry.preparationPromise"));
-	assert.ok(source.includes("audioFileReads: this.#audioFileReads"));
-	assert.ok(source.includes("playbackEvictions: this.#playbackEvictions"));
+	assert.ok(queueMethod.includes("resolvePlaybackUrl(resolvedFile.url)"));
+	assert.ok(queueMethod.includes("entry.source = { kind: \"url\", url: playbackUrl }"));
+	assert.ok(source.includes("async function resolvePlaybackUrl"));
+	assert.ok(source.includes("acode.toInternalUrl(fileUrl)"));
+	assert.doesNotMatch(source, /kind: \"blob\"/);
+	assert.doesNotMatch(source, /new Blob\(\[blobBuffer\]/);
+	assert.match(source, /generation !== this.#generation/);
+	assert.match(source, /audioFileReads: this.#audioFileReads/);
+	assert.match(source, /playbackEvictions: this.#playbackEvictions/);
 });
 
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {
