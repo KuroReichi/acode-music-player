@@ -39,6 +39,19 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
         run: |
           npm run format
+          npx prettier --write .github/workflows/ci.yml --ignore-path /dev/null
+
+      - name: Upload formatted workflow
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatted-ci-workflow
+          path: .github/workflows/ci.yml
+
+      - name: Commit formatted files except workflow
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
+        run: |
+          git restore --source=HEAD -- .github/workflows/ci.yml
           if ! git diff --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
