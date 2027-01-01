@@ -111,11 +111,11 @@ export function useAudioPlayer(
 
 			let source: AudioSource;
 			try {
-				source = audioAssetCache.createPlaybackSource(track.playbackAssetKey);
+				source = await audioAssetCache.createPlaybackSource(track.playbackAssetKey);
 			} catch (sourceError) {
 				if (requestId !== loadRequestRef.current) return;
 				console.error("Unable to create selected audio source", sourceError);
-				setError("Unable to load the selected audio file. Choose another file or retry.");
+				setError("Unable to load the selected audio file. Check that the file is accessible and try again.");
 				return;
 			}
 
