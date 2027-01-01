@@ -60,14 +60,14 @@ test("Queue preparation stores file references and creates Blob URLs only on pla
 	const playbackMethod = source.slice(playbackStart, playbackEnd);
 	assert.doesNotMatch(queueMethod, /readAudioBytes|createAudioPlaybackSource|toInternalUrl/);
 	assert.ok(playbackMethod.includes("await createAudioPlaybackSource"));
-	assert.match(playbackMethod, /acode\\.fsOperation\\(fileUrl\\)\\.readFile\\(\\)/);
+	assert.ok(playbackMethod.includes("acode.fsOperation(fileUrl).readFile()"));
 	assert.doesNotMatch(source, /resolvePlaybackUrl|toInternalUrl/);
 	assert.match(source, /generation !== this.#generation/);
 	assert.match(source, /audioFileReads: this.#audioFileReads/);
 	assert.match(source, /playbackEvictions: this.#playbackEvictions/);
 	const helper = await readProjectSource("src/media/AudioPlaybackSource.ts");
-	assert.match(helper, /URL\\.createObjectURL/);
-	assert.match(helper, /URL\\.revokeObjectURL/);
+	assert.ok(helper.includes("URL.createObjectURL"));
+	assert.ok(helper.includes("URL.revokeObjectURL"));
 });
 
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {
