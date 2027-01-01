@@ -99,7 +99,7 @@ export function extractVersionChangelog(changelog, version) {
 
 	let end = lines.length;
 	for (let index = start + 1; index < lines.length; index += 1) {
-		if (/^---\\s*$/.test(lines[index]) || /^#\\s+/.test(lines[index])) {
+		if (/^---\s*$/.test(lines[index]) || /^#\s+/.test(lines[index])) {
 			end = index;
 			break;
 		}
