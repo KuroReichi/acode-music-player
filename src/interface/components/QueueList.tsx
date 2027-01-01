@@ -10,7 +10,7 @@ interface QueueListProps {
 	allTracks: MusicTrack[];
 	currentTrackId: string | null;
 	emptyMessage: string;
-	onSelectTrack: (trackId: string) => void;
+	onSelectTrack: (trackId: string, explicit?: boolean) => void;
 	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
 	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
 	onRemoveTrack: (trackId: string) => void;
@@ -247,7 +247,7 @@ export default function QueueList({
 													default:
 														break;
 													case "play":
-														onSelectTrack(track.id);
+														onSelectTrack(track.id, true);
 														break;
 													case "favorite":
 														onToggleFavorite(track.id, !track.isFavorite);

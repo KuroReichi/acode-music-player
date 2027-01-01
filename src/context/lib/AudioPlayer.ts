@@ -35,7 +35,6 @@ export function useAudioPlayer(
 	repeatCurrentTrack: boolean,
 	playbackSpeed: number,
 	shuffleOnlyUnplayedTracks: boolean,
-	pauseWhenMuted: boolean,
 	notifyNextSong: boolean
 ): AudioPlayerState {
 	const [currentTime, setCurrentTime] = React.useState(0);
@@ -48,7 +47,6 @@ export function useAudioPlayer(
 	const repeatCurrentTrackRef = React.useRef(repeatCurrentTrack);
 	const shuffleModeRef = React.useRef(shuffle);
 	const shuffleOnlyUnplayedRef = React.useRef(shuffleOnlyUnplayedTracks);
-	const pauseWhenMutedRef = React.useRef(pauseWhenMuted);
 	const notifyNextSongRef = React.useRef(notifyNextSong);
 	const shuffleCycleRef = React.useRef<ShuffleCycle>({ trackIds: [], currentIndex: -1 });
 	const loadedTrackIdRef = React.useRef<string | null>(null);
@@ -64,7 +62,6 @@ export function useAudioPlayer(
 	shuffleRef.current = shuffle;
 	repeatCurrentTrackRef.current = repeatCurrentTrack;
 	shuffleOnlyUnplayedRef.current = shuffleOnlyUnplayedTracks;
-	pauseWhenMutedRef.current = pauseWhenMuted;
 	notifyNextSongRef.current = notifyNextSong;
 
 	const audioRef = useAudioPlayerLifecycle({
@@ -74,7 +71,6 @@ export function useAudioPlayer(
 		activeSourceRef,
 		loadRequestRef,
 		navigateTrackRef,
-		pauseWhenMutedRef,
 		setCurrentTime,
 		setDuration,
 		setIsPlaying,
@@ -86,12 +82,6 @@ export function useAudioPlayer(
 		if (audio) audio.playbackRate = playbackRateOverrideRef.current ?? playbackSpeed;
 	}, [playbackSpeed]);
 
-	React.useEffect(() => {
-		const audio = audioRef.current;
-		if (pauseWhenMuted && audio && (audio.muted || audio.volume <= 0)) {
-			audio.pause();
-		}
-	}, [pauseWhenMuted]);
 
 	const setPlaybackRateOverride = React.useCallback((rate: number | null) => {
 		const nextRate = rate === null

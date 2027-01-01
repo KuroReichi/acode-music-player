@@ -7,7 +7,7 @@ import QueueList from "./QueueList";
 interface QueuePanelProps {
 	tracks: MusicTrack[];
 	currentTrackId: string | null;
-	onSelectTrack: (trackId: string) => void;
+	onSelectTrack: (trackId: string, explicit?: boolean) => void;
 	onMoveTrack: (trackId: string, direction: -1 | 1) => void;
 	onReorderTrack: (trackId: string, targetTrackId: string, placement: "before" | "after") => void;
 	onRemoveTrack: (trackId: string) => void;

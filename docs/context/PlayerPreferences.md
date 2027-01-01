@@ -31,7 +31,8 @@ The context exposes `shuffle` and `repeat` booleans and React state dispatchers 
 - Initial values are read from the plugin database wrapper, which stores JSON in `localStorage`.
 - Boolean preferences are validated before use; missing or malformed values fall back to their documented defaults.
 - Shuffle is stored under `shuffle` and repeat-current-track under `repeatOne` only while their corresponding remember options are enabled. Disabling a remember option removes that saved state.
-- Other preferences include playback speed, artwork gesture options, Queue ordering, Queue restoration mode, first-track autoplay, and next-track notifications.
+- Other preferences include playback speed, artwork gesture options, Queue ordering, Queue restoration mode, accidental Queue track-switch protection, first-track autoplay, and next-track notifications.
+- `preventQueueTrackSwitch` defaults to `false`. When enabled, tapping another Queue row is ignored while playback is active; the explicit Play action in that track's menu still switches tracks.
 - The legacy `repeat` key represented queue wrapping, so it is discarded once and never interpreted as repeat-current-track. A saved `true` value is not carried into the new preference; an existing valid `repeatOne` value is preserved.
 - Read/write failures are logged and do not prevent playback from working.
 - On mount, the obsolete `playing` key is deleted. `isPlaying` is event-driven runtime state, not a preference.

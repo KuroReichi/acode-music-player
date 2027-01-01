@@ -21,10 +21,8 @@ export interface PlayerPreferences {
 	setRememberShuffle: React.Dispatch<React.SetStateAction<boolean>>;
 	rememberRepeatOne: boolean;
 	setRememberRepeatOne: React.Dispatch<React.SetStateAction<boolean>>;
-	pauseWhenMuted: boolean;
-	setPauseWhenMuted: React.Dispatch<React.SetStateAction<boolean>>;
-	playAudioWhenSelected: boolean;
-	setPlayAudioWhenSelected: React.Dispatch<React.SetStateAction<boolean>>;
+	preventQueueTrackSwitch: boolean;
+	setPreventQueueTrackSwitch: React.Dispatch<React.SetStateAction<boolean>>;
 	shuffleOnlyUnplayedTracks: boolean;
 	setShuffleOnlyUnplayedTracks: React.Dispatch<React.SetStateAction<boolean>>;
 	autoPlayFirstTrackAdded: boolean;
@@ -67,11 +65,8 @@ export function usePlayerPreferences(): PlayerPreferences {
 		readBooleanPreference("rememberRepeatOne", true) &&
 		readBooleanPreference("repeatOne", false)
 	);
-	const [pauseWhenMuted, setPauseWhenMuted] = React.useState(() =>
-		readBooleanPreference("pauseWhenMuted", false)
-	);
-	const [playAudioWhenSelected, setPlayAudioWhenSelected] = React.useState(() =>
-		readBooleanPreference("playAudioWhenSelected", true)
+	const [preventQueueTrackSwitch, setPreventQueueTrackSwitch] = React.useState(() =>
+		readBooleanPreference("preventQueueTrackSwitch", false)
 	);
 	const [shuffleOnlyUnplayedTracks, setShuffleOnlyUnplayedTracks] = React.useState(() =>
 		readBooleanPreference("shuffleOnlyUnplayedTracks", true)
@@ -117,8 +112,9 @@ export function usePlayerPreferences(): PlayerPreferences {
 		else deletePreference("repeatOne");
 	}, [rememberRepeatOne, repeatCurrentTrack]);
 
-	React.useEffect(() => persistBooleanPreference("pauseWhenMuted", pauseWhenMuted), [pauseWhenMuted]);
-	React.useEffect(() => persistBooleanPreference("playAudioWhenSelected", playAudioWhenSelected), [playAudioWhenSelected]);
+	React.useEffect(() => {
+		persistBooleanPreference("preventQueueTrackSwitch", preventQueueTrackSwitch);
+	}, [preventQueueTrackSwitch]);
 	React.useEffect(() => persistBooleanPreference("shuffleOnlyUnplayedTracks", shuffleOnlyUnplayedTracks), [shuffleOnlyUnplayedTracks]);
 	React.useEffect(() => persistBooleanPreference("autoPlayFirstTrackAdded", autoPlayFirstTrackAdded), [autoPlayFirstTrackAdded]);
 	React.useEffect(() => persistBooleanPreference("notifyNextSong", notifyNextSong), [notifyNextSong]);
@@ -162,18 +158,12 @@ export function usePlayerPreferences(): PlayerPreferences {
 	}, [artworkHoldPlaybackRate]);
 
 	React.useEffect(() => {
-		try {
-			if (database.has("repeat")) database.delete("repeat");
-		} catch (error) {
-			console.error("Unable to remove the legacy queue-repeat preference", error);
-		}
-	}, []);
-
-	React.useEffect(() => {
-		try {
-			database.delete("playing");
-		} catch (error) {
-			console.error("Unable to remove the legacy playback preference", error);
+		for (const key of ["repeat", "playing", "pauseWhenMuted", "playAudioWhenSelected"]) {
+			try {
+				database.delete(key);
+			} catch (error) {
+				console.error("Unable to remove an obsolete player preference", key, error);
+			}
 		}
 	}, []);
 
@@ -182,8 +172,7 @@ export function usePlayerPreferences(): PlayerPreferences {
 		setRememberRepeatOne(true);
 		setShuffleState(false);
 		setRepeatState(false);
-		setPauseWhenMuted(false);
-		setPlayAudioWhenSelected(true);
+		setPreventQueueTrackSwitch(false);
 		setShuffleOnlyUnplayedTracks(true);
 		setAutoPlayFirstTrackAdded(false);
 		setNotifyNextSong(false);
@@ -207,10 +196,8 @@ export function usePlayerPreferences(): PlayerPreferences {
 			setRememberShuffle,
 			rememberRepeatOne,
 			setRememberRepeatOne,
-			pauseWhenMuted,
-			setPauseWhenMuted,
-			playAudioWhenSelected,
-			setPlayAudioWhenSelected,
+			preventQueueTrackSwitch,
+			setPreventQueueTrackSwitch,
 			shuffleOnlyUnplayedTracks,
 			setShuffleOnlyUnplayedTracks,
 			autoPlayFirstTrackAdded,
@@ -240,8 +227,7 @@ export function usePlayerPreferences(): PlayerPreferences {
 			repeatCurrentTrack,
 			rememberShuffle,
 			rememberRepeatOne,
-			pauseWhenMuted,
-			playAudioWhenSelected,
+			preventQueueTrackSwitch,
 			shuffleOnlyUnplayedTracks,
 			autoPlayFirstTrackAdded,
 			notifyNextSong,

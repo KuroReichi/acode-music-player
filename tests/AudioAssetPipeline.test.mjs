@@ -470,3 +470,29 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	}
 	assert.doesNotMatch(settings, /Coming soon/);
 });
+
+
+test("Queue tap protection blocks accidental switches while playing but permits explicit Play", async () => {
+	const main = await readProjectSource("src/interface/routes/Main.tsx");
+	const landscape = await readProjectSource("src/interface/routes/QueueMusic.tsx");
+	const queueList = await readProjectSource("src/interface/components/QueueList.tsx");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	for (const source of [main, landscape]) {
+		assert.match(source, /!explicit && tracks\.isPlaying && tracks\.preventQueueTrackSwitch/);
+		assert.match(source, /tracks\.playTrack\(trackId\)/);
+	}
+	assert.match(queueList, /onSelectTrack\(track\.id, true\)/);
+	assert.match(preferences, /preventQueueTrackSwitch/);
+	assert.doesNotMatch(preferences, /playAudioWhenSelected:/);
+});
+
+test("Pause when muted is fully removed from player settings and lifecycle", async () => {
+	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
+	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
+	const audio = await readProjectSource("src/context/lib/AudioPlayer.ts");
+	const lifecycle = await readProjectSource("src/context/lib/AudioPlayerLifecycle.ts");
+	assert.doesNotMatch(settings, /Pause when muted|pauseWhenMuted/);
+	assert.doesNotMatch(preferences, /pauseWhenMuted:|setPauseWhenMuted|const \[pauseWhenMuted/);
+	assert.doesNotMatch(audio, /pauseWhenMuted/);
+	assert.doesNotMatch(lifecycle, /pauseWhenMuted|volumechange/);
+});

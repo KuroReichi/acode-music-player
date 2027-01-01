@@ -599,12 +599,6 @@ function SettingsPage(): React.JSX.Element {
 								onChange={tracks.setRememberRepeatOne}
 							/>
 							<ToggleSetting
-								title="Pause when muted"
-								description="Pause when the player audio is muted or set to zero. Android system media volume is not exposed by Acode yet."
-								value={tracks.pauseWhenMuted}
-								onChange={tracks.setPauseWhenMuted}
-							/>
-							<ToggleSetting
 								title="Notify next song"
 								description="Show a notification when the current track finishes and the next one starts."
 								value={tracks.notifyNextSong}
@@ -693,10 +687,10 @@ function SettingsPage(): React.JSX.Element {
 							onChange={(value) => tracks.setSaveQueueTracks(value as SaveQueueTracksMode)}
 						/>
 						<ToggleSetting
-							title="Play audio when selected"
-							description="Start playback immediately when selecting a different track in the Queue."
-							value={tracks.playAudioWhenSelected}
-							onChange={tracks.setPlayAudioWhenSelected}
+							title="Prevent accidental track switching"
+							description="Ignore taps on other Queue tracks while audio is playing. Use the track menu to switch intentionally."
+							value={tracks.preventQueueTrackSwitch}
+							onChange={tracks.setPreventQueueTrackSwitch}
 						/>
 						<ToggleSetting
 							title="Shuffle only unplayed tracks"

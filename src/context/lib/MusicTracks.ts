@@ -68,7 +68,6 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		preferences.repeat,
 		preferences.playbackSpeed,
 		preferences.shuffleOnlyUnplayedTracks,
-		preferences.pauseWhenMuted,
 		preferences.notifyNextSong
 	);
 
