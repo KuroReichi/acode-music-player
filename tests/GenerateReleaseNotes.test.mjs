@@ -66,7 +66,8 @@ test("first release of a version uses its curated changelog section", () => {
 		version: "1.1.2",
 		mode: "changelog",
 		commitLog: "abcdef0\tfix: fallback commit",
-		changelog: "# 1.1.2 — Current version\n\n## Fixes\n\n- Current release fix.\n\n---\n\n# 1.1.1 — Previous version\n\n- Older fix."
+		changelog:
+			"# 1.1.2 — Current version\n\n## Fixes\n\n- Current release fix.\n\n---\n\n# 1.1.1 — Previous version\n\n- Older fix."
 	});
 
 	assert.match(notes, /Current release fix/);

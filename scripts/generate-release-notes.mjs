@@ -74,7 +74,8 @@ export function renderCommitNotes(commits, version = "") {
 
 	for (const commit of commits) {
 		const heading =
-			CATEGORY_LABELS[commit.type] || (commit.type === "other" ? "Other Changes" : commit.type);
+			CATEGORY_LABELS[commit.type] ||
+			(commit.type === "other" ? "Other Changes" : commit.type);
 		if (!groups.has(heading)) groups.set(heading, []);
 		const scope = commit.scope ? `**${commit.scope}:** ` : "";
 		const breaking = commit.breaking ? " **(BREAKING)**" : "";
@@ -121,11 +122,9 @@ function main() {
 	const version = process.env.RELEASE_VERSION || "";
 	const range = process.env.RELEASE_RANGE || "HEAD";
 	const mode = process.env.RELEASE_NOTES_MODE || "commits";
-	const commitLog = execFileSync(
-		"git",
-		["log", range, "--no-merges", "--format=%H%x09%s"],
-		{ encoding: "utf8" }
-	);
+	const commitLog = execFileSync("git", ["log", range, "--no-merges", "--format=%H%x09%s"], {
+		encoding: "utf8"
+	});
 	let changelog = "";
 
 	try {
