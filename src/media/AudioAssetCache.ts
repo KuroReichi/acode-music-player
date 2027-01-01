@@ -3,6 +3,7 @@ import { getAudioFileCacheKey, normalizeAudioFileUrl } from "./AudioFileReferenc
 import type { AudioFileReference } from "./AudioFileReference";
 import { ConcurrencyLimiter } from "./AudioWork";
 import { getAudioMimeType, isPlayableAudioFile } from "./AudioFormatRegistry";
+import { createAudioPlaybackSource } from "./AudioPlaybackSource";
 
 export interface AudioMetadataResult {
 	title?: string;
@@ -53,13 +54,11 @@ export interface AudioAssetCacheOptions {
 
 export type AudioMetadataLoader = (file: AudioFileReference) => Promise<AudioMetadataResult>;
 
-type PlaybackAssetSource = { kind: "url"; url: string };
-
 interface PlaybackAssetEntry {
 	assetKey: string;
+	fileName: string;
 	fileUrl: string;
 	normalizedUrl: string;
-	source: PlaybackAssetSource | null;
 	queueLeaseCount: number;
 	playbackReferenceCount: number;
 }
@@ -281,21 +280,18 @@ export default class AudioAssetCache {
 		const cacheKey = getAudioFileCacheKey(resolvedFile);
 		this.#libraryPreloadQueue.delete(cacheKey);
 
+		const existingEntry = this.#playbackEntries.get(cacheKey);
 		const entry = this.#getOrCreatePlaybackEntry(resolvedFile);
-		if (entry.source) this.#playbackHits += 1;
+		if (existingEntry) this.#playbackHits += 1;
 		else this.#playbackMisses += 1;
 		entry.queueLeaseCount += 1;
 		this.#touchPlaybackEntry(entry);
 
 		try {
-			const [metadata, playbackUrl] = await Promise.all([
-				this.getOrCreateMetadata(resolvedFile),
-				resolvePlaybackUrl(resolvedFile.url)
-			]);
+			const metadata = await this.getOrCreateMetadata(resolvedFile);
 			if (generation !== this.#generation) {
 				throw new Error("The audio cache was cleared while the track was being prepared.");
 			}
-			entry.source = { kind: "url", url: playbackUrl };
 			this.#prunePlaybackEntries();
 			return { metadata, lease: this.#createQueueLease(entry) };
 		} catch (error) {
@@ -311,20 +307,39 @@ export default class AudioAssetCache {
 		return preparedAsset.lease;
 	}
 
-	createPlaybackSource(assetKey: string): AudioSource {
+	async createPlaybackSource(assetKey: string): Promise<AudioSource> {
 		const entry = this.#playbackEntries.get(assetKey);
-		if (!entry?.source) throw new Error("The audio URL has not been prepared for playback.");
+		if (!entry) throw new Error("The selected audio file is no longer in the Queue.");
 
+		const generation = this.#generation;
 		entry.playbackReferenceCount += 1;
 		this.#touchPlaybackEntry(entry);
 
+		let source: AudioSource;
+		try {
+			source = await createAudioPlaybackSource(
+				{ name: entry.fileName, url: entry.fileUrl },
+				(fileUrl) => acode.fsOperation(fileUrl).readFile()
+			);
+			if (generation !== this.#generation || this.#playbackEntries.get(assetKey) !== entry) {
+				source.release();
+				throw new Error("The audio cache changed while the playback source was being created.");
+			}
+		} catch (error) {
+			entry.playbackReferenceCount = Math.max(0, entry.playbackReferenceCount - 1);
+			this.#removeFailedPlaybackEntry(entry);
+			this.#prunePlaybackEntries();
+			throw error;
+		}
+
 		let released = false;
 		return {
-			url: entry.source.url,
-			isObjectUrl: false,
+			url: source.url,
+			isObjectUrl: source.isObjectUrl,
 			release: () => {
 				if (released) return;
 				released = true;
+				source.release();
 				entry.playbackReferenceCount = Math.max(0, entry.playbackReferenceCount - 1);
 				this.#prunePlaybackEntries();
 			}
@@ -391,9 +406,9 @@ export default class AudioAssetCache {
 		if (!entry) {
 			entry = {
 				assetKey,
+				fileName: file.name,
 				fileUrl: file.url,
 				normalizedUrl: normalizeAudioFileUrl(file.url),
-				source: null,
 				queueLeaseCount: 0,
 				playbackReferenceCount: 0
 			};
@@ -487,11 +502,7 @@ export default class AudioAssetCache {
 	}
 
 	#removeFailedPlaybackEntry(entry: PlaybackAssetEntry): void {
-		if (
-			entry.source === null &&
-			entry.queueLeaseCount === 0 &&
-			entry.playbackReferenceCount === 0
-		) {
+		if (entry.queueLeaseCount === 0 && entry.playbackReferenceCount === 0) {
 			this.#removePlaybackEntry(entry);
 		}
 	}
@@ -578,19 +589,6 @@ export const audioAssetCache = new AudioAssetCache();
 
 export function getAudioAssetCacheStats(): AudioAssetCacheStats {
 	return audioAssetCache.getStats();
-}
-
-async function resolvePlaybackUrl(fileUrl: string): Promise<string> {
-	if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
-	if (!/^file:\/\//i.test(fileUrl)) return fileUrl;
-	if (typeof acode.toInternalUrl !== "function") {
-		throw new Error("This Acode version does not expose toInternalUrl() for local audio playback.");
-	}
-	const internalUrl = await acode.toInternalUrl(fileUrl);
-	if (typeof internalUrl !== "string" || !internalUrl) {
-		throw new Error("Acode could not resolve the local audio URL.");
-	}
-	return internalUrl;
 }
 
 async function readAudioBytes(file: AudioFileReference): Promise<Uint8Array> {
