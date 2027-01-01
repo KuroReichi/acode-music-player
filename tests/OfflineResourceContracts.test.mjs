@@ -26,6 +26,8 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	assert.match(icon, /window\.requestAnimationFrame/);
 	assert.match(icon, /svg\.style\.opacity/);
 	assert.match(icon, /Icon morph fallback/);
+	assert.match(icon, /<path ref=\{pathRef\} \/>/);
+	assert.doesNotMatch(icon, /<path[^>]+\sd=\{/);
 	assert.match(icon, /duration = 360/);
 	assert.ok(registry.includes("export const ICON_PATHS"));
 	assert.ok((registry.match(/": "/g) ?? []).length > 30, "expected the complete Material Symbols path registry");

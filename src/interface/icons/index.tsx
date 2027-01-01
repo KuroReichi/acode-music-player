@@ -155,7 +155,7 @@ export default function Icon({
 			fill="currentColor"
 			role={svgProps.role ?? "img"}
 			focusable="false">
-			<path ref={pathRef} d={currentPath.current ?? targetPath} />
+			<path ref={pathRef} />
 		</svg>
 	);
 }
