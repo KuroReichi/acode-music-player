@@ -23,7 +23,7 @@ async function collectSourceFiles(directory) {
 	for (const entry of entries) {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory()) files.push(...(await collectSourceFiles(path)));
-		else if (/\\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(path);
+		else if (/\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(path);
 	}
 	return files;
 }
@@ -34,11 +34,11 @@ const sourceFiles = [
 	),
 	...(await collectSourceFiles(join(projectRoot, "tests")))
 ];
-const sourceText = (await Promise.all(sourceFiles.map((path) => readFile(path, "utf8")))).join("\\n");
+const sourceText = (await Promise.all(sourceFiles.map((path) => readFile(path, "utf8")))).join("\n");
 const referencedNames = new Set(
-	[...sourceText.matchAll(/["'` ]([a-z][a-z0-9_]+)["'` ]/g)].map((match) => match[1])
+	[...sourceText.matchAll(/["']([a-z][a-z0-9_]+)["']/g)].map((match) => match[1])
 );
-for (const match of sourceText.matchAll(/ICON_PATHS\\.([a-z][a-z0-9_]*)/g)) {
+for (const match of sourceText.matchAll(/ICON_PATHS\.([a-z][a-z0-9_]*)/g)) {
 	referencedNames.add(match[1]);
 }
 referencedNames.add("help");
@@ -77,16 +77,16 @@ if (icons.length === 0) {
 		: null;
 	throw new Error(
 		"No Material Symbols paths were generated. " +
-		`Requested icons: ${iconNames.length}; catalog entries: ${catalogNames.length}; path files: ${availableFiles.size}; ` +
-		`first icon: ${iconNames[0] ?? "none"}; first path file: ${sampleFile ?? "none"}; ` +
-		`path styles: ${Object.keys(sampleData ?? {}).join(", ") || "none"}; rounded shapes: ${Object.keys(sampleData?.rounded ?? {}).join(", ") || "none"}`
+		"Requested icons: " + iconNames.length + "; catalog entries: " + catalogNames.length +
+		"; path files: " + availableFiles.size + "; first path file: " + (sampleFile ?? "none") +
+		"; path styles: " + Object.keys(sampleData ?? {}).join(", ")
 	);
 }
 
 const registryLines = [
 	"/** Generated from @material-symbols-svg/metadata. Do not edit by hand. */",
 	"export const ICON_PATHS: Record<IconTypes, string> = {",
-	...icons.map(([name, path]) => `\t${JSON.stringify(name)}: ${JSON.stringify(path)},`),
+	...icons.map(([name, path]) => "\t" + JSON.stringify(name) + ": " + JSON.stringify(path) + ","),
 	"};",
 	""
 ];
@@ -97,7 +97,7 @@ const typeLines = [
 	"",
 	"declare global {",
 	"\ttype IconTypes =",
-		icons.map(([name]) => `\t\t| ${JSON.stringify(name)}`).join("\n"),
+		icons.map(([name]) => "\t\t| " + JSON.stringify(name)).join("\n"),
 	";",
 	"};",
 	""
@@ -108,4 +108,5 @@ await Promise.all([
 	writeFile(outputTypes, typeLines.join("\n"), "utf8")
 ]);
 
-console.log(`Generated ${icons.length.toLocaleString("en-US")} local Material Symbols icons from ${catalogNames.length.toLocaleString("en-US")} available symbols.`);
+console.log("Generated " + icons.length.toLocaleString("en-US") + " local Material Symbols icons from " +
+	catalogNames.length.toLocaleString("en-US") + " available symbols.");
