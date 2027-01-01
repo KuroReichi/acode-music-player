@@ -143,16 +143,16 @@ Technical documentation is maintained in the `docs/` directory.
 
 | Guide | Covers |
 | --- | --- |
-| [Context and State Architecture](docs/Context.md) | Provider composition and public context/hook index. |
-| [Tracks Context](docs/context/TracksContext.md) | Queue state, playback API, favorites, and provider behavior. |
-| [Music Library Context](docs/context/MusicLibraryContext.md) | Library tree, folder scanning, and persistence. |
-| [Audio Playback](docs/context/AudioPlayback.md) | Audio lifecycle, source ownership, progression, and Shuffle cycles. |
-| [Track Import](docs/context/TrackImport.md) | File discovery, Queue ordering, incremental import, metadata, and resource cleanup. |
-| [Player Preferences](docs/context/PlayerPreferences.md) | Preference defaults, settings, and persistence rules. |
-| [Page Context](docs/context/PageContext.md) | Route registration, navigation, and orientation behavior. |
-| [Orientation Hook](docs/context/OrientationHook.md) | Viewport orientation detection and listener lifecycle. |
-| [Floating Player State](docs/context/FloatingPlayer.md) | Floating Player visibility state and ownership. |
-| [Plugin Database](docs/database/Database.md) | Plugin-scoped localStorage records, Queue restoration, favorites, and Library migration. |
+| [Context and State Architecture](https://github.com/KuroReichi/acode-music-player/blob/master/docs/Context.md) | Provider composition and public context/hook index. |
+| [Tracks Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TracksContext.md) | Queue state, playback API, favorites, and provider behavior. |
+| [Music Library Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/MusicLibraryContext.md) | Library tree, folder scanning, and persistence. |
+| [Audio Playback](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/AudioPlayback.md) | Audio lifecycle, source ownership, progression, and Shuffle cycles. |
+| [Track Import](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TrackImport.md) | File discovery, Queue ordering, incremental import, metadata, and resource cleanup. |
+| [Player Preferences](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PlayerPreferences.md) | Preference defaults, settings, and persistence rules. |
+| [Page Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PageContext.md) | Route registration, navigation, and orientation behavior. |
+| [Orientation Hook](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/OrientationHook.md) | Viewport orientation detection and listener lifecycle. |
+| [Floating Player State](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/FloatingPlayer.md) | Floating Player visibility state and ownership. |
+| [Plugin Database](https://github.com/KuroReichi/acode-music-player/blob/master/docs/database/Database.md) | Plugin-scoped localStorage records, Queue restoration, favorites, and Library migration. |
 
 ## Build from source
 
@@ -198,6 +198,6 @@ The build uses the metadata in `plugin.json`. The package includes the configure
 - **Plugin ID:** `kuro.music.player`
 - **Version:** `1.0.0`
 - **Author:** Kuro Reichi
-- **License:** [Apache-2.0](LICENSE)
+- **License:** [Apache-2.0](https://github.com/KuroReichi/acode-music-player/blob/master/LICENSE)
 
 Contributions, bug reports, and feature suggestions are welcome through the repository's issue tracker.
