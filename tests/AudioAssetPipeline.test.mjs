@@ -45,23 +45,29 @@ test("Library persistence uses IndexedDB and migrates the previous local storage
 	assert.match(context, /publishLibraryItems\(items, libraryItemsRef, setLibraryItems\)/);
 });
 
-test("Queue preparation keeps audio as an internal URL rather than a retained Blob", async () => {
+test("Queue preparation stores file references and creates Blob URLs only on playback", async () => {
 	const source = await readProjectSource("src/media/AudioAssetCache.ts");
 	const queueStart = source.indexOf("async prepareQueueAsset");
 	const queueEnd = source.indexOf("async acquireQueueAsset", queueStart);
+	const playbackStart = source.indexOf("async createPlaybackSource");
+	const playbackEnd = source.indexOf("invalidateMetadataForFile", playbackStart);
 	assert.ok(queueStart >= 0);
 	assert.ok(queueEnd > queueStart);
+	assert.ok(playbackStart > queueEnd);
+	assert.ok(playbackEnd > playbackStart);
 
 	const queueMethod = source.slice(queueStart, queueEnd);
-	assert.ok(queueMethod.includes("resolvePlaybackUrl(resolvedFile.url)"));
-	assert.ok(queueMethod.includes("entry.source = { kind: \"url\", url: playbackUrl }"));
-	assert.ok(source.includes("async function resolvePlaybackUrl"));
-	assert.ok(source.includes("acode.toInternalUrl(fileUrl)"));
-	assert.doesNotMatch(source, /kind: \"blob\"/);
-	assert.doesNotMatch(source, /new Blob\(\[blobBuffer\]/);
+	const playbackMethod = source.slice(playbackStart, playbackEnd);
+	assert.doesNotMatch(queueMethod, /readAudioBytes|createAudioPlaybackSource|toInternalUrl/);
+	assert.match(playbackMethod, /await createAudioPlaybackSource/);
+	assert.match(playbackMethod, /acode\\.fsOperation\\(fileUrl\\)\\.readFile\\(\\)/);
+	assert.doesNotMatch(source, /resolvePlaybackUrl|toInternalUrl/);
 	assert.match(source, /generation !== this.#generation/);
 	assert.match(source, /audioFileReads: this.#audioFileReads/);
 	assert.match(source, /playbackEvictions: this.#playbackEvictions/);
+	const helper = await readProjectSource("src/media/AudioPlaybackSource.ts");
+	assert.match(helper, /URL\\.createObjectURL/);
+	assert.match(helper, /URL\\.revokeObjectURL/);
 });
 
 test("concurrent folder requests share one scan and late listeners receive a snapshot", async () => {
