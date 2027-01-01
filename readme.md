@@ -1,14 +1,13 @@
 # Kuro Music Player
 
-## Version 1.1.0
+## Version 1.1.1
 
-This release improves Acode compatibility, offline icon availability, local audio playback resource usage, and Floating Player layering while retaining the Queue, Library, Favorites, Queue restoration, and preference features documented below.
+This update fixes local audio playback and replaces the limited hand-maintained icon list with a complete, locally generated Material Symbols registry.
 
-- **Minimum Acode version:** 113.8 (version code 1029).
-- **Offline icons:** the plugin bundles its SVG icon paths and no longer fetches icon data from Iconify at runtime.
-- **Local playback:** local audio uses an Acode internal URL resolved with `toInternalUrl()`; queued playback sources no longer retain a full audio Blob per track.
-- **Resource lifecycle:** audio metadata/playback cache state is cleared on plugin unmount, with generation guards for in-flight work.
-- **Floating Player:** stacking level is reduced so Acode dialogs can appear above the player.
+- **Local playback:** Queue preparation stores file references only. The selected local track is read when playback starts, wrapped in a correctly typed Blob URL, and released when the source changes.
+- **Offline icons:** 3,927 Material Symbols Rounded SVG paths are generated from `@material-symbols-svg/metadata` during build. No icon requests are made at runtime.
+- **Icon animation:** Flubber interpolates between SVG paths, including compound paths with different subpath counts.
+- **Compatibility:** minimum supported Acode version remains 113.8 (version code 1029).
 
 
 **Kuro Music Player** is an open-source local music player plugin for [Acode](https://acode.app/). It brings audio playback and music organization into a dedicated Acode sidebar workspace, with a persistent Library, an editable playback Queue, track metadata and artwork, configurable gestures, and a draggable Floating Player.
@@ -26,7 +25,18 @@ The interface supports portrait and landscape layouts so you can manage music wh
 - Continue through the Queue with wrap-around navigation.
 - Receive an optional notification when automatic playback advances to the next track.
 
-Playback uses the browser's HTML Audio engine. The Queue does not retain a full audio Blob for every queued track. Local audio playback sources are stored as Acode internal URLs resolved through `toInternalUrl()`. Local file URLs are resolved through Acode's `toInternalUrl()` API before they are assigned to the audio element. Queue playback assets store lightweight internal URLs instead of retaining a full audio Blob for each queued track. Audio bytes are read temporarily for metadata extraction. Actual codec support depends on the Android WebView/browser engine and the device.
+Playback uses the browser's HTML Audio engine. Queue preparation stores only file references and metadata; it does not retain audio bytes for every queued track. When a local track is selected, Kuro Music reads that file, creates a MIME-typed Blob URL for the active source, and revokes the URL when the source is detached. Only the active track is materialized for playback. Actual codec support depends on the Android WebView/browser engine and the device.
+
+### Offline Material Symbols
+
+The interface uses a locally bundled Material Symbols Rounded SVG registry generated from `@material-symbols-svg/metadata`.
+
+- The build bundles the available icon paths into the plugin, so icons render without an internet connection.
+- The icon renderer uses a shared 24 × 24 SVG coordinate system.
+- Flubber morphs icon paths between states, including icons with different numbers of subpaths.
+- No Iconify API or remote icon font is requested at runtime.
+
+Material Symbols are by Google and distributed under the Apache License 2.0.
 
 ### Queue management
 
