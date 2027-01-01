@@ -57,7 +57,7 @@ jobs:
           echo '--- PRETTIER WORKFLOW OUTPUT START ---'
           cat .github/workflows/ci.yml
           echo '--- PRETTIER WORKFLOW OUTPUT END ---'
-          git add -A -- . ':!.github/workflows/ci.yml'
+          git add -A -- .
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
