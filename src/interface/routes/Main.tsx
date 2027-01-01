@@ -29,18 +29,54 @@ const artworkFeedbackLayerClass = css`
 	pointer-events: none !important;
 	color: #fff !important;
 	background: rgba(0, 0, 0, 0.34) !important;
-	animation: artwork-feedback-in 160ms ease-out both;
+`;
 
-	@keyframes artwork-feedback-in {
-		from {
-			opacity: 0;
-			filter: blur(3px);
-			scale: 0.9;
+const artworkSeekFeedbackLayerClass = css`
+	animation: artwork-seek-feedback-fade 750ms linear both;
+
+	@keyframes artwork-seek-feedback-fade {
+		0% { opacity: 0; }
+		16% { opacity: 1; }
+		72% { opacity: 1; }
+		100% { opacity: 0; }
+	}
+`;
+
+const artworkBoostFeedbackLayerClass = css`
+	animation: artwork-feedback-fade-in 140ms ease-out both;
+
+	@keyframes artwork-feedback-fade-in {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+`;
+
+const artworkSeekRippleClass = css`
+	position: absolute !important;
+	top: 50% !important;
+	width: 72% !important;
+	aspect-ratio: 1 / 1 !important;
+	box-sizing: border-box !important;
+	border: 1.5px solid rgba(255, 255, 255, 0.52) !important;
+	border-radius: 50% !important;
+	background: radial-gradient(
+		circle,
+		rgba(255, 255, 255, 0.13) 0 42%,
+		transparent 72%
+	) !important;
+	box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.055) !important;
+	transform: translate(-50%, -50%) scale(0.2);
+	transform-origin: center;
+	animation: artwork-seek-ripple 560ms cubic-bezier(0.18, 0.72, 0.24, 1) both;
+
+	@keyframes artwork-seek-ripple {
+		0% {
+			opacity: 0.85;
+			transform: translate(-50%, -50%) scale(0.2);
 		}
-		to {
-			opacity: 1;
-			filter: blur(0);
-			scale: 1;
+		100% {
+			opacity: 0;
+			transform: translate(-50%, -50%) scale(1);
 		}
 	}
 `;
@@ -57,12 +93,7 @@ const artworkSeekBadgeClass = css`
 	gap: 6.4px !important;
 	border: none !important;
 	border-radius: 0 !important;
-	background: radial-gradient(
-		circle at center,
-		rgba(255, 255, 255, 0.14) 0 28%,
-		rgba(255, 255, 255, 0.06) 29% 52%,
-		transparent 53%
-	) !important;
+	background: transparent !important;
 
 	& svg {
 		width: 24.8px !important;
@@ -315,9 +346,16 @@ export default (): PageRegistration => {
 								{artworkSeekFeedback && !artworkBoostActive && (
 									<div
 										key={artworkSeekFeedback.sequence}
-										className={artworkFeedbackLayerClass}
+										className={artworkFeedbackLayerClass + " " + artworkSeekFeedbackLayerClass}
 										role="status"
 										aria-live="polite">
+										<div
+											className={artworkSeekRippleClass}
+											aria-hidden="true"
+											style={{
+												left: artworkSeekFeedback.direction === "backward" ? "25%" : "75%"
+											}}
+										/>
 										<div
 											className={artworkSeekBadgeClass}
 											style={{
@@ -345,7 +383,7 @@ export default (): PageRegistration => {
 								)}
 								{artworkBoostActive && tracks.isPlaying && (
 									<div
-										className={artworkFeedbackLayerClass}
+										className={artworkFeedbackLayerClass + " " + artworkBoostFeedbackLayerClass}
 										role="status"
 										aria-live="assertive">
 										<div className={artworkBoostBadgeClass}>

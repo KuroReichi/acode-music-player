@@ -600,7 +600,7 @@ function SettingsPage(): React.JSX.Element {
 							/>
 							<ToggleSetting
 								title="Pause when muted"
-								description="Pause playback when the audio element is muted or its volume reaches zero."
+								description="Pause when the player audio is muted or set to zero. Android system media volume is not exposed by Acode yet."
 								value={tracks.pauseWhenMuted}
 								onChange={tracks.setPauseWhenMuted}
 							/>

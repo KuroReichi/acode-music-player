@@ -221,7 +221,7 @@ export default function QueueList({
 											{
 												text: track.isFavorite ? "Remove Favorite" : "Add to Favorites",
 												value: "favorite",
-												icon: track.isFavorite ? "favorite" : "favorite_border"
+												icon: "favorite"
 											},
 											{
 												text: "Move Up",

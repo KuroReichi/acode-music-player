@@ -1,6 +1,6 @@
 # Player Preferences
 
-Shuffle and repeat-current-track are the only persistent playback settings. The actual playback state belongs to the media element and is never persisted. Queue wrapping is always enabled and is not a preference.
+Playback, Queue, and artwork gesture preferences are persisted through the plugin database. The active playback state belongs to the media element and is never persisted. Queue wrapping is always enabled and is not a preference.
 
 ## Public access and internal hook
 
@@ -29,8 +29,9 @@ The context exposes `shuffle` and `repeat` booleans and React state dispatchers 
 ## Persistence behavior
 
 - Initial values are read from the plugin database wrapper, which stores JSON in `localStorage`.
-- Only boolean values are accepted. Missing, malformed, or non-boolean values fall back to `false`.
-- Shuffle is stored under `shuffle`; repeat-current-track is stored under `repeatOne`. Missing or invalid values default to `false`.
+- Boolean preferences are validated before use; missing or malformed values fall back to their documented defaults.
+- Shuffle is stored under `shuffle` and repeat-current-track under `repeatOne` only while their corresponding remember options are enabled. Disabling a remember option removes that saved state.
+- Other preferences include playback speed, artwork gesture options, Queue ordering, Queue restoration mode, first-track autoplay, and next-track notifications.
 - The legacy `repeat` key represented queue wrapping, so it is discarded once and never interpreted as repeat-current-track. A saved `true` value is not carried into the new preference; an existing valid `repeatOne` value is preserved.
 - Read/write failures are logged and do not prevent playback from working.
 - On mount, the obsolete `playing` key is deleted. `isPlaying` is event-driven runtime state, not a preference.

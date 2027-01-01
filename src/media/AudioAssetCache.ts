@@ -212,6 +212,48 @@ export default class AudioAssetCache {
 		return this.#ensureMetadataAndPlayback(resolvedFile, playbackEntry);
 	}
 
+	async getFileMetadata(file: AudioFileReference): Promise<AudioMetadataResult> {
+		const resolvedFile = await this.getFileReference(file);
+		const cacheKey = getAudioFileCacheKey(resolvedFile);
+		const cachedEntry = this.#metadataEntries.get(cacheKey);
+		if (cachedEntry) {
+			this.#metadataHits += 1;
+			this.#touchMetadataEntry(cacheKey, cachedEntry);
+			return cachedEntry.promise;
+		}
+
+		this.#metadataMisses += 1;
+		const entry: MetadataCacheEntry = {
+			fileUrl: normalizeAudioFileUrl(resolvedFile.url),
+			promise: Promise.resolve<AudioMetadataResult>({}),
+			byteSize: null
+		};
+		entry.promise = this.#metadataLimiter.run(async () => {
+			try {
+				this.#audioFileReads += 1;
+				const audioBytes = await readAudioBytes(resolvedFile);
+				return await parseAudioMetadata(resolvedFile, audioBytes);
+			} catch (error) {
+				console.warn("Unable to read metadata for Queue ordering", resolvedFile.name, error);
+				return { warning: "Audio metadata could not be read." };
+			}
+		});
+		this.#metadataEntries.set(cacheKey, entry);
+		this.#metadataInFlight += 1;
+
+		try {
+			const metadata = await entry.promise;
+			if (this.#metadataEntries.get(cacheKey) === entry) {
+				entry.byteSize = estimateMetadataBytes(metadata);
+				this.#metadataBytes += entry.byteSize;
+				this.#pruneMetadataEntries();
+			}
+			return metadata;
+		} finally {
+			this.#metadataInFlight = Math.max(0, this.#metadataInFlight - 1);
+		}
+	}
+
 	async preloadLibraryAsset(file: AudioFileReference): Promise<AudioMetadataResult> {
 		try {
 			return await this.getOrCreateMetadata(file);

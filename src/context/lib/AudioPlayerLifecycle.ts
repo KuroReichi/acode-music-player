@@ -51,6 +51,7 @@ export function useAudioPlayerLifecycle(
 				setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
 			}
 		};
+		// HTMLMediaElement volume is separate from Android's system media-stream volume.
 		const updatePlaying = () => {
 			setIsPlaying(!audio.paused);
 			if (pauseWhenMutedRef.current && !audio.paused && (audio.muted || audio.volume <= 0)) {

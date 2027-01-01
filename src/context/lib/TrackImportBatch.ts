@@ -6,6 +6,7 @@ import { normalizeAudioFileUrl } from "src/media/AudioFileReference";
 import { isPlayableAudioFile } from "src/media/AudioFormatRegistry";
 import type { MusicTrack } from "src/types/MusicTrack";
 import type { QueueOrdering } from "./PlayerControls";
+import { orderQueueEntries } from "./QueueOrdering";
 
 export interface TrackImportBatchState {
 	tracksRef: React.RefObject<MusicTrack[]>;
@@ -61,18 +62,22 @@ export async function importAudioFiles(
 		return;
 	}
 
-	const preparedTracks: PreparedImportedTrack[] = [];
 	let addedCount = 0;
-	let tracksCommitted = false;
 	let metadataFailureCount = 0;
 	let preparationFailureCount = 0;
 
 	try {
+		const filesInQueueOrder = preserveInputOrder
+			? importableFiles
+			: await sortImportFiles(importableFiles, queueOrdering, generation, state);
+
+		if (!isImportActive(generation, state)) return;
+
 		const currentUrlKeys = new Set(
 			state.tracksRef.current.map((track) => normalizeAudioFileUrl(track.url))
 		);
 
-		for (const file of importableFiles) {
+		for (const file of filesInQueueOrder) {
 			if (!isImportActive(generation, state)) break;
 
 			let assetLease: QueueAudioAssetLease | null = null;
@@ -117,10 +122,18 @@ export async function importAudioFiles(
 					isFavorite: state.favoriteTrackIdsRef.current.has(resolvedFile.url)
 				};
 
-				preparedTracks.push({ track, file: resolvedFile, lease: assetLease });
+				const updatedTracks = [...state.tracksRef.current, track];
+				state.tracksRef.current = updatedTracks;
+				state.setTracks(updatedTracks);
+				state.assetLeasesRef.current.set(track.id, assetLease);
 				assetLease = null;
 				currentUrlKeys.add(normalizedUrl);
 				addedCount += 1;
+
+				if (!state.currentTrackIdRef.current) {
+					state.currentTrackIdRef.current = track.id;
+					state.setCurrentTrackId(track.id);
+				}
 			} catch (error) {
 				console.error("Unable to prepare audio file for playback", file.name, error);
 				assetLease?.release();
@@ -130,32 +143,6 @@ export async function importAudioFiles(
 
 			if (!isImportActive(generation, state)) break;
 			await yieldToEventLoop();
-		}
-
-		if (!isImportActive(generation, state)) {
-			releasePreparedTracks(preparedTracks, state);
-			return;
-		}
-
-		if (preparedTracks.length > 0) {
-			const orderedTracks = preserveInputOrder
-				? preparedTracks
-				: sortPreparedTracks(preparedTracks, queueOrdering);
-			const updatedTracks = [
-				...state.tracksRef.current,
-				...orderedTracks.map((entry) => entry.track)
-			];
-			state.tracksRef.current = updatedTracks;
-			state.setTracks(updatedTracks);
-			for (const entry of orderedTracks) {
-				state.assetLeasesRef.current.set(entry.track.id, entry.lease);
-			}
-			tracksCommitted = true;
-			if (!state.currentTrackIdRef.current) {
-				const firstTrack = orderedTracks[0].track;
-				state.currentTrackIdRef.current = firstTrack.id;
-				state.setCurrentTrackId(firstTrack.id);
-			}
 		}
 
 		if (!isImportActive(generation, state)) return;
@@ -178,10 +165,9 @@ export async function importAudioFiles(
 			)
 		);
 	} catch (importError) {
-		if (!tracksCommitted) releasePreparedTracks(preparedTracks, state);
 		console.error("Unable to import audio files", importError);
 		if (state.mountedRef.current && generation === state.importGenerationRef.current) {
-			state.setError("Unable to import the selected audio files.");
+			state.setError("Unable to import audio files.");
 		}
 	} finally {
 		for (const normalizedUrl of reservedUrlKeys) {
@@ -192,64 +178,58 @@ export async function importAudioFiles(
 	}
 }
 
-interface PreparedImportedTrack {
-	track: MusicTrack;
-	file: AudioFileReference;
-	lease: QueueAudioAssetLease;
-}
-
-function sortPreparedTracks(
-	entries: PreparedImportedTrack[],
-	ordering: QueueOrdering
-): PreparedImportedTrack[] {
-	const sorted = [...entries];
-	if (ordering === "random") {
-		for (let index = sorted.length - 1; index > 0; index -= 1) {
-			const randomIndex = Math.floor(Math.random() * (index + 1));
-			[sorted[index], sorted[randomIndex]] = [sorted[randomIndex], sorted[index]];
-		}
-		return sorted;
-	}
-
-	const compareText = (first: string, second: string) =>
-		first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
-	const compareByTitle = (first: PreparedImportedTrack, second: PreparedImportedTrack) =>
-		compareText(first.track.title, second.track.title) ||
-		compareText(first.track.artist ?? "", second.track.artist ?? "");
-	const compareByArtist = (first: PreparedImportedTrack, second: PreparedImportedTrack) =>
-		compareText(first.track.artist ?? "", second.track.artist ?? "") ||
-		compareText(first.track.title, second.track.title);
-
-	sorted.sort((first, second) => {
-		switch (ordering) {
-			case "title-desc":
-				return compareByTitle(second, first);
-			case "artist-asc":
-				return compareByArtist(first, second);
-			case "artist-desc":
-				return compareByArtist(second, first);
-			case "newest":
-				return (second.file.modifiedDate ?? 0) - (first.file.modifiedDate ?? 0) ||
-					compareByTitle(first, second);
-			case "oldest":
-				return (first.file.modifiedDate ?? 0) - (second.file.modifiedDate ?? 0) ||
-					compareByTitle(first, second);
-			default:
-				return compareByTitle(first, second);
-		}
-	});
-	return sorted;
-}
-
-function releasePreparedTracks(
-	entries: PreparedImportedTrack[],
+async function sortImportFiles(
+	files: AudioFileReference[],
+	ordering: QueueOrdering,
+	generation: number,
 	state: TrackImportBatchState
-): void {
-	for (const entry of entries) {
-		entry.lease.release();
-		releaseArtworkUrl(entry.track.artworkUrl, state.artworkUrlsRef.current);
+): Promise<AudioFileReference[]> {
+	if (files.length < 2) return files;
+	if (ordering === "random") {
+		return orderQueueEntries(
+			files.map((file) => ({ value: file, title: file.name })),
+			ordering
+		);
 	}
-	entries.length = 0;
+
+	const needsAudioMetadata = ordering === "title-asc" ||
+		ordering === "title-desc" ||
+		ordering === "artist-asc" ||
+		ordering === "artist-desc";
+	const entries: Array<{
+		value: AudioFileReference;
+		title: string;
+		artist?: string;
+		modifiedDate?: number;
+	}> = [];
+
+	for (const file of files) {
+		if (!isImportActive(generation, state)) return [];
+
+		let resolvedFile = file;
+		let metadata: Awaited<ReturnType<typeof audioAssetCache.getFileMetadata>> | null = null;
+
+		try {
+			resolvedFile = await audioAssetCache.getFileReference(file);
+			if (needsAudioMetadata) {
+				metadata = await audioAssetCache.getFileMetadata(resolvedFile);
+			}
+		} catch (error) {
+			console.warn("Unable to read track metadata for Queue ordering", file.name, error);
+		}
+
+		entries.push({
+			value: resolvedFile,
+			title: metadata?.title ?? getTrackTitle(resolvedFile.name),
+			artist: metadata?.artist,
+			modifiedDate: resolvedFile.modifiedDate
+		});
+		await yieldToEventLoop();
+	}
+
+	return isImportActive(generation, state)
+		? orderQueueEntries(entries, ordering)
+		: [];
 }
 
 export function getEmptyImportMessage(hasSupportedFiles: boolean, scanErrorCount: number): string {
