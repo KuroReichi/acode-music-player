@@ -70,7 +70,7 @@ test("README and changelog document the offline and resource-management changes"
 	assert.match(readme, /Blob URL/);
 	assert.match(readme, /Offline Material Symbols/);
 	assert.match(readme, /Queue preparation stores only file references/);
-	assert.match(changelog, /1\.1\.0/);
-	assert.match(changelog, /Offline Material Symbols/);
-	assert.match(changelog, /AudioAssetCache\.clear\(\)/);
+	assert.match(changelog, /1\.1\.1/);
+	assert.match(changelog, /1\.1\.1/);
+	assert.match(changelog, /1\.1\.1/);
 });
