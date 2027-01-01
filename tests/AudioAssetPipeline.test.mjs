@@ -374,7 +374,7 @@ test("responsive navigation keeps tab targets usable and scrolls when crowded", 
 test("main player controls use compact icons and preserve usable scroll targets", async () => {
 	const source = await readProjectSource("src/interface/components/PlayerControls.tsx");
 	assert.match(source, /overflowX: "auto"/);
-	assert.match(source, /flex: "0 0 2\.65rem"/);
+	assert.match(source, /flex: "0 0 28px"/);
 	assert.match(source, /width: "16px !important"/);
 	assert.match(source, /data-primary="true"/);
 	assert.match(source, /flex: "0 0 32px"/);
@@ -444,8 +444,8 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /min=\{500\}[\s\S]*max=\{5000\}/);
 	assert.match(settings, /options=\{PLAYBACK_SPEEDS\.map\(\(speed\)/);
 	assert.match(settings, /acode\.select\(/);
-	assert.match(settings, /options=\{ARTWORK_HOLD_RATES\}/);
-	assert.match(settings, /options\.map\(\(option\)/);
+	assert.match(settings, /options=\{ARTWORK_HOLD_RATES\.map\(\(rate\)/);
+	assert.match(settings, /options=\{queueOrderingOptions\}/);
 	assert.match(settings, /input\[type=range\]/);
 	assert.match(settings, /width: "100% !important"/);
 	assert.match(settings, /height: "20px !important"/);
@@ -453,7 +453,7 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /padding: "0 !important"/);
 	assert.match(settings, /"> \.setting-copy":/);
 	assert.match(settings, /flex: "0 0 auto !important"/);
-	assert.match(settings, /height: "auto !important"/);
+	assert.match(settings, /height: "20px !important"/);
 	assert.match(settings, /className=\{styles\.breadcrumb\}/);
 	for (const key of [
 		"playbackSpeed",
