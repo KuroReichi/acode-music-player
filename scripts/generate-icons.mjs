@@ -14,8 +14,37 @@ const outputRegistry = join(projectRoot, "src/interface/icons/registry.ts");
 const outputTypes = join(projectRoot, "src/types/IconTypes.d.ts");
 
 const iconIndex = JSON.parse(await readFile(indexPath, "utf8"));
-const iconNames = Object.keys(iconIndex).sort();
+const catalogNames = Object.keys(iconIndex).sort();
 const availableFiles = new Set(await readdir(pathsRoot));
+
+async function collectSourceFiles(directory) {
+	const entries = await readdir(directory, { withFileTypes: true });
+	const files = [];
+	for (const entry of entries) {
+		const path = join(directory, entry.name);
+		if (entry.isDirectory()) files.push(...(await collectSourceFiles(path)));
+		else if (/\\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(path);
+	}
+	return files;
+}
+
+const sourceFiles = [
+	...(await collectSourceFiles(join(projectRoot, "src"))).filter(
+		(path) => !path.endsWith("src/types/IconTypes.d.ts") && !path.endsWith("src/interface/icons/registry.ts")
+	),
+	...(await collectSourceFiles(join(projectRoot, "tests")))
+];
+const sourceText = (await Promise.all(sourceFiles.map((path) => readFile(path, "utf8")))).join("\\n");
+const referencedNames = new Set(
+	[...sourceText.matchAll(/["'` ]([a-z][a-z0-9_]+)["'` ]/g)].map((match) => match[1])
+);
+for (const match of sourceText.matchAll(/ICON_PATHS\\.([a-z][a-z0-9_]*)/g)) {
+	referencedNames.add(match[1]);
+}
+referencedNames.add("help");
+referencedNames.add("warning");
+
+const iconNames = catalogNames.filter((name) => referencedNames.has(name));
 const icons = [];
 
 for (const name of iconNames) {
@@ -48,7 +77,7 @@ if (icons.length === 0) {
 		: null;
 	throw new Error(
 		"No Material Symbols paths were generated. " +
-		`Index entries: ${iconNames.length}; path files: ${availableFiles.size}; ` +
+		`Requested icons: ${iconNames.length}; catalog entries: ${catalogNames.length}; path files: ${availableFiles.size}; ` +
 		`first icon: ${iconNames[0] ?? "none"}; first path file: ${sampleFile ?? "none"}; ` +
 		`path styles: ${Object.keys(sampleData ?? {}).join(", ") || "none"}; rounded shapes: ${Object.keys(sampleData?.rounded ?? {}).join(", ") || "none"}`
 	);
@@ -79,4 +108,4 @@ await Promise.all([
 	writeFile(outputTypes, typeLines.join("\n"), "utf8")
 ]);
 
-console.log(`Generated ${icons.length.toLocaleString("en-US")} offline Material Symbols icons.`);
+console.log(`Generated ${icons.length.toLocaleString("en-US")} local Material Symbols icons from ${catalogNames.length.toLocaleString("en-US")} available symbols.`);
