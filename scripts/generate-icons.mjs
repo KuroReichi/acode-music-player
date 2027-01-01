@@ -1,6 +1,10 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const svgpath = require("svgpath");
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const metadataRoot = join(projectRoot, "node_modules/@material-symbols-svg/metadata");
@@ -34,7 +38,7 @@ for (const name of iconNames) {
 		data.sharp?.outline?.w300;
 
 	if (typeof path !== "string" || !path.trim()) continue;
-	icons.push([name, path.replace(/\s+/g, " ").trim()]);
+	icons.push([name, svgpath(path).abs().unshort().unarc().round(3).toString()]);
 }
 
 if (icons.length === 0) {
