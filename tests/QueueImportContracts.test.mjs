@@ -59,6 +59,9 @@ test("artwork seek fades instead of zooming and keeps its ripple across the full
 	assert.match(source, /artwork-seek-feedback-fade/);
 	assert.match(source, /artwork-seek-ripple/);
 	assert.match(source, /width: 68% !important/);
-	assert.match(source, /left:\s*artworkSeekFeedback\.direction === "backward"\s*\?\s*"34%"\s*:\s*"66%"/);
+	assert.match(
+		source,
+		/left:\s*artworkSeekFeedback\.direction === "backward"\s*\?\s*"34%"\s*:\s*"66%"/
+	);
 	assert.doesNotMatch(source, /filter: blur\(3px\)|scale: 0\.9/);
 });

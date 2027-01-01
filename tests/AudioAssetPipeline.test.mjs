@@ -487,7 +487,10 @@ test("Queue tap protection blocks accidental switches while playing but permits 
 	const queueList = await readProjectSource("src/interface/components/QueueList.tsx");
 	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
 	for (const source of [main, landscape]) {
-		assert.match(source, /!explicit\s*&&\s*tracks\.isPlaying\s*&&\s*tracks\.preventQueueTrackSwitch/);
+		assert.match(
+			source,
+			/!explicit\s*&&\s*tracks\.isPlaying\s*&&\s*tracks\.preventQueueTrackSwitch/
+		);
 		assert.match(source, /tracks\.playTrack\(trackId\)/);
 	}
 	assert.match(queueList, /onSelectTrack\(track\.id, true\)/);
