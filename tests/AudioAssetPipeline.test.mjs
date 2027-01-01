@@ -41,7 +41,7 @@ test("Library persistence uses IndexedDB and migrates the previous local storage
 	assert.match(storage, /objectStore\(objectStoreName\)\.put/);
 	assert.match(library, /readMusicLibrary\(\)/);
 	assert.match(library, /legacyLibraryStorageKey/);
-	assert.match(context, /musicLibrary\.load\(\)/);
+	assert.match(context, /musicLibrary\s*\.load\(\)/);
 	assert.match(context, /publishLibraryItems\(items, libraryItemsRef, setLibraryItems\)/);
 });
 
@@ -156,7 +156,7 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	);
 	assert.match(styles, /touch-action: none !important;/);
 	assert.match(styles, /cursor: grab !important;/);
-	assert.match(styles, /0% \{ translate: var\(--floating-player-offset-x/);
+	assert.match(styles, /0%\s*\{\s*translate:\s*var\(--floating-player-offset-x/);
 	assert.match(styles, /100% \{ translate: 0 0/);
 	assert.match(styles, /background: transparent !important/);
 	assert.match(styles, /brightness\(0\.52\)/);
@@ -487,7 +487,7 @@ test("Queue tap protection blocks accidental switches while playing but permits 
 	const queueList = await readProjectSource("src/interface/components/QueueList.tsx");
 	const preferences = await readProjectSource("src/context/lib/PlayerControls.ts");
 	for (const source of [main, landscape]) {
-		assert.match(source, /!explicit && tracks\.isPlaying && tracks\.preventQueueTrackSwitch/);
+		assert.match(source, /!explicit\s*&&\s*tracks\.isPlaying\s*&&\s*tracks\.preventQueueTrackSwitch/);
 		assert.match(source, /tracks\.playTrack\(trackId\)/);
 	}
 	assert.match(queueList, /onSelectTrack\(track\.id, true\)/);

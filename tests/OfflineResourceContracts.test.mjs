@@ -77,7 +77,7 @@ test("Settings uses breadcrumbs as the only page navigation header", async () =>
 	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
 	assert.match(
 		settings,
-		/<nav className=\{styles\.breadcrumb\} aria-label="Settings navigation">/
+		/<nav\s+className=\{styles\.breadcrumb\}\s+aria-label="Settings navigation">/
 	);
 	assert.match(settings, /aria-current="page">Settings/);
 	assert.match(
