@@ -33,8 +33,7 @@ export function createIconMorph(
 		return combine(fromShapes, targetShapes[0], options);
 	}
 	if (fromShapes.length === targetShapes.length) {
-		return (progress) =>
-			interpolateAll(fromShapes, targetShapes, options)(progress).join(" ");
+		return interpolateAll(fromShapes, targetShapes, options);
 	}
 
 	return createGroupedMorph(fromShapes, targetShapes, maxSegmentLength);
