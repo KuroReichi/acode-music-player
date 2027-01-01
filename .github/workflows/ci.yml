@@ -1,42 +1,57 @@
 name: Kuro Music CI
 
 on:
-    push:
-        branches:
-            - dev
-            - main
-            - audio-test
-            - master
-    pull_request:
-        branches:
-            - dev
-            - main
-            - master
-    workflow_dispatch:
+  push:
+    branches:
+      - dev
+      - main
+      - audio-test
+      - master
+  pull_request:
+    branches:
+      - dev
+      - main
+      - master
+  workflow_dispatch:
 
 permissions:
-    contents: read
+  contents: write
 
 jobs:
-    build:
-        name: TypeScript Check & Build
-        runs-on: ubuntu-latest
+  build:
+    name: TypeScript Check & Build
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v7
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v7
-              with:
-                  node-version: 22
-                  cache: npm
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
 
-            - name: Install dependencies
-              run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-            - name: Run unit tests
-              run: npm test
+      - name: Apply release formatting
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
+        run: |
+          npm run format
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "style: apply Prettier formatting for v1.1.2"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
-            - name: Build project
-              run: npm run build
+      - name: Check Prettier formatting
+        run: npm run format:check
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build project
+        run: npm run build

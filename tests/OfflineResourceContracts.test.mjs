@@ -73,8 +73,8 @@ test("Library file-icons integration is guarded and has a local fallback", async
 test("manifest and package versions match the supported Acode API floor", async () => {
 	const manifest = JSON.parse(await readProjectSource("plugin.json"));
 	const packageData = JSON.parse(await readProjectSource("package.json"));
-	assert.equal(manifest.version, "1.1.1");
-	assert.equal(packageData.version, "1.1.1");
+	assert.equal(manifest.version, "1.1.2");
+	assert.equal(packageData.version, "1.1.2");
 	assert.equal(manifest.minVersionCode, 1029);
 	assert.equal("@iconify/react" in packageData.devDependencies, false);
 });
@@ -100,6 +100,8 @@ test("README and changelog document the offline and resource-management changes"
 	assert.match(readme, /Blob URL/);
 	assert.match(readme, /Offline Material Symbols/);
 	assert.match(readme, /Queue preparation stores only file references/);
+	assert.match(readme, /Version 1\.1.2/);
+	assert.match(changelog, /^# 1\.1.2/);
 	assert.match(changelog, /1\.1\.1/);
 	assert.match(changelog, /1\.1\.1/);
 	assert.match(changelog, /1\.1\.1/);

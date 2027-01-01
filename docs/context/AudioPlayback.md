@@ -9,11 +9,11 @@ The audio player is an internal implementation of `TracksProvider`, not a separa
 | Operation or state                     | Behavior                                                                                                  |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `playTrack(trackId)`                   | Ignores unknown IDs, selects a known track, and starts an asynchronous source load.                       |
-| `togglePlayback()`                     | Pauses, resumes a loaded source, or loads the selected track when necessary.                              |
+| `togglePlayback()`                     | Updates the UI state immediately when pausing/resuming a loaded source, then reconciles it with the media element. Loads the selected track when its source is not ready. |
 | `seek(seconds)`                        | Rejects non-finite input and clamps the value to the media duration.                                      |
 | `playPrevious()`, `playNext()`         | Navigate the shared queue order, wrapping at queue/cycle boundaries regardless of repeat-one.             |
 | `stopPlayback()`                       | Invalidates pending loads, detaches the source, and resets time/duration. It keeps the selected track ID. |
-| `currentTime`, `duration`, `isPlaying` | Updated from the media element and its events.                                                            |
+| `currentTime`, `duration`, `isPlaying` | Time and duration follow media events. `isPlaying` updates optimistically for direct pause/resume actions and is reconciled with the media element. |
 
 Do not import `useAudioPlayer()` from a page. Use the public API:
 
@@ -36,7 +36,7 @@ flowchart TD
     CURRENT -- Yes --> ATTACH[Attach source and call load]
     ATTACH --> PLAY[Call audio.play]
     PLAY --> RESULT{Playback result}
-    RESULT -- Started --> EVENTS[Media events own playback state]
+    RESULT -- Started --> EVENTS[Media play event confirms state]
     RESULT -- Policy blocked --> RETRY[Keep valid source for retry]
     RESULT -- Source failed --> CLEAN[Detach source and reset timing]
     EVENTS --> ENDED{Ended event?}
@@ -45,19 +45,52 @@ flowchart TD
     REPEAT -- No --> POLICY[Queue progression policy]
     POLICY --> REQUEST
 
+    TOGGLE[User toggles loaded source] --> PAUSED{Audio paused?}
+    PAUSED -- Yes --> OPTPLAY[Set isPlaying true immediately]
+    PAUSED -- No --> OPTPAUSE[Set isPlaying false immediately]
+    OPTPLAY --> RESUME[Call audio.play]
+    OPTPAUSE --> PAUSE[Call audio.pause]
+    RESUME --> RECONCILE[Reconcile from audio.paused]
+    PAUSE --> RECONCILE
+    EVENTS --> RECONCILE
+    RETRY --> RECONCILE
+
     classDef request fill:#d9eafd,stroke:#2680c2,color:#102a43,stroke-width:1.5px;
     classDef decision fill:#fff2cc,stroke:#c08b00,color:#513b00,stroke-width:1.5px;
     classDef media fill:#e4f7e8,stroke:#2f855a,color:#17452b,stroke-width:1.5px;
     classDef cleanup fill:#ffe2e2,stroke:#c53030,color:#5b1a1a,stroke-width:1.5px;
 
-    class REQUEST,TOKEN,OLD,CREATE,ATTACH,PLAY,POLICY request;
-    class CURRENT,RESULT,ENDED decision;
-    class EVENTS,RETRY media;
+    class REQUEST,TOKEN,OLD,CREATE,ATTACH,PLAY,POLICY,TOGGLE,OPTPLAY,OPTPAUSE,RESUME,PAUSE,RECONCILE request;
+    class CURRENT,RESULT,ENDED,REPEAT,PAUSED decision;
+    class EVENTS,RETRY,RESTART media;
     class RELEASE,CLEAN cleanup;
 ```
 
-The lifecycle hook listens to time updates, metadata/duration changes, play, pause, ended, and error events. The media element is the source of truth for `isPlaying`. React state is updated from its events rather than from an independently persisted “playing” value.
+The lifecycle hook listens to time updates, metadata/duration changes, play, pause, ended, and error events. Those events keep `isPlaying` synchronized with the media element. For a direct toggle on an already loaded source, `togglePlayback()` also updates React state optimistically before calling `pause()` or awaiting `play()`, so the control responds in the same interaction. The result of `play()` is reconciled against `audio.paused`; a rejected play request cannot leave the optimistic state stuck at Playing. Starting a track whose source is not loaded still waits for source attachment and a successful media play event.
 
+## Immediate playback UI state
+
+For a loaded source, `togglePlayback()` changes `isPlaying` before invoking the media operation. This keeps the Play/Pause control responsive while the browser completes the asynchronous `play()` request. The media element's `play` and `pause` events remain the lifecycle signal, and the play promise result is reconciled against `audio.paused`.
+
+If the selected track has not been loaded yet, the method delegates to `playTrack()`; it does not claim that playback has started while a source is still being prepared.
+
+```tsx
+import type React from "react";
+import { useTracks } from "src/context";
+
+function PlaybackToggle(): React.JSX.Element {
+  const { isPlaying, togglePlayback } = useTracks();
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isPlaying}
+      onClick={togglePlayback}>
+      {isPlaying ? "Pause" : "Play"}
+    </button>
+  );
+}
+```
 ## Source ownership and cleanup
 
 `AudioAssetCache` in `src/media/AudioAssetCache.ts` owns playback asset preparation and source references:

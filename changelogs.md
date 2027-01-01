@@ -1,3 +1,27 @@
+# 1.1.2 — Responsive playback and refined Settings navigation
+
+## Playback and icon transitions
+
+- Play/Pause controls now update `isPlaying` optimistically on direct user interaction, then reconcile the state with the actual `HTMLAudioElement` after playback succeeds or fails.
+- Precomputed Play → Pause and Pause → Play morph interpolators before the first playback interaction and reuse them from a bounded cache, removing Flubber geometry preparation from the click path.
+- Increased the default icon interpolation segment length to reduce setup and per-frame geometry work while retaining compound-path interpolation.
+- Material Symbols generation now prioritizes **Rounded Filled weight 600** paths, with local fallbacks for icons that do not expose the preferred variant.
+- Kept all icon paths and morphing local so playback controls continue to work offline.
+
+## Settings and navigation
+
+- Removed the redundant Settings page header and back button.
+- Promoted the breadcrumb trail to the sole Settings navigation header. The current page is identified with `aria-current="page"`, and the Settings breadcrumb returns to the category list.
+
+## Documentation and developer experience
+
+- Updated the README release summary, version information, icon behavior, Settings navigation, and available build scripts.
+- Updated Audio Playback and Tracks Context documentation to describe optimistic playback state and media-event reconciliation, including the state flow and consumer example.
+- Added `npm run format` and `npm run format:check`. Prettier covers supported repository files outside `docs/`; documentation keeps its existing two-space code-example style.
+- Added a CI formatting check before unit tests and production build.
+- Synchronized `package.json`, `package-lock.json`, and `plugin.json` to version **1.1.2**.
+
+---
 # 1.1.1 — Local playback and complete offline Material Symbols
 
 This update fixes the playback source failure and the incomplete Material Symbols registry found during device testing.
@@ -24,10 +48,6 @@ This update fixes the playback source failure and the incomplete Material Symbol
 - Updated the SVG viewBox to the Material Symbols 960-unit coordinate system.
 - Reworked Flubber morphing to interpolate each compound subpath independently, avoiding topology-collapse errors when source and target icons have different subpath counts.
 - Added regression coverage for every generated icon, offline rendering contracts, and lazy Blob URL lifecycle.
-
-## Compatibility
-
-- Minimum supported Acode version remains **113.8 (version code 1029)**.
 
 ## 1.0.0 - Initial Release
 

@@ -1,14 +1,14 @@
 # Kuro Music Player
 
-## Version 1.1.1
+## Version 1.1.2
 
-This update fixes local audio playback and replaces the limited hand-maintained icon list with a complete, locally generated Material Symbols registry.
+This update improves playback responsiveness, icon transitions, and Settings navigation. It also synchronizes release metadata and adds a repository-wide Prettier check for files outside `docs/`.
 
-- **Local playback:** Queue preparation stores file references only. The selected local track is read when playback starts, wrapped in a correctly typed Blob URL, and released when the source changes.
-- **Offline icons:** All Material Symbols icons referenced by the plugin are generated from `@material-symbols-svg/metadata` during build. No icon requests are made at runtime.
-- **Icon animation:** Flubber interpolates between SVG paths, including compound paths with different subpath counts.
-- **Compatibility:** minimum supported Acode version remains 113.8 (version code 1029).
-
+- **Responsive playback controls:** Play/Pause state updates immediately on interaction and is reconciled with the actual audio element state.
+- **Precomputed icon transitions:** Play/Pause compound-path morphs are prepared ahead of interaction and reused from a bounded cache.
+- **Filled offline icons:** Material Symbols generation prioritizes Rounded Filled weight 600 paths, with local variant fallbacks.
+- **Settings navigation:** Removed the redundant page header; breadcrumbs now provide the Settings navigation path.
+- **Formatting:** Added `npm run format` and `npm run format:check`; CI checks all Prettier-supported repository files outside `docs/`.
 
 **Kuro Music Player** is an open-source local music player plugin for [Acode](https://acode.app/). It brings audio playback and music organization into a dedicated Acode sidebar workspace, with a persistent Library, an editable playback Queue, track metadata and artwork, configurable gestures, and a draggable Floating Player.
 
@@ -33,6 +33,8 @@ The interface uses a locally bundled Material Symbols Rounded SVG registry gener
 
 - The build bundles the available icon paths into the plugin, so icons render without an internet connection.
 - The icon renderer uses a shared 24 × 24 SVG coordinate system.
+- Rounded Filled weight-600 paths are preferred, with local fallbacks for unavailable variants.
+- Play/Pause compound-path morphs are prepared before interaction and reused from a bounded cache.
 - Flubber morphs icon paths between states, including icons with different numbers of subpaths.
 - No Iconify API or remote icon font is requested at runtime.
 
@@ -141,6 +143,8 @@ Kuro Music is organized into four pages:
 | **Queue** | Queue ordering, Queue restoration mode, accidental track-switch protection, unplayed-only Shuffle, first-track autoplay. |
 | **General** | Reset all settings. |
 
+Settings subpages use the breadcrumb trail as their only page-navigation header. Select **Settings** in the breadcrumb to return to the category list.
+
 ## Getting started
 
 1. Open **Kuro Music Player** from the Acode sidebar.
@@ -199,6 +203,8 @@ npm install
 | `npm run typecheck` | Run the TypeScript type check without emitting files. |
 | `npm test` | Run the project test suite. |
 | `npm run build` | Type-check, build the production plugin, and package `plugin.zip`. |
+| `npm run format` | Format Prettier-supported repository files outside `docs/`. |
+| `npm run format:check` | Verify Prettier formatting outside `docs/` without changing files. |
 
 The build uses the metadata in `plugin.json`. The package includes the configured README, changelog, icon, bundled output, and plugin assets.
 
@@ -223,7 +229,7 @@ The build uses the metadata in `plugin.json`. The package includes the configure
 
 - **Repository:** [KuroReichi/acode-music-player](https://github.com/KuroReichi/acode-music-player)
 - **Plugin ID:** `kuro.music.player`
-- **Version:** `1.1.0`
+- **Version:** `1.1.2`
 - **Author:** Kuro Reichi
 - **License:** [Apache-2.0](https://github.com/KuroReichi/acode-music-player/blob/master/LICENSE)
 

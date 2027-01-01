@@ -56,7 +56,7 @@ All three providers are exported from `src/context`. A component outside the mat
 | `seek(time)`, `seekBy(offset)` | Seek to a finite time or relative offset. |
 | `playNext()`, `playPrevious()` | Navigate using the shared linear/shuffle progression policy. |
 | `currentTime`, `duration` | Current position and media duration in seconds. |
-| `isPlaying` | Actual media-element state, updated by media events. |
+| `isPlaying` | Playback UI state. Direct pause/resume toggles update it optimistically; media events and the `play()` result reconcile it with `audio.paused`. |
 
 ### Preference fields
 
@@ -70,6 +70,27 @@ Player preferences are also included in the context. See [Player Preferences](./
 | Artwork gestures | `artworkSeekEnabled`, `setArtworkSeekEnabled`, `artworkSeekSeconds`, `setArtworkSeekSeconds`, `artworkHoldBoostEnabled`, `setArtworkHoldBoostEnabled`, `artworkHoldDurationMs`, `setArtworkHoldDurationMs`, `artworkHoldPlaybackRate`, `setArtworkHoldPlaybackRate` |
 | General | `resetAllSettings()` |
 
+## Immediate Play/Pause feedback
+
+For an already loaded track, `togglePlayback()` updates `isPlaying` synchronously before the media operation completes. This lets the button label and pressed state react immediately. If `audio.play()` is rejected, the provider reconciles the state with the media element instead of leaving an incorrect Playing state.
+
+```tsx
+import type React from "react";
+import { useTracks } from "src/context";
+
+function PlaybackToggle(): React.JSX.Element {
+  const { isPlaying, togglePlayback } = useTracks();
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isPlaying}
+      onClick={togglePlayback}>
+      {isPlaying ? "Pause" : "Play"}
+    </button>
+  );
+}
+```
 ## Consumer examples
 
 Use the context for controls and progress. This example keeps the media element private to the provider:
