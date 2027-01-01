@@ -31,7 +31,7 @@ for (const name of iconNames) {
 		data.sharp?.["300"];
 
 	if (typeof path !== "string" || !path.trim()) continue;
-	icons.push([name, path.replace(/\\s+/g, " ").trim()]);
+	icons.push([name, path.replace(/\s+/g, " ").trim()]);
 }
 
 if (icons.length === 0) {
@@ -42,7 +42,7 @@ const registryLines = [
 	"/** Generated from @material-symbols-svg/metadata. Do not edit by hand. */",
 	'import type { IconTypes } from "../../types/IconTypes";',
 	"export const ICON_PATHS: Record<IconTypes, string> = {",
-	...icons.map(([name, path]) => `\\t${JSON.stringify(name)}: ${JSON.stringify(path)},`),
+	...icons.map(([name, path]) => `\t${JSON.stringify(name)}: ${JSON.stringify(path)},`),
 	"};",
 	""
 ];
@@ -52,16 +52,16 @@ const typeLines = [
 	"export {};",
 	"",
 	"declare global {",
-	"\\ttype IconTypes =",
-		icons.map(([name]) => `\\t\\t| ${JSON.stringify(name)}`).join("\\n"),
+	"\ttype IconTypes =",
+		icons.map(([name]) => `\t\t| ${JSON.stringify(name)}`).join("\n"),
 	";",
 	"};",
 	""
 ];
 
 await Promise.all([
-	writeFile(outputRegistry, registryLines.join("\\n"), "utf8"),
-	writeFile(outputTypes, typeLines.join("\\n"), "utf8")
+	writeFile(outputRegistry, registryLines.join("\n"), "utf8"),
+	writeFile(outputTypes, typeLines.join("\n"), "utf8")
 ]);
 
 console.log(`Generated ${icons.length.toLocaleString("en-US")} offline Material Symbols icons.`);
