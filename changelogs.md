@@ -17,6 +17,7 @@
 
 - Updated the README release summary, version information, icon behavior, Settings navigation, and available build scripts.
 - Updated Audio Playback and Tracks Context documentation to describe optimistic playback state and media-event reconciliation, including the state flow and consumer example.
+- Added an Icon Transitions guide covering the local Material Symbols registry, Play/Pause precomputation, bounded morph caching, and the SVG animation lifecycle.
 - Added `npm run format` and `npm run format:check`. Prettier covers supported repository files outside `docs/`; documentation keeps its existing two-space code-example style.
 - Added a CI formatting check before unit tests and production build.
 - Synchronized `package.json`, `package-lock.json`, and `plugin.json` to version **1.1.2**.

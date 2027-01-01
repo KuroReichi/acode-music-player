@@ -1,5 +1,5 @@
 docs/
-.github/workflows/ci.yml
+
 node_modules/
 dist/
 plugin.zip

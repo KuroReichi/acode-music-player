@@ -183,6 +183,7 @@ Technical documentation is maintained in the `docs/` directory.
 | [Page Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PageContext.md)                  | Route registration, navigation, and orientation behavior.                                |
 | [Orientation Hook](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/OrientationHook.md)          | Viewport orientation detection and listener lifecycle.                                   |
 | [Floating Player State](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/FloatingPlayer.md)      | Floating Player visibility state and ownership.                                          |
+| [Icon Transitions](https://github.com/KuroReichi/acode-music-player/blob/master/docs/interface/IconTransitions.md) | Local Material Symbols registry, icon rendering, precomputed Flubber morphs, and transition lifecycle. |
 | [Plugin Database](https://github.com/KuroReichi/acode-music-player/blob/master/docs/database/Database.md)                 | Plugin-scoped localStorage records, Queue restoration, favorites, and Library migration. |
 
 ## Build from source
