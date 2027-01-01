@@ -40,13 +40,9 @@ jobs:
         run: |
           npm run format
           npx prettier --write .github/workflows/ci.yml --ignore-path /dev/null
-
-      - name: Upload formatted workflow
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: formatted-ci-workflow
-          path: .github/workflows/ci.yml
+          echo '--- PRETTIER WORKFLOW OUTPUT START ---'
+          cat .github/workflows/ci.yml
+          echo '--- PRETTIER WORKFLOW OUTPUT END ---'
 
       - name: Commit formatted files except workflow
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-prettier]')
