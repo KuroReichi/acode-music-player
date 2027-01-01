@@ -5,7 +5,7 @@
 This update fixes local audio playback and replaces the limited hand-maintained icon list with a complete, locally generated Material Symbols registry.
 
 - **Local playback:** Queue preparation stores file references only. The selected local track is read when playback starts, wrapped in a correctly typed Blob URL, and released when the source changes.
-- **Offline icons:** 3,927 Material Symbols Rounded SVG paths are generated from `@material-symbols-svg/metadata` during build. No icon requests are made at runtime.
+- **Offline icons:** All Material Symbols icons referenced by the plugin are generated from `@material-symbols-svg/metadata` during build. No icon requests are made at runtime.
 - **Icon animation:** Flubber interpolates between SVG paths, including compound paths with different subpath counts.
 - **Compatibility:** minimum supported Acode version remains 113.8 (version code 1029).
 
