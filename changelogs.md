@@ -1,32 +1,32 @@
-# 1.1.0 — Reliability, offline assets, and playback memory fixes
+# 1.1.1 — Local playback and complete offline Material Symbols
 
-This release addresses the Acode plugin-inspector findings and improves offline behavior, compatibility, playback resource usage, and overlay layering.
+This update fixes the playback source failure and the incomplete Material Symbols registry found during device testing.
 
 ## Compatibility
 
 - Raised the minimum supported Acode version to **113.8 (version code 1029)**, matching the minimum required by the Library file-icons integration.
 - Added a guarded fallback when Acode's `fileicons` API is unavailable or throws, so the Library remains renderable instead of failing during module evaluation.
 
-## Offline icons
+## Local audio playback
 
-- Replaced runtime Iconify API loading with a local SVG path registry bundled into the plugin.
-- Removed the runtime `@iconify/react` dependency and all icon-data fetches from Iconify's remote APIs.
-- Preserved SVG rendering and Flubber path morph transitions for supported local icons.
-- Added local folder and audio-file fallback icons for Library entries.
+- Queue preparation stores file references and metadata without resolving or retaining a playback URL for every track.
+- Local audio bytes are read only when the user selects a track.
+- Creates a MIME-typed Blob URL for the active audio source instead of assigning an Acode internal URL directly to HTML Audio.
+- Revokes the active object URL when the source is detached and releases stale asynchronous source requests.
+- Keeps remote HTTP(S) playback URLs direct and avoids creating unnecessary Blob URLs for them.
 
-## Playback memory and resource lifecycle
+## Offline Material Symbols and Flubber
 
-- Changed Queue preparation to cache metadata and resolve an Acode internal playback URL instead of reading each queued audio file into a retained Blob.
-- Playback now uses Acode's `toInternalUrl()` result for local audio sources, keeping original audio bytes out of the Queue's long-lived cache.
-- Kept metadata and embedded artwork handling separate from audio playback resources.
-- Added an explicit `AudioAssetCache.clear()` lifecycle method and call it during plugin unmount.
-- Added generation guards so in-flight metadata and Library preload tasks cannot repopulate the cache after it has been cleared.
-- Kept Queue leases as lightweight ownership references; they no longer pin audio file bytes in memory.
+- Added `@material-symbols-svg/metadata` as a build-time source for the complete Material Symbols catalog.
+- Added a generator that bundles **3,927** local Rounded SVG paths and regenerates the `IconTypes` union.
+- Removed the limited hand-maintained path list; all catalogued symbols are available locally without Iconify network requests.
+- Updated the SVG viewBox to the Material Symbols 960-unit coordinate system.
+- Reworked Flubber morphing to interpolate each compound subpath independently, avoiding topology-collapse errors when source and target icons have different subpath counts.
+- Added regression coverage for every generated icon, offline rendering contracts, and lazy Blob URL lifecycle.
 
-## Interface and regression coverage
+## Compatibility
 
-- Lowered the Floating Player stacking level so Acode dialogs and command surfaces can appear above it.
-- Added regression coverage for offline icons, guarded file-icons fallback, bounded playback resources, cache cleanup, version metadata, and Floating Player stacking.
+- Minimum supported Acode version remains **113.8 (version code 1029)**.
 
 ## 1.0.0 - Initial Release
 
