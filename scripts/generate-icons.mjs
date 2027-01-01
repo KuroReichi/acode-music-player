@@ -43,7 +43,7 @@ if (icons.length === 0) {
 		"No Material Symbols paths were generated. " +
 		`Index entries: ${iconNames.length}; path files: ${availableFiles.size}; ` +
 		`first icon: ${iconNames[0] ?? "none"}; first path file: ${sampleFile ?? "none"}; ` +
-		`path styles: ${Object.keys(sampleData ?? {}).join(", ") || "none"}`
+		`path styles: ${Object.keys(sampleData ?? {}).join(", ") || "none"}; rounded weights: ${Object.keys(sampleData?.rounded ?? {}).join(", ") || "none"}`
 	);
 }
 
