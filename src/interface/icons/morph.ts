@@ -1,10 +1,8 @@
-import {
-	combine,
-	interpolate,
-	interpolateAll,
-	separate,
-	splitPathString
-} from "flubber";
+import * as flubberModule from "flubber";
+
+const flubber =
+	(flubberModule as unknown as { default?: typeof flubberModule }).default ?? flubberModule;
+const { combine, interpolate, interpolateAll, separate, splitPathString } = flubber;
 
 export type IconMorph = (progress: number) => string;
 
