@@ -46,6 +46,7 @@ test("artwork seek fades instead of zooming and keeps its ripple across the full
 	const source = await readFile(new URL("../src/interface/routes/Main.tsx", import.meta.url), "utf8");
 	assert.match(source, /artwork-seek-feedback-fade/);
 	assert.match(source, /artwork-seek-ripple/);
-	assert.match(source, /left: artworkSeekFeedback\.direction === "backward" \? "25%" : "75%"/);
+	assert.match(source, /width: 68% !important/);
+	assert.match(source, /left: artworkSeekFeedback\.direction === "backward" \? "34%" : "66%"/);
 	assert.doesNotMatch(source, /filter: blur\(3px\)|scale: 0\.9/);
 });

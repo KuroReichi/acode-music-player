@@ -383,12 +383,15 @@ test("main player controls use compact icons and preserve usable scroll targets"
 
 test("Library header actions remain reachable on narrow sidebars", async () => {
 	const source = await readProjectSource("src/interface/routes/MusicFolder.tsx");
+	assert.match(source, /type LibraryActionsMode = "full" \| "icons" \| "menu"/);
+	assert.match(source, /new ResizeObserver\(updateLayout\)/);
+	assert.match(source, /availableActionsWidth/);
+	assert.match(source, /fullActionsWidth <= availableActionsWidth/);
+	assert.match(source, /iconActionsWidth <= availableActionsWidth/);
+	assert.match(source, /actionsMode === "menu"/);
 	assert.match(source, /flex: "1 1 112px"/);
-	assert.match(source, /overflowX: "auto"/);
-	assert.match(source, /overscrollBehaviorX: "contain"/);
 	assert.match(source, /minWidth: "max-content"/);
 	assert.match(source, /"> h2":/);
-	assert.match(source, /minWidth: 0/);
 });
 
 test("Main player and Queue keep independent bounded vertical scroll regions", async () => {
@@ -452,7 +455,7 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	assert.match(settings, /margin: "0 !important"/);
 	assert.match(settings, /padding: "0 !important"/);
 	assert.match(settings, /"> \.setting-copy":/);
-	assert.match(settings, /flex: "0 0 auto !important"/);
+	assert.match(settings, /flex: "0 0 auto"/);
 	assert.match(settings, /height: "20px !important"/);
 	assert.match(settings, /className=\{styles\.breadcrumb\}/);
 	for (const key of [

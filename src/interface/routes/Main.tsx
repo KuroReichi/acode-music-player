@@ -54,7 +54,7 @@ const artworkBoostFeedbackLayerClass = css`
 const artworkSeekRippleClass = css`
 	position: absolute !important;
 	top: 50% !important;
-	width: 72% !important;
+	width: 68% !important;
 	aspect-ratio: 1 / 1 !important;
 	box-sizing: border-box !important;
 	border: 1.5px solid rgba(255, 255, 255, 0.52) !important;
@@ -353,7 +353,7 @@ export default (): PageRegistration => {
 											className={artworkSeekRippleClass}
 											aria-hidden="true"
 											style={{
-												left: artworkSeekFeedback.direction === "backward" ? "25%" : "75%"
+												left: artworkSeekFeedback.direction === "backward" ? "34%" : "66%"
 											}}
 										/>
 										<div
