@@ -81,49 +81,21 @@ const styles = {
 		color: "var(--primary-text-color)",
 		overflow: "hidden"
 	}),
-	header: css({
-		display: "flex",
-		flex: "0 0 auto",
-		alignItems: "center",
-		gap: "10px",
-		minHeight: "52px",
-		padding: "0 16px",
-		borderBottom: "1px solid var(--border-color)",
-		background: "var(--secondary-color)",
-		"> button": {
-			display: "grid",
-			flex: "0 0 32px",
-			width: "32px",
-			height: "32px",
-			placeItems: "center",
-			padding: 0,
-			border: 0,
-			borderRadius: "8px",
-			background: "transparent",
-			color: "var(--primary-text-color)"
-		},
-		"> h1": {
-			flex: "1 1 auto",
-			minWidth: 0,
-			margin: 0,
-			fontSize: "15px",
-			fontWeight: 650,
-			lineHeight: 1.2
-		}
-	}),
 	breadcrumb: css({
 		display: "flex",
 		flex: "0 0 auto",
 		alignItems: "center",
 		gap: "6px",
-		minHeight: "34px",
+		minHeight: "40px",
 		padding: "0 16px",
 		borderBottom: "1px solid var(--border-color)",
 		color: "var(--secondary-text-color)",
 		fontSize: "10px",
 		"> button": {
-			padding: 0,
+			minHeight: "36px",
+			padding: "0 2px",
 			border: 0,
+			borderRadius: "4px",
 			background: "transparent",
 			color: "var(--secondary-text-color)",
 			font: "inherit"
@@ -535,26 +507,17 @@ function SettingsPage(): React.JSX.Element {
 
 	return (
 		<div className={styles.screen}>
-			<header className={styles.header}>
-				{activePage && (
-					<button
-						type="button"
-						aria-label="Back to Settings"
-						onClick={() => setActivePage(null)}>
-						<Icon name="arrow_back" size="18px" />
-					</button>
-				)}
-				<h1>{selectedCategory?.title ?? "Settings"}</h1>
-			</header>
-			<div className={styles.breadcrumb}>
-				<button type="button" onClick={() => setActivePage(null)}>Settings</button>
-				{selectedCategory && (
+			<nav className={styles.breadcrumb} aria-label="Settings navigation">
+				{selectedCategory ? (
 					<>
+						<button type="button" onClick={() => setActivePage(null)}>Settings</button>
 						<Icon name="chevron_right" size="12px" />
-						<span>{selectedCategory.title}</span>
+						<span aria-current="page">{selectedCategory.title}</span>
 					</>
+				) : (
+					<span aria-current="page">Settings</span>
 				)}
-			</div>
+			</nav>
 
 			<div className={styles.content}>
 				{activePage === null && categories.map((group) => (

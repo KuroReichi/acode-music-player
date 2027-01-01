@@ -51,6 +51,15 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	}
 });
 
+test("Settings uses breadcrumbs as the only page navigation header", async () => {
+	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
+	assert.match(settings, /<nav className=\{styles\.breadcrumb\} aria-label="Settings navigation">/);
+	assert.match(settings, /aria-current="page">Settings/);
+	assert.match(settings, /<button type="button" onClick=\{\(\) => setActivePage\(null\)\}>Settings<\/button>/);
+	assert.doesNotMatch(settings, /styles\.header|<header className=\{styles\.header\}>/);
+	assert.doesNotMatch(settings, /Back to Settings/);
+});
+
 test("Library file-icons integration is guarded and has a local fallback", async () => {
 	const library = await readProjectSource("src/interface/components/LibraryTree.tsx");
 	assert.match(library, /function resolveFileIconsApi/);
