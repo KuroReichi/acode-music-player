@@ -52,7 +52,6 @@ if (icons.length === 0) {
 
 const registryLines = [
 	"/** Generated from @material-symbols-svg/metadata. Do not edit by hand. */",
-	'import type { IconTypes } from "../../types/IconTypes";',
 	"export const ICON_PATHS: Record<IconTypes, string> = {",
 	...icons.map(([name, path]) => `\t${JSON.stringify(name)}: ${JSON.stringify(path)},`),
 	"};",
