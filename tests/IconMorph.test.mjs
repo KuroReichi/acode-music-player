@@ -16,10 +16,20 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 		} catch (error) {
 			throw new Error(`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}; path=${path.slice(0, 260)}`);
 		}
-		for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-			const interpolated = morph(progress);
-			assert.equal(typeof interpolated, "string", `invalid morph output for ${name}`);
-			assert.ok(interpolated.length > 0, `empty morph output for ${name}`);
+		assert.equal(morph(0), path, `invalid source endpoint for ${name}`);
+		assert.equal(morph(1), target, `invalid target endpoint for ${name}`);
+
+		const quarter = morph(0.25);
+		const middle = morph(0.5);
+		const threeQuarter = morph(0.75);
+		for (const [progress, interpolated] of [[0.25, quarter], [0.5, middle], [0.75, threeQuarter]]) {
+			assert.equal(typeof interpolated, "string", `invalid morph output at ${progress} for ${name}`);
+			assert.ok(interpolated.length > 0, `empty morph output at ${progress} for ${name}`);
+		}
+		if (path !== target) {
+			assert.notEqual(quarter, path, `morph did not leave the source shape for ${name}`);
+			assert.notEqual(threeQuarter, target, `morph reached the target too early for ${name}`);
+			assert.notEqual(quarter, threeQuarter, `morph did not progress for ${name}`);
 		}
 	}
 });
@@ -33,6 +43,9 @@ test("Flubber supports icons with different subpath counts in both directions", 
 	for (const [from, to] of [[single, multiple], [multiple, single]]) {
 		const morph = createIconMorph(from, to);
 		assert.equal(typeof morph(0.5), "string");
+		assert.equal(morph(0), from);
 		assert.equal(morph(1), to);
+		assert.notEqual(morph(0.25), from);
+		assert.notEqual(morph(0.75), to);
 	}
 });

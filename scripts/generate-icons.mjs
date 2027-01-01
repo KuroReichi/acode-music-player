@@ -53,18 +53,22 @@ for (const name of iconNames) {
 
 	const data = JSON.parse(await readFile(join(pathsRoot, fileName), "utf8"));
 	const path =
+		data.rounded?.fill?.w600 ??
+		data.outlined?.fill?.w600 ??
+		data.sharp?.fill?.w600 ??
+		data.rounded?.outline?.w600 ??
+		data.outlined?.outline?.w600 ??
+		data.sharp?.outline?.w600 ??
+		data.rounded?.fill?.w500 ??
+		data.rounded?.fill?.w700 ??
+		data.rounded?.fill?.w400 ??
+		data.outlined?.fill?.w500 ??
+		data.sharp?.fill?.w500 ??
+		data.rounded?.outline?.w500 ??
+		data.rounded?.outline?.w700 ??
 		data.rounded?.outline?.w400 ??
 		data.outlined?.outline?.w400 ??
-		data.sharp?.outline?.w400 ??
-		data.rounded?.fill?.w400 ??
-		data.outlined?.fill?.w400 ??
-		data.sharp?.fill?.w400 ??
-		data.rounded?.outline?.w500 ??
-		data.outlined?.outline?.w500 ??
-		data.sharp?.outline?.w500 ??
-		data.rounded?.outline?.w300 ??
-		data.outlined?.outline?.w300 ??
-		data.sharp?.outline?.w300;
+		data.sharp?.outline?.w400;
 
 	if (typeof path !== "string" || !path.trim()) continue;
 	icons.push([name, svgpath(path).abs().unshort().unarc().round(3).toString()]);

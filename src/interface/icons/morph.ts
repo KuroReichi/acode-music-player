@@ -18,7 +18,7 @@ export function createIconMorph(
 	const targetShapes = getDrawableShapes(targetPath);
 	if (fromShapes.length === 0 || targetShapes.length === 0) {
 		return withExactEndpoints(
-			createSafeInterpolator(fromPath, targetPath, maxSegmentLength),
+			createInterpolator(fromPath, targetPath, maxSegmentLength),
 			fromPath,
 			targetPath
 		);
@@ -28,7 +28,7 @@ export function createIconMorph(
 	const interpolators = Array.from({ length: shapeCount }, (_, index) => {
 		const fromShape = fromShapes[index % fromShapes.length];
 		const targetShape = targetShapes[index % targetShapes.length];
-		return createSafeInterpolator(fromShape, targetShape, maxSegmentLength);
+		return createInterpolator(fromShape, targetShape, maxSegmentLength);
 	});
 
 	return withExactEndpoints(
@@ -42,16 +42,12 @@ function getDrawableShapes(path: string): string[] {
 	return splitPathString(path).filter((shape) => /[LHVCSQTA]/i.test(shape));
 }
 
-function createSafeInterpolator(
+function createInterpolator(
 	fromPath: string,
 	targetPath: string,
 	maxSegmentLength: number
 ): IconMorph {
-	try {
-		return interpolate(fromPath, targetPath, { maxSegmentLength });
-	} catch {
-		return (progress) => (progress < 0.5 ? fromPath : targetPath);
-	}
+	return interpolate(fromPath, targetPath, { maxSegmentLength });
 }
 
 function withExactEndpoints(

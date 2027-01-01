@@ -41,9 +41,13 @@ export default function Icon({
 		if (!from) {
 			currentPath.current = targetPath;
 			element.setAttribute("d", targetPath);
+			element.removeAttribute("fill-rule");
 			return;
 		}
-		if (from === targetPath) return;
+		if (from === targetPath) {
+			element.removeAttribute("fill-rule");
+			return;
+		}
 
 		let morph: (value: number) => string;
 		try {
@@ -57,10 +61,13 @@ export default function Icon({
 					fallbackError instanceof Error ? fallbackError : new Error(String(fallbackError))
 				);
 				element.setAttribute("d", targetPath);
+				element.removeAttribute("fill-rule");
 				currentPath.current = targetPath;
 				return;
 			}
 		}
+
+		element.setAttribute("fill-rule", "evenodd");
 
 		let frame = 0;
 		let startTime: number | undefined;
@@ -79,6 +86,7 @@ export default function Icon({
 			} catch (error) {
 				onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
 				element.setAttribute("d", targetPath);
+				element.removeAttribute("fill-rule");
 				currentPath.current = targetPath;
 				return;
 			}
@@ -87,6 +95,7 @@ export default function Icon({
 				frame = requestAnimationFrame(animate);
 			} else {
 				element.setAttribute("d", targetPath);
+				element.removeAttribute("fill-rule");
 				currentPath.current = targetPath;
 			}
 		};
