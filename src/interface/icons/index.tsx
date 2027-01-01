@@ -13,11 +13,12 @@ interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | "viewBo
 export default function Icon({
 	name = "warning",
 	size = "16px",
-	duration = 360,
+	duration = 480,
 	maxSegmentLength = 4,
 	onError,
 	...svgProps
 }: IconProps) {
+	const svgRef = React.useRef<SVGSVGElement>(null);
 	const pathRef = React.useRef<SVGPathElement>(null);
 	const currentPath = React.useRef<string | null>(null);
 	const onErrorRef = React.useRef(onError);
@@ -33,90 +34,128 @@ export default function Icon({
 		}
 	}, [name]);
 
-	React.useEffect(() => {
-		if (!targetPath || !pathRef.current) return;
+	React.useLayoutEffect(() => {
+		const svg = svgRef.current;
 		const element = pathRef.current;
-		const from = currentPath.current;
+		if (!targetPath || !svg || !element) return;
 
+		const from = element.getAttribute("d") || currentPath.current;
 		if (!from) {
-			currentPath.current = targetPath;
 			element.setAttribute("d", targetPath);
-			element.removeAttribute("fill-rule");
+			currentPath.current = targetPath;
 			return;
 		}
 		if (from === targetPath) {
-			element.removeAttribute("fill-rule");
+			currentPath.current = targetPath;
 			return;
 		}
 
-		let morph: (value: number) => string;
+		const reportError = (error: unknown) => {
+			const normalized = error instanceof Error ? error : new Error(String(error));
+			if (onErrorRef.current) onErrorRef.current(normalized);
+			else console.warn("[Kuro Music] Icon morph fallback:", name, normalized);
+		};
+
+		let morph: ((progress: number) => string) | null = null;
 		try {
 			morph = createIconMorph(from, targetPath, maxSegmentLength);
 		} catch (error) {
-			onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
+			reportError(error);
 			try {
 				morph = createIconMorph(from, targetPath, Math.max(1, maxSegmentLength * 2));
 			} catch (fallbackError) {
-				onErrorRef.current?.(
-					fallbackError instanceof Error ? fallbackError : new Error(String(fallbackError))
-				);
-				element.setAttribute("d", targetPath);
-				element.removeAttribute("fill-rule");
-				currentPath.current = targetPath;
-				return;
+				reportError(fallbackError);
 			}
 		}
 
-		element.setAttribute("fill-rule", "evenodd");
+		const animationDuration = Math.max(0, duration);
+		if (animationDuration === 0) {
+			element.setAttribute("d", morph ? morph(1) : targetPath);
+			currentPath.current = targetPath;
+			return;
+		}
 
+		element.setAttribute("fill-rule", "nonzero");
+		svg.style.transformOrigin = "50% 50%";
+		svg.style.transformBox = "fill-box";
+		svg.style.willChange = "transform, opacity";
+
+		const startTime = window.performance?.now?.() ?? Date.now();
 		let frame = 0;
-		let startTime: number | undefined;
 		let cancelled = false;
 
-		const animate = (now: number) => {
+		const scheduleFrame = (callback: FrameRequestCallback): number => {
+			if (typeof window.requestAnimationFrame === "function") {
+				return window.requestAnimationFrame(callback);
+			}
+			return window.setTimeout(() => callback(window.performance?.now?.() ?? Date.now()), 16);
+		};
+
+		const cancelFrame = (frameId: number) => {
+			if (typeof window.cancelAnimationFrame === "function") {
+				window.cancelAnimationFrame(frameId);
+			} else {
+				window.clearTimeout(frameId);
+			}
+		};
+
+		const animate = () => {
 			if (cancelled) return;
-			if (startTime === undefined) startTime = now;
-			const progress = duration <= 0 ? 1 : Math.min((now - startTime) / duration, 1);
+			const now = window.performance?.now?.() ?? Date.now();
+			const progress = Math.min((now - startTime) / animationDuration, 1);
 			const eased = progress * progress * (3 - 2 * progress);
 
-			try {
-				const path = morph(eased);
-				element.setAttribute("d", path);
-				currentPath.current = path;
-			} catch (error) {
-				onErrorRef.current?.(error instanceof Error ? error : new Error(String(error)));
-				element.setAttribute("d", targetPath);
-				element.removeAttribute("fill-rule");
-				currentPath.current = targetPath;
-				return;
+			if (morph) {
+				try {
+					element.setAttribute("d", morph(eased));
+				} catch (error) {
+					reportError(error);
+					morph = null;
+					element.setAttribute("d", targetPath);
+				}
 			}
 
+			const scale = 0.88 + 0.12 * eased;
+			svg.style.opacity = String(0.72 + 0.28 * eased);
+			svg.style.transform = `scale(${scale})`;
+
 			if (progress < 1) {
-				frame = requestAnimationFrame(animate);
+				frame = scheduleFrame(animate);
 			} else {
 				element.setAttribute("d", targetPath);
 				element.removeAttribute("fill-rule");
+				svg.style.removeProperty("opacity");
+				svg.style.removeProperty("transform");
+				svg.style.removeProperty("transform-origin");
+				svg.style.removeProperty("transform-box");
+				svg.style.removeProperty("will-change");
 				currentPath.current = targetPath;
 			}
 		};
 
-		frame = requestAnimationFrame(animate);
+		frame = scheduleFrame(animate);
 		return () => {
 			cancelled = true;
-			cancelAnimationFrame(frame);
+			cancelFrame(frame);
+			svg.style.removeProperty("opacity");
+			svg.style.removeProperty("transform");
+			svg.style.removeProperty("transform-origin");
+			svg.style.removeProperty("transform-box");
+			svg.style.removeProperty("will-change");
 		};
-	}, [targetPath, duration, maxSegmentLength]);
+	}, [targetPath, duration, maxSegmentLength, name]);
 
 	return (
 		<svg
 			{...svgProps}
+			ref={svgRef}
 			width={svgProps.width ?? size}
 			height={svgProps.height ?? size}
 			viewBox="0 -960 960 960"
 			fill="currentColor"
 			role={svgProps.role ?? "img"}
 			focusable="false">
-			<path ref={pathRef} />
+			<path ref={pathRef} d={currentPath.current ?? targetPath} />
 		</svg>
 	);
 }
