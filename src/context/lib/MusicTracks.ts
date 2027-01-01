@@ -73,8 +73,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 
 	React.useEffect(() => {
 		let active = true;
-		const savedQueue =
-			preferences.saveQueueTracks === "disabled" ? [] : readSavedQueue();
+		const savedQueue = preferences.saveQueueTracks === "disabled" ? [] : readSavedQueue();
 
 		void (async () => {
 			try {
@@ -97,11 +96,7 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 		if (!queueReady) return;
 
 		const previousCount = previousTrackCountRef.current;
-		if (
-			previousCount === 0 &&
-			tracks.length > 0 &&
-			preferences.autoPlayFirstTrackAdded
-		) {
+		if (previousCount === 0 && tracks.length > 0 && preferences.autoPlayFirstTrackAdded) {
 			const firstTrackId = currentTrackIdRef.current ?? tracks[0].id;
 			void player.playTrack(firstTrackId);
 		}
@@ -120,9 +115,10 @@ export function TracksProvider({ children }: { children: React.ReactNode }): Rea
 			return;
 		}
 
-		const tracksToSave = preferences.saveQueueTracks === "favorites"
-			? tracks.filter((track) => track.isFavorite)
-			: tracks;
+		const tracksToSave =
+			preferences.saveQueueTracks === "favorites"
+				? tracks.filter((track) => track.isFavorite)
+				: tracks;
 		const savedQueue: PersistedQueueTrack[] = tracksToSave.map((track) => ({
 			name: track.fileName || getFileName(track.url),
 			url: track.url,
@@ -296,14 +292,18 @@ function readSavedQueue(): AudioFileReference[] {
 			) {
 				return [];
 			}
-			return [{
-				url: entry.url,
-				name: entry.name,
-				...(typeof entry.size === "number" ? { size: entry.size } : {}),
-				...(typeof entry.modifiedDate === "number" ? { modifiedDate: entry.modifiedDate } : {}),
-				statResolved:
-					typeof entry.size === "number" && typeof entry.modifiedDate === "number"
-			}];
+			return [
+				{
+					url: entry.url,
+					name: entry.name,
+					...(typeof entry.size === "number" ? { size: entry.size } : {}),
+					...(typeof entry.modifiedDate === "number"
+						? { modifiedDate: entry.modifiedDate }
+						: {}),
+					statResolved:
+						typeof entry.size === "number" && typeof entry.modifiedDate === "number"
+				}
+			];
 		});
 	} catch (error) {
 		console.error("Unable to read the saved music queue", error);

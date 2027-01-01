@@ -236,7 +236,6 @@ Default Style(s):
 - Intent: https://docs.acode.app/docs/advanced-apis/intent
 - WebView: https://docs.acode.app/docs/advanced-apis/webview
 
-
 ## Shared audio media architecture
 
 - src/media/AudioScanner.ts is the single directory traversal implementation and coalesces concurrent scans for the same normalized folder URL.

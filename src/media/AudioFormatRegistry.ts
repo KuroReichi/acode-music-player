@@ -48,7 +48,9 @@ for (const format of supportedAudioFormats) audioFormatsByExtension.set(format.e
 export function getAudioFormat(fileName: string): AudioFormat | null {
 	const extensionSeparator = fileName.lastIndexOf(".");
 	if (extensionSeparator < 0) return null;
-	return audioFormatsByExtension.get(fileName.slice(extensionSeparator + 1).toLowerCase()) ?? null;
+	return (
+		audioFormatsByExtension.get(fileName.slice(extensionSeparator + 1).toLowerCase()) ?? null
+	);
 }
 
 export function isSupportedAudioFile(fileName: string): boolean {

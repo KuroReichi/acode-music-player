@@ -26,11 +26,7 @@ function resolveFileIconsApi(): FileIconsApi | null {
 
 const fileIcon = resolveFileIconsApi();
 
-function getLibraryIconClass(
-	item: LibraryItem,
-	isOpen: boolean,
-	isRoot: boolean
-): string | null {
+function getLibraryIconClass(item: LibraryItem, isOpen: boolean, isRoot: boolean): string | null {
 	try {
 		const value = fileIcon?.icon({
 			name: item.name,
@@ -177,9 +173,15 @@ export default function LibraryTree({
 													)
 									}>
 									{iconClass ? (
-										<span className={iconClass} aria-hidden="true" />
+										<span
+											className={iconClass}
+											aria-hidden="true"
+										/>
 									) : (
-										<Icon name={isOpen ? "folder_open" : "folder"} size="36px" />
+										<Icon
+											name={isOpen ? "folder_open" : "folder"}
+											size="36px"
+										/>
 									)}
 									<span
 										className="text"
@@ -253,7 +255,10 @@ export default function LibraryTree({
 									aria-hidden="true"
 								/>
 							) : (
-								<Icon name="audio_file" size="36px" />
+								<Icon
+									name="audio_file"
+									size="36px"
+								/>
 							)}
 							<span
 								className="text"

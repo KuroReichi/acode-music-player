@@ -21,11 +21,17 @@ test("each prepared track is committed before the next import yields", async () 
 	const yieldIndex = importLoop.indexOf("await yieldToEventLoop()");
 	assert.ok(appendIndex >= 0, "each track should update Queue state");
 	assert.ok(yieldIndex > appendIndex, "the loop must yield after committing the track");
-	assert.ok(!source.includes("preparedTracks"), "the full batch must not be buffered for one render");
+	assert.ok(
+		!source.includes("preparedTracks"),
+		"the full batch must not be buffered for one render"
+	);
 });
 
 test("Queue metadata ordering does not preload playback assets", async () => {
-	const source = await readFile(new URL("../src/media/AudioAssetCache.ts", import.meta.url), "utf8");
+	const source = await readFile(
+		new URL("../src/media/AudioAssetCache.ts", import.meta.url),
+		"utf8"
+	);
 	const start = source.indexOf("async getFileMetadata");
 	const end = source.indexOf("async preloadLibraryAsset", start);
 	assert.ok(start >= 0);
@@ -37,13 +43,19 @@ test("Queue metadata ordering does not preload playback assets", async () => {
 });
 
 test("Queue favorite actions use a supported icon for both states", async () => {
-	const source = await readFile(new URL("../src/interface/components/QueueList.tsx", import.meta.url), "utf8");
+	const source = await readFile(
+		new URL("../src/interface/components/QueueList.tsx", import.meta.url),
+		"utf8"
+	);
 	assert.match(source, /value: "favorite",[\s\S]*?icon: "favorite"/);
 	assert.doesNotMatch(source, /favorite_border/);
 });
 
 test("artwork seek fades instead of zooming and keeps its ripple across the full artwork", async () => {
-	const source = await readFile(new URL("../src/interface/routes/Main.tsx", import.meta.url), "utf8");
+	const source = await readFile(
+		new URL("../src/interface/routes/Main.tsx", import.meta.url),
+		"utf8"
+	);
 	assert.match(source, /artwork-seek-feedback-fade/);
 	assert.match(source, /artwork-seek-ripple/);
 	assert.match(source, /width: 68% !important/);

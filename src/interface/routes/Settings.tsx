@@ -330,7 +330,9 @@ function SettingRow({
 	disabled?: boolean;
 }): React.JSX.Element {
 	return (
-		<div className={styles.settingRow} data-disabled={disabled}>
+		<div
+			className={styles.settingRow}
+			data-disabled={disabled}>
 			<div className="setting-copy">
 				<strong>{title}</strong>
 				<span>{description}</span>
@@ -354,7 +356,10 @@ function ToggleSetting({
 	disabled?: boolean;
 }): React.JSX.Element {
 	return (
-		<SettingRow title={title} description={description} disabled={disabled}>
+		<SettingRow
+			title={title}
+			description={description}
+			disabled={disabled}>
 			<button
 				type="button"
 				role="switch"
@@ -388,11 +393,10 @@ function SelectSetting({
 	const openSelect = async () => {
 		if (disabled) return;
 		try {
-			const selected = await acode.select(
-				title,
-				options,
-				{ default: value, textTransform: false }
-			);
+			const selected = await acode.select(title, options, {
+				default: value,
+				textTransform: false
+			});
 			if (selected && options.some((option) => option.value === selected)) {
 				onChange(selected);
 			}
@@ -402,7 +406,10 @@ function SelectSetting({
 	};
 
 	return (
-		<SettingRow title={title} description={description} disabled={disabled}>
+		<SettingRow
+			title={title}
+			description={description}
+			disabled={disabled}>
 			<button
 				type="button"
 				className={styles.selectButton}
@@ -410,7 +417,10 @@ function SelectSetting({
 				aria-label={title + ": " + valueLabel}
 				onClick={() => void openSelect()}>
 				<span>{valueLabel}</span>
-				<Icon name="keyboard_arrow_down" size="14px" />
+				<Icon
+					name="keyboard_arrow_down"
+					size="14px"
+				/>
 			</button>
 		</SettingRow>
 	);
@@ -438,7 +448,9 @@ function SliderSetting({
 	disabled?: boolean;
 }): React.JSX.Element {
 	return (
-		<div className={styles.sliderSetting} data-disabled={disabled}>
+		<div
+			className={styles.sliderSetting}
+			data-disabled={disabled}>
 			<div className="setting-copy">
 				<strong>{title}</strong>
 				<span>{description}</span>
@@ -469,29 +481,43 @@ function CategoryRow({
 	onClick: () => void;
 }): React.JSX.Element {
 	return (
-		<button type="button" className={styles.categoryRow} onClick={onClick}>
+		<button
+			type="button"
+			className={styles.categoryRow}
+			onClick={onClick}>
 			<span className="category-icon">
-				<Icon name={category.icon as never} size="20px" />
+				<Icon
+					name={category.icon as never}
+					size="20px"
+				/>
 			</span>
 			<span className="category-copy">
 				<strong>{category.title}</strong>
 				<span>{category.description}</span>
 			</span>
-			<Icon name="chevron_right" size="16px" />
+			<Icon
+				name="chevron_right"
+				size="16px"
+			/>
 		</button>
 	);
 }
 
 function openCategorySelectValue(value: number, suffix = "×"): string {
-	return value.toFixed(value % 1 === 0 ? 0 : 2).replace(/0+$/, "").replace(/\.$/, "") + suffix;
+	return (
+		value
+			.toFixed(value % 1 === 0 ? 0 : 2)
+			.replace(/0+$/, "")
+			.replace(/\.$/, "") + suffix
+	);
 }
 
 function SettingsPage(): React.JSX.Element {
 	const tracks = useTracks();
 	const [activePage, setActivePage] = React.useState<SettingsPageId | null>(null);
-	const selectedCategory = categories.flatMap((group) => group.items).find(
-		(category) => category.id === activePage
-	);
+	const selectedCategory = categories
+		.flatMap((group) => group.items)
+		.find((category) => category.id === activePage);
 
 	const resetAllSettings = async () => {
 		try {
@@ -507,11 +533,20 @@ function SettingsPage(): React.JSX.Element {
 
 	return (
 		<div className={styles.screen}>
-			<nav className={styles.breadcrumb} aria-label="Settings navigation">
+			<nav
+				className={styles.breadcrumb}
+				aria-label="Settings navigation">
 				{selectedCategory ? (
 					<>
-						<button type="button" onClick={() => setActivePage(null)}>Settings</button>
-						<Icon name="chevron_right" size="12px" />
+						<button
+							type="button"
+							onClick={() => setActivePage(null)}>
+							Settings
+						</button>
+						<Icon
+							name="chevron_right"
+							size="12px"
+						/>
 						<span aria-current="page">{selectedCategory.title}</span>
 					</>
 				) : (
@@ -520,18 +555,21 @@ function SettingsPage(): React.JSX.Element {
 			</nav>
 
 			<div className={styles.content}>
-				{activePage === null && categories.map((group) => (
-					<section className={styles.categoryGroup} key={group.group}>
-						<h2>{group.group}</h2>
-						{group.items.map((category) => (
-							<CategoryRow
-								key={category.id}
-								category={category}
-								onClick={() => setActivePage(category.id)}
-							/>
-						))}
-					</section>
-				))}
+				{activePage === null &&
+					categories.map((group) => (
+						<section
+							className={styles.categoryGroup}
+							key={group.group}>
+							<h2>{group.group}</h2>
+							{group.items.map((category) => (
+								<CategoryRow
+									key={category.id}
+									category={category}
+									onClick={() => setActivePage(category.id)}
+								/>
+							))}
+						</section>
+					))}
 
 				{activePage === "playback" && (
 					<>
@@ -644,10 +682,16 @@ function SettingsPage(): React.JSX.Element {
 							valueLabel={saveQueueModeLabel(tracks.saveQueueTracks)}
 							options={[
 								{ value: "all", text: "All tracks", icon: "queue_music" },
-								{ value: "favorites", text: "Only favorite tracks", icon: "favorite" },
+								{
+									value: "favorites",
+									text: "Only favorite tracks",
+									icon: "favorite"
+								},
 								{ value: "disabled", text: "Disable", icon: "block" }
 							]}
-							onChange={(value) => tracks.setSaveQueueTracks(value as SaveQueueTracksMode)}
+							onChange={(value) =>
+								tracks.setSaveQueueTracks(value as SaveQueueTracksMode)
+							}
 						/>
 						<ToggleSetting
 							title="Prevent accidental track switching"
@@ -678,7 +722,10 @@ function SettingsPage(): React.JSX.Element {
 							type="button"
 							className={styles.dangerButton}
 							onClick={() => void resetAllSettings()}>
-							<Icon name="restart_alt" size="16px" />
+							<Icon
+								name="restart_alt"
+								size="16px"
+							/>
 							Reset all settings
 						</button>
 					</section>
@@ -690,13 +737,20 @@ function SettingsPage(): React.JSX.Element {
 
 function queueOrderingLabel(value: QueueOrdering): string {
 	switch (value) {
-		case "title-desc": return "Title (Z–A)";
-		case "artist-asc": return "Artist (A–Z)";
-		case "artist-desc": return "Artist (Z–A)";
-		case "newest": return "Newest";
-		case "oldest": return "Oldest";
-		case "random": return "Randomize";
-		default: return "Title (A–Z)";
+		case "title-desc":
+			return "Title (Z–A)";
+		case "artist-asc":
+			return "Artist (A–Z)";
+		case "artist-desc":
+			return "Artist (Z–A)";
+		case "newest":
+			return "Newest";
+		case "oldest":
+			return "Oldest";
+		case "random":
+			return "Randomize";
+		default:
+			return "Title (A–Z)";
 	}
 }
 
@@ -712,9 +766,12 @@ const queueOrderingOptions: SelectOption[] = [
 
 function saveQueueModeLabel(value: SaveQueueTracksMode): string {
 	switch (value) {
-		case "all": return "All";
-		case "favorites": return "Only favorite tracks";
-		default: return "Disabled";
+		case "all":
+			return "All";
+		case "favorites":
+			return "Only favorite tracks";
+		default:
+			return "Disabled";
 	}
 }
 

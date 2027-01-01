@@ -63,6 +63,5 @@ declare global {
 		| "speed"
 		| "switch"
 		| "transform"
-		| "warning"
-;
-};
+		| "warning";
+}

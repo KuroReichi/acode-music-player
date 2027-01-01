@@ -9,10 +9,41 @@ import mapWithConcurrency from "../src/media/AudioWork.ts";
 
 test("recognizes the union of previously supported Library and Queue extensions", () => {
 	for (const extension of [
-		"3ga", "3gp", "aac", "aif", "aifc", "aiff", "alac", "amr", "ape",
-		"au", "caf", "dff", "dsf", "flac", "m4a", "m4b", "m4p", "mid",
-		"midi", "mka", "mp1", "mp2", "mp3", "mpc", "mpga", "oga", "ogg",
-		"opus", "tta", "voc", "wav", "weba", "webm", "wma", "wv"
+		"3ga",
+		"3gp",
+		"aac",
+		"aif",
+		"aifc",
+		"aiff",
+		"alac",
+		"amr",
+		"ape",
+		"au",
+		"caf",
+		"dff",
+		"dsf",
+		"flac",
+		"m4a",
+		"m4b",
+		"m4p",
+		"mid",
+		"midi",
+		"mka",
+		"mp1",
+		"mp2",
+		"mp3",
+		"mpc",
+		"mpga",
+		"oga",
+		"ogg",
+		"opus",
+		"tta",
+		"voc",
+		"wav",
+		"weba",
+		"webm",
+		"wma",
+		"wv"
 	]) {
 		assert.equal(isSupportedAudioFile("track." + extension), true, extension);
 	}
@@ -45,11 +76,15 @@ test("mapWithConcurrency preserves input order", async () => {
 test("mapWithConcurrency respects its concurrency bound", async () => {
 	let activeCount = 0;
 	let maximumActiveCount = 0;
-	await mapWithConcurrency(Array.from({ length: 12 }, (_, index) => index), 3, async () => {
-		activeCount += 1;
-		maximumActiveCount = Math.max(maximumActiveCount, activeCount);
-		await new Promise((resolve) => setTimeout(resolve, 2));
-		activeCount -= 1;
-	});
+	await mapWithConcurrency(
+		Array.from({ length: 12 }, (_, index) => index),
+		3,
+		async () => {
+			activeCount += 1;
+			maximumActiveCount = Math.max(maximumActiveCount, activeCount);
+			await new Promise((resolve) => setTimeout(resolve, 2));
+			activeCount -= 1;
+		}
+	);
 	assert.equal(maximumActiveCount, 3);
 });

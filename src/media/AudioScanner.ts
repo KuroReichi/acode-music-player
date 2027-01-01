@@ -230,7 +230,8 @@ async function scanAudioFolderInternal(
 					continue;
 				}
 
-				if (!entry.isFile || !AudioFormatRegistry.isSupportedAudioFile(entry.name)) continue;
+				if (!entry.isFile || !AudioFormatRegistry.isSupportedAudioFile(entry.name))
+					continue;
 				const fileKey = normalizeAudioFileUrl(entry.url);
 				if (seenFiles.has(fileKey)) continue;
 				seenFiles.add(fileKey);
@@ -250,8 +251,11 @@ async function scanAudioFolderInternal(
 
 	files.sort((firstFile, secondFile) => {
 		const nameOrder = firstFile.name.localeCompare(secondFile.name);
-		return nameOrder || normalizeAudioFileUrl(firstFile.url).localeCompare(
-			normalizeAudioFileUrl(secondFile.url)
+		return (
+			nameOrder ||
+			normalizeAudioFileUrl(firstFile.url).localeCompare(
+				normalizeAudioFileUrl(secondFile.url)
+			)
 		);
 	});
 
@@ -283,7 +287,10 @@ function getExcludedFolders(): string[] {
 	try {
 		const value: unknown = acode.require("settings").get("excludeFolders");
 		if (typeof value === "string") {
-			return value.split(/[\r\n,]+/).map(normalizePath).filter(Boolean);
+			return value
+				.split(/[\r\n,]+/)
+				.map(normalizePath)
+				.filter(Boolean);
 		}
 		if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) {
 			return value.map((entry) => normalizePath(entry)).filter(Boolean);

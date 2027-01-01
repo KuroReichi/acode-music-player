@@ -82,17 +82,20 @@ export function useAudioPlayer(
 		if (audio) audio.playbackRate = playbackRateOverrideRef.current ?? playbackSpeed;
 	}, [playbackSpeed]);
 
-
-	const setPlaybackRateOverride = React.useCallback((rate: number | null) => {
-		const nextRate = rate === null
-			? null
-			: Number.isFinite(rate)
-				? Math.min(4, Math.max(0.25, rate))
-				: null;
-		playbackRateOverrideRef.current = nextRate;
-		const audio = audioRef.current;
-		if (audio) audio.playbackRate = nextRate ?? playbackSpeed;
-	}, [playbackSpeed]);
+	const setPlaybackRateOverride = React.useCallback(
+		(rate: number | null) => {
+			const nextRate =
+				rate === null
+					? null
+					: Number.isFinite(rate)
+						? Math.min(4, Math.max(0.25, rate))
+						: null;
+			playbackRateOverrideRef.current = nextRate;
+			const audio = audioRef.current;
+			if (audio) audio.playbackRate = nextRate ?? playbackSpeed;
+		},
+		[playbackSpeed]
+	);
 
 	const loadTrack = React.useCallback(
 		async (trackId: string, autoPlay = true) => {
@@ -115,7 +118,9 @@ export function useAudioPlayer(
 			} catch (sourceError) {
 				if (requestId !== loadRequestRef.current) return;
 				console.error("Unable to create selected audio source", sourceError);
-				setError("Unable to load the selected audio file. Check that the file is accessible and try again.");
+				setError(
+					"Unable to load the selected audio file. Check that the file is accessible and try again."
+				);
 				return;
 			}
 
@@ -172,12 +177,13 @@ export function useAudioPlayer(
 		(trackId: string, autoPlay = true) => {
 			if (!tracksRef.current.some((track) => track.id === trackId)) return Promise.resolve();
 			shuffleModeRef.current = shuffleRef.current;
-			shuffleCycleRef.current = shuffleRef.current && shuffleOnlyUnplayedRef.current
-				? createShuffleCycle(
-						tracksRef.current.map((track) => track.id),
-						trackId
-					)
-				: { trackIds: [], currentIndex: -1 };
+			shuffleCycleRef.current =
+				shuffleRef.current && shuffleOnlyUnplayedRef.current
+					? createShuffleCycle(
+							tracksRef.current.map((track) => track.id),
+							trackId
+						)
+					: { trackIds: [], currentIndex: -1 };
 			return loadTrack(trackId, autoPlay);
 		},
 		[loadTrack]
@@ -276,7 +282,7 @@ export function useAudioPlayer(
 	}, []);
 
 	const navigateTrack = React.useCallback(
- 		(direction: -1 | 1, automatic = false) => {
+		(direction: -1 | 1, automatic = false) => {
 			if (automatic && repeatCurrentTrackRef.current) {
 				restartCurrentTrack();
 				return;
@@ -313,7 +319,9 @@ export function useAudioPlayer(
 				if (nextTrack) {
 					const artist = nextTrack.artist ? " — " + nextTrack.artist : "";
 					try {
-						acode.pushNotification("Up next", nextTrack.title + artist, { type: "info" });
+						acode.pushNotification("Up next", nextTrack.title + artist, {
+							type: "info"
+						});
 					} catch (notificationError) {
 						console.error("Unable to notify the next track", notificationError);
 					}

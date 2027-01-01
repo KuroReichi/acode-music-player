@@ -35,10 +35,18 @@ const artworkSeekFeedbackLayerClass = css`
 	animation: artwork-seek-feedback-fade 750ms linear both;
 
 	@keyframes artwork-seek-feedback-fade {
-		0% { opacity: 0; }
-		16% { opacity: 1; }
-		72% { opacity: 1; }
-		100% { opacity: 0; }
+		0% {
+			opacity: 0;
+		}
+		16% {
+			opacity: 1;
+		}
+		72% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
 	}
 `;
 
@@ -46,8 +54,12 @@ const artworkBoostFeedbackLayerClass = css`
 	animation: artwork-feedback-fade-in 140ms ease-out both;
 
 	@keyframes artwork-feedback-fade-in {
-		from { opacity: 0; }
-		to { opacity: 1; }
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 `;
 
@@ -346,14 +358,21 @@ export default (): PageRegistration => {
 								{artworkSeekFeedback && !artworkBoostActive && (
 									<div
 										key={artworkSeekFeedback.sequence}
-										className={artworkFeedbackLayerClass + " " + artworkSeekFeedbackLayerClass}
+										className={
+											artworkFeedbackLayerClass +
+											" " +
+											artworkSeekFeedbackLayerClass
+										}
 										role="status"
 										aria-live="polite">
 										<div
 											className={artworkSeekRippleClass}
 											aria-hidden="true"
 											style={{
-												left: artworkSeekFeedback.direction === "backward" ? "34%" : "66%"
+												left:
+													artworkSeekFeedback.direction === "backward"
+														? "34%"
+														: "66%"
 											}}
 										/>
 										<div
@@ -383,7 +402,11 @@ export default (): PageRegistration => {
 								)}
 								{artworkBoostActive && tracks.isPlaying && (
 									<div
-										className={artworkFeedbackLayerClass + " " + artworkBoostFeedbackLayerClass}
+										className={
+											artworkFeedbackLayerClass +
+											" " +
+											artworkBoostFeedbackLayerClass
+										}
 										role="status"
 										aria-live="assertive">
 										<div className={artworkBoostBadgeClass}>
@@ -480,13 +503,18 @@ export default (): PageRegistration => {
 								tracks={tracks.tracks}
 								currentTrackId={tracks.currentTrack?.id ?? null}
 								onSelectTrack={(trackId: string, explicit = false) => {
-								if (!explicit && tracks.isPlaying && tracks.preventQueueTrackSwitch) return;
-								void tracks.playTrack(trackId);
-							}}
+									if (
+										!explicit &&
+										tracks.isPlaying &&
+										tracks.preventQueueTrackSwitch
+									)
+										return;
+									void tracks.playTrack(trackId);
+								}}
 								onMoveTrack={tracks.moveTrack}
 								onReorderTrack={tracks.reorderTrack}
 								onRemoveTrack={tracks.removeTrack}
-												onToggleFavorite={tracks.setTrackFavorite}
+								onToggleFavorite={tracks.setTrackFavorite}
 							/>
 						)}
 					</div>

@@ -47,10 +47,10 @@ Material Symbols are by Google and distributed under the Apache License 2.0.
 - Reorder tracks with drag and drop or move them up and down.
 - Mark tracks as favorites and remove tracks from the Queue without deleting their original files.
 - Sort each newly imported batch before playback assets are prepared:
-  - Title (A–Z) or Title (Z–A)
-  - Artist (A–Z) or Artist (Z–A)
-  - Newest or Oldest file modification time
-  - Randomize
+    - Title (A–Z) or Title (Z–A)
+    - Artist (A–Z) or Artist (Z–A)
+    - Newest or Oldest file modification time
+    - Randomize
 - Render imported tracks incrementally after sorting, instead of waiting for an entire folder to finish preparing.
 - Optionally restore the Queue after reopening the plugin.
 
@@ -127,21 +127,21 @@ The Library uses Acode's file-icons API when available and falls back to bundled
 
 Kuro Music is organized into four pages:
 
-| Page | Description |
-| --- | --- |
-| **Main** | Track artwork, metadata, playback progress, controls, and the portrait Queue panel. |
-| **Queue** | Search, select, reorder, favorite, and remove tracks. The dedicated page is available in landscape orientation. |
-| **Library** | Add, browse, refresh, and manage saved audio file and folder references. |
-| **Settings** | Configure playback, artwork gestures, Queue behavior, and general preferences. |
+| Page         | Description                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| **Main**     | Track artwork, metadata, playback progress, controls, and the portrait Queue panel.                             |
+| **Queue**    | Search, select, reorder, favorite, and remove tracks. The dedicated page is available in landscape orientation. |
+| **Library**  | Add, browse, refresh, and manage saved audio file and folder references.                                        |
+| **Settings** | Configure playback, artwork gestures, Queue behavior, and general preferences.                                  |
 
 ### Settings categories
 
-| Category | Available options |
-| --- | --- |
-| **Playback** | Default playback speed, Remember Shuffle, Remember Repeat One, next-song notification. |
-| **Artwork gestures** | Artwork seek, skip interval, artwork hold boost, hold duration, boost speed. |
-| **Queue** | Queue ordering, Queue restoration mode, accidental track-switch protection, unplayed-only Shuffle, first-track autoplay. |
-| **General** | Reset all settings. |
+| Category             | Available options                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Playback**         | Default playback speed, Remember Shuffle, Remember Repeat One, next-song notification.                                   |
+| **Artwork gestures** | Artwork seek, skip interval, artwork hold boost, hold duration, boost speed.                                             |
+| **Queue**            | Queue ordering, Queue restoration mode, accidental track-switch protection, unplayed-only Shuffle, first-track autoplay. |
+| **General**          | Reset all settings.                                                                                                      |
 
 Settings subpages use the breadcrumb trail as their only page-navigation header. Select **Settings** in the breadcrumb to return to the category list.
 
@@ -157,14 +157,14 @@ To switch tracks while **Prevent accidental track switching** is enabled, open t
 
 ## Data and persistence
 
-| Data | Storage and behavior |
-| --- | --- |
-| **Library** | Saved persistently in IndexedDB, with a local-storage fallback. Stores references to original files and folders. |
-| **Playback preferences** | Stored between sessions through the plugin-scoped database. |
-| **Favorites** | Favorite source-file URLs are stored separately from the active Queue. |
-| **Queue** | Restored only when **Save Queue Tracks** is set to **All** or **Only favorite tracks**. |
-| **Playback assets and artwork URLs** | Runtime resources. They are rebuilt when tracks are restored and are not serialized. |
-| **Floating Player position** | Stored for the current WebView session. |
+| Data                                 | Storage and behavior                                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Library**                          | Saved persistently in IndexedDB, with a local-storage fallback. Stores references to original files and folders. |
+| **Playback preferences**             | Stored between sessions through the plugin-scoped database.                                                      |
+| **Favorites**                        | Favorite source-file URLs are stored separately from the active Queue.                                           |
+| **Queue**                            | Restored only when **Save Queue Tracks** is set to **All** or **Only favorite tracks**.                          |
+| **Playback assets and artwork URLs** | Runtime resources. They are rebuilt when tracks are restored and are not serialized.                             |
+| **Floating Player position**         | Stored for the current WebView session.                                                                          |
 
 **Reset all settings** restores preference defaults. It does not delete the saved Library, favorite IDs, or the active Queue.
 
@@ -172,18 +172,18 @@ To switch tracks while **Prevent accidental track switching** is enabled, open t
 
 Technical documentation is maintained in the `docs/` directory.
 
-| Guide | Covers |
-| --- | --- |
-| [Context and State Architecture](https://github.com/KuroReichi/acode-music-player/blob/master/docs/Context.md) | Provider composition and public context/hook index. |
-| [Tracks Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TracksContext.md) | Queue state, playback API, favorites, and provider behavior. |
-| [Music Library Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/MusicLibraryContext.md) | Library tree, folder scanning, and persistence. |
-| [Audio Playback](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/AudioPlayback.md) | Audio lifecycle, source ownership, progression, and Shuffle cycles. |
-| [Track Import](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TrackImport.md) | File discovery, Queue ordering, incremental import, metadata, and resource cleanup. |
-| [Player Preferences](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PlayerPreferences.md) | Preference defaults, settings, and persistence rules. |
-| [Page Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PageContext.md) | Route registration, navigation, and orientation behavior. |
-| [Orientation Hook](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/OrientationHook.md) | Viewport orientation detection and listener lifecycle. |
-| [Floating Player State](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/FloatingPlayer.md) | Floating Player visibility state and ownership. |
-| [Plugin Database](https://github.com/KuroReichi/acode-music-player/blob/master/docs/database/Database.md) | Plugin-scoped localStorage records, Queue restoration, favorites, and Library migration. |
+| Guide                                                                                                                     | Covers                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Context and State Architecture](https://github.com/KuroReichi/acode-music-player/blob/master/docs/Context.md)            | Provider composition and public context/hook index.                                      |
+| [Tracks Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TracksContext.md)              | Queue state, playback API, favorites, and provider behavior.                             |
+| [Music Library Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/MusicLibraryContext.md) | Library tree, folder scanning, and persistence.                                          |
+| [Audio Playback](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/AudioPlayback.md)              | Audio lifecycle, source ownership, progression, and Shuffle cycles.                      |
+| [Track Import](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/TrackImport.md)                  | File discovery, Queue ordering, incremental import, metadata, and resource cleanup.      |
+| [Player Preferences](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PlayerPreferences.md)      | Preference defaults, settings, and persistence rules.                                    |
+| [Page Context](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/PageContext.md)                  | Route registration, navigation, and orientation behavior.                                |
+| [Orientation Hook](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/OrientationHook.md)          | Viewport orientation detection and listener lifecycle.                                   |
+| [Floating Player State](https://github.com/KuroReichi/acode-music-player/blob/master/docs/context/FloatingPlayer.md)      | Floating Player visibility state and ownership.                                          |
+| [Plugin Database](https://github.com/KuroReichi/acode-music-player/blob/master/docs/database/Database.md)                 | Plugin-scoped localStorage records, Queue restoration, favorites, and Library migration. |
 
 ## Build from source
 
@@ -197,13 +197,13 @@ npm install
 
 ### Available scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the local development build and watch for changes. |
-| `npm run typecheck` | Run the TypeScript type check without emitting files. |
-| `npm test` | Run the project test suite. |
-| `npm run build` | Type-check, build the production plugin, and package `plugin.zip`. |
-| `npm run format` | Format Prettier-supported repository files outside `docs/`. |
+| Command                | Description                                                        |
+| ---------------------- | ------------------------------------------------------------------ |
+| `npm run dev`          | Start the local development build and watch for changes.           |
+| `npm run typecheck`    | Run the TypeScript type check without emitting files.              |
+| `npm test`             | Run the project test suite.                                        |
+| `npm run build`        | Type-check, build the production plugin, and package `plugin.zip`. |
+| `npm run format`       | Format Prettier-supported repository files outside `docs/`.        |
 | `npm run format:check` | Verify Prettier formatting outside `docs/` without changing files. |
 
 The build uses the metadata in `plugin.json`. The package includes the configured README, changelog, icon, bundled output, and plugin assets.

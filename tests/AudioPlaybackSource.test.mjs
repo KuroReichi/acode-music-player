@@ -38,8 +38,14 @@ test("remote audio URLs do not allocate local Blob URLs", async () => {
 	let createCount = 0;
 	const source = await createAudioPlaybackSource(
 		{ name: "stream.mp3", url: "https://example.test/stream.mp3" },
-		async () => { readCount += 1; return new Uint8Array([1]); },
-		() => { createCount += 1; return "blob:unexpected"; }
+		async () => {
+			readCount += 1;
+			return new Uint8Array([1]);
+		},
+		() => {
+			createCount += 1;
+			return "blob:unexpected";
+		}
 	);
 
 	assert.equal(source.url, "https://example.test/stream.mp3");
@@ -54,7 +60,10 @@ test("unsupported file data fails before allocating an object URL", async () => 
 		createAudioPlaybackSource(
 			{ name: "track.mp3", url: "/storage/music/track.mp3" },
 			async () => ({ invalid: true }),
-			() => { createCount += 1; return "blob:unexpected"; }
+			() => {
+				createCount += 1;
+				return "blob:unexpected";
+			}
 		),
 		/unsupported audio file data format/
 	);
@@ -67,7 +76,10 @@ test("empty audio files are rejected before allocating an object URL", async () 
 		createAudioPlaybackSource(
 			{ name: "empty.mp3", url: "/storage/music/empty.mp3" },
 			async () => new Uint8Array(),
-			() => { createCount += 1; return "blob:unexpected"; }
+			() => {
+				createCount += 1;
+				return "blob:unexpected";
+			}
 		),
 		/selected audio file is empty/
 	);

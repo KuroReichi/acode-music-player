@@ -24,7 +24,8 @@ export function orderQueueEntries<T>(
 	const compareText = (first: string, second: string) =>
 		first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
 	const compareTitle = (first: QueueOrderEntry<T>, second: QueueOrderEntry<T>) =>
-		compareText(first.title, second.title) || compareText(first.artist ?? "", second.artist ?? "");
+		compareText(first.title, second.title) ||
+		compareText(first.artist ?? "", second.artist ?? "");
 	const compareArtist = (
 		first: QueueOrderEntry<T>,
 		second: QueueOrderEntry<T>,
@@ -48,11 +49,15 @@ export function orderQueueEntries<T>(
 			case "artist-desc":
 				return compareArtist(first, second, -1);
 			case "newest":
-				return (second.modifiedDate ?? 0) - (first.modifiedDate ?? 0) ||
-					compareTitle(first, second);
+				return (
+					(second.modifiedDate ?? 0) - (first.modifiedDate ?? 0) ||
+					compareTitle(first, second)
+				);
 			case "oldest":
-				return (first.modifiedDate ?? 0) - (second.modifiedDate ?? 0) ||
-					compareTitle(first, second);
+				return (
+					(first.modifiedDate ?? 0) - (second.modifiedDate ?? 0) ||
+					compareTitle(first, second)
+				);
 			default:
 				return compareTitle(first, second);
 		}

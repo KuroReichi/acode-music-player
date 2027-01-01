@@ -112,10 +112,7 @@ export default function useQueueDrag(
 			targetTrackId: string | null,
 			placement: "before" | "after"
 		): void => {
-			if (
-				current.targetTrackId === targetTrackId &&
-				current.placement === placement
-			) {
+			if (current.targetTrackId === targetTrackId && current.placement === placement) {
 				return;
 			}
 
@@ -124,9 +121,7 @@ export default function useQueueDrag(
 			setDragState(next);
 		};
 
-		const getLogicalRowBounds = (
-			row: HTMLElement
-		): { top: number; bottom: number } => {
+		const getLogicalRowBounds = (row: HTMLElement): { top: number; bottom: number } => {
 			const bounds = row.getBoundingClientRect();
 			const slot = container.querySelector<HTMLElement>("[data-queue-drop-slot]");
 			if (!slot || !row.parentElement) {
@@ -141,9 +136,7 @@ export default function useQueueDrag(
 			}
 
 			const slotHeight = slot.getBoundingClientRect().height;
-			const rowGap = parseFloat(
-				window.getComputedStyle(container).rowGap
-			) || 0;
+			const rowGap = parseFloat(window.getComputedStyle(container).rowGap) || 0;
 			const offset = slotHeight + rowGap;
 
 			return {
@@ -156,22 +149,16 @@ export default function useQueueDrag(
 			const current = dragStateRef.current;
 			if (!current || !preview) return;
 
-			const sourceIndex = allTracks.findIndex(
-				(track) => track.id === current.sourceTrackId
-			);
+			const sourceIndex = allTracks.findIndex((track) => track.id === current.sourceTrackId);
 			if (sourceIndex < 0) {
 				setNextDragState(current, null, "before");
 				return;
 			}
 
-			const remainingTracks = allTracks.filter(
-				(track) => track.id !== current.sourceTrackId
-			);
+			const remainingTracks = allTracks.filter((track) => track.id !== current.sourceTrackId);
 			const targetRows = Array.from(
 				container.querySelectorAll<HTMLElement>("[data-queue-track-id]")
-			).filter(
-				(row) => row.dataset.queueTrackId !== current.sourceTrackId
-			);
+			).filter((row) => row.dataset.queueTrackId !== current.sourceTrackId);
 
 			if (targetRows.length === 0) {
 				setNextDragState(current, null, "before");
@@ -203,16 +190,13 @@ export default function useQueueDrag(
 				return;
 			}
 
-			const targetIndex = remainingTracks.findIndex(
-				(track) => track.id === targetTrackId
-			);
+			const targetIndex = remainingTracks.findIndex((track) => track.id === targetTrackId);
 			if (targetIndex < 0) {
 				setNextDragState(current, null, "before");
 				return;
 			}
 
-			const insertionIndex =
-				targetIndex + (placement === "after" ? 1 : 0);
+			const insertionIndex = targetIndex + (placement === "after" ? 1 : 0);
 
 			// The source's original insertion index is not a move.
 			if (insertionIndex === sourceIndex) {
@@ -228,15 +212,8 @@ export default function useQueueDrag(
 
 			const bounds = container.getBoundingClientRect();
 			const minTop = bounds.top - PREVIEW_EDGE_OVERFLOW;
-			const maxTop = Math.max(
-				minTop,
-				bounds.bottom - preview.height + PREVIEW_EDGE_OVERFLOW
-			);
-			const top = clamp(
-				pointerY - preview.grabOffsetY,
-				minTop,
-				maxTop
-			);
+			const maxTop = Math.max(minTop, bounds.bottom - preview.height + PREVIEW_EDGE_OVERFLOW);
+			const top = clamp(pointerY - preview.grabOffsetY, minTop, maxTop);
 
 			preview.element.style.transform = `translate3d(0, ${top - dragOriginTop}px, 0)`;
 		};
@@ -256,8 +233,7 @@ export default function useQueueDrag(
 			const bounds = container.getBoundingClientRect();
 			const previewBounds = preview.element.getBoundingClientRect();
 			const overlapsQueue =
-				previewBounds.right > bounds.left &&
-				previewBounds.left < bounds.right;
+				previewBounds.right > bounds.left && previewBounds.left < bounds.right;
 
 			if (!overlapsQueue) {
 				lastFrameTime = 0;
@@ -269,10 +245,8 @@ export default function useQueueDrag(
 				AUTO_SCROLL_MIN_EDGE,
 				AUTO_SCROLL_MAX_EDGE
 			);
-			const topProximity =
-				(bounds.top + edgeSize - previewBounds.top) / edgeSize;
-			const bottomProximity =
-				(previewBounds.bottom - (bounds.bottom - edgeSize)) / edgeSize;
+			const topProximity = (bounds.top + edgeSize - previewBounds.top) / edgeSize;
+			const bottomProximity = (previewBounds.bottom - (bounds.bottom - edgeSize)) / edgeSize;
 
 			let direction = 0;
 			let proximity = 0;
@@ -297,12 +271,8 @@ export default function useQueueDrag(
 				: 1 / 60;
 			lastFrameTime = time;
 
-			const speed =
-				MAX_AUTO_SCROLL_SPEED * Math.pow(clamp(proximity, 0, 1), 2);
-			const maxScrollTop = Math.max(
-				0,
-				container.scrollHeight - container.clientHeight
-			);
+			const speed = MAX_AUTO_SCROLL_SPEED * Math.pow(clamp(proximity, 0, 1), 2);
+			const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
 			const nextScrollTop = clamp(
 				container.scrollTop + direction * speed * deltaTime,
 				0,
@@ -328,7 +298,6 @@ export default function useQueueDrag(
 		const clearDragVisuals = (): void => {
 			isDragging = false;
 			stopAutoScroll();
-
 
 			if (moveFrame !== null) cancelAnimationFrame(moveFrame);
 			moveFrame = null;

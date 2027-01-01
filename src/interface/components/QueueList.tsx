@@ -219,7 +219,9 @@ export default function QueueList({
 												icon: "play_arrow"
 											},
 											{
-												text: track.isFavorite ? "Remove Favorite" : "Add to Favorites",
+												text: track.isFavorite
+													? "Remove Favorite"
+													: "Add to Favorites",
 												value: "favorite",
 												icon: "favorite"
 											},
@@ -242,7 +244,11 @@ export default function QueueList({
 											.then((value) => {
 												switch (
 													value as
-														"play" | "favorite" | "move-up" | "move-down" | "delete"
+														| "play"
+														| "favorite"
+														| "move-up"
+														| "move-down"
+														| "delete"
 												) {
 													default:
 														break;
@@ -250,7 +256,10 @@ export default function QueueList({
 														onSelectTrack(track.id, true);
 														break;
 													case "favorite":
-														onToggleFavorite(track.id, !track.isFavorite);
+														onToggleFavorite(
+															track.id,
+															!track.isFavorite
+														);
 														break;
 													case "move-up":
 														onMoveTrack(track.id, -1);

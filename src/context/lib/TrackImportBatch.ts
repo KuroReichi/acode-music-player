@@ -192,7 +192,8 @@ async function sortImportFiles(
 		);
 	}
 
-	const needsAudioMetadata = ordering === "title-asc" ||
+	const needsAudioMetadata =
+		ordering === "title-asc" ||
 		ordering === "title-desc" ||
 		ordering === "artist-asc" ||
 		ordering === "artist-desc";
@@ -227,9 +228,7 @@ async function sortImportFiles(
 		await yieldToEventLoop();
 	}
 
-	return isImportActive(generation, state)
-		? orderQueueEntries(entries, ordering)
-		: [];
+	return isImportActive(generation, state) ? orderQueueEntries(entries, ordering) : [];
 }
 
 export function getEmptyImportMessage(hasSupportedFiles: boolean, scanErrorCount: number): string {
@@ -268,9 +267,7 @@ export function releaseAllArtworkUrls(ownedArtworkUrls: Set<string>): void {
 	ownedArtworkUrls.clear();
 }
 
-export function releaseAllQueueAssetLeases(
-	assetLeases: Map<string, QueueAudioAssetLease>
-): void {
+export function releaseAllQueueAssetLeases(assetLeases: Map<string, QueueAudioAssetLease>): void {
 	for (const assetLease of assetLeases.values()) assetLease.release();
 	assetLeases.clear();
 }

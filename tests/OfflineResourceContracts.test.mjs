@@ -40,22 +40,50 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	assert.match(audioPlayer, /setIsPlaying\(false\);\n\s*audio\.pause\(\)/);
 	assert.match(audioPlayer, /setIsPlaying\(true\);\n\s*void resumePlayback\(\)/);
 	assert.ok(registry.includes("export const ICON_PATHS"));
-	assert.ok((registry.match(/": "/g) ?? []).length > 30, "expected the complete Material Symbols path registry");
+	assert.ok(
+		(registry.match(/": "/g) ?? []).length > 30,
+		"expected the complete Material Symbols path registry"
+	);
 	for (const name of [
-		"play_arrow", "pause", "skip_previous", "skip_next", "repeat_one",
-		"music_note_2", "search", "settings", "folder", "folder_open", "audio_file",
-		"favorite", "keyboard_arrow_up", "keyboard_arrow_down", "play_circle",
-		"gesture", "queue_music", "arrow_back", "chevron_right", "restart_alt"
+		"play_arrow",
+		"pause",
+		"skip_previous",
+		"skip_next",
+		"repeat_one",
+		"music_note_2",
+		"search",
+		"settings",
+		"folder",
+		"folder_open",
+		"audio_file",
+		"favorite",
+		"keyboard_arrow_up",
+		"keyboard_arrow_down",
+		"play_circle",
+		"gesture",
+		"queue_music",
+		"arrow_back",
+		"chevron_right",
+		"restart_alt"
 	]) {
-		assert.ok(registry.includes(JSON.stringify(name) + ":"), "Expected bundled icon path: " + name);
+		assert.ok(
+			registry.includes(JSON.stringify(name) + ":"),
+			"Expected bundled icon path: " + name
+		);
 	}
 });
 
 test("Settings uses breadcrumbs as the only page navigation header", async () => {
 	const settings = await readProjectSource("src/interface/routes/Settings.tsx");
-	assert.match(settings, /<nav className=\{styles\.breadcrumb\} aria-label="Settings navigation">/);
+	assert.match(
+		settings,
+		/<nav className=\{styles\.breadcrumb\} aria-label="Settings navigation">/
+	);
 	assert.match(settings, /aria-current="page">Settings/);
-	assert.match(settings, /<button type="button" onClick=\{\(\) => setActivePage\(null\)\}>Settings<\/button>/);
+	assert.match(
+		settings,
+		/<button type="button" onClick=\{\(\) => setActivePage\(null\)\}>Settings<\/button>/
+	);
 	assert.doesNotMatch(settings, /styles\.header|<header className=\{styles\.header\}>/);
 	assert.doesNotMatch(settings, /Back to Settings/);
 });

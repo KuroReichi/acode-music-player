@@ -213,7 +213,11 @@ export default class AudioAssetCache {
 				const audioBytes = await readAudioBytes(resolvedFile);
 				return await parseAudioMetadata(resolvedFile, audioBytes);
 			} catch (error) {
-				console.warn("Unable to read metadata for Queue ordering", resolvedFile.name, error);
+				console.warn(
+					"Unable to read metadata for Queue ordering",
+					resolvedFile.name,
+					error
+				);
 				return { warning: "Audio metadata could not be read." };
 			}
 		});
@@ -326,7 +330,9 @@ export default class AudioAssetCache {
 			);
 			if (generation !== this.#generation || this.#playbackEntries.get(assetKey) !== entry) {
 				source.release();
-				throw new Error("The audio cache changed while the playback source was being created.");
+				throw new Error(
+					"The audio cache changed while the playback source was being created."
+				);
 			}
 		} catch (error) {
 			entry.playbackReferenceCount = Math.max(0, entry.playbackReferenceCount - 1);
@@ -351,8 +357,8 @@ export default class AudioAssetCache {
 
 	invalidateMetadataForFile(fileUrl: string): void {
 		const normalizedUrl = normalizeAudioFileUrl(fileUrl);
-		this.#removeQueuedLibraryPreloads((file) =>
-			normalizeAudioFileUrl(file.url) === normalizedUrl
+		this.#removeQueuedLibraryPreloads(
+			(file) => normalizeAudioFileUrl(file.url) === normalizedUrl
 		);
 		this.#removeMetadataEntries((entry) => entry.fileUrl === normalizedUrl);
 		this.#removeUnownedPlaybackEntries((entry) => entry.normalizedUrl === normalizedUrl);
@@ -543,8 +549,7 @@ export default class AudioAssetCache {
 			this.#libraryPreloadQueue.size > 0
 		) {
 			const nextJob = this.#libraryPreloadQueue.entries().next().value as
-				| [string, AudioFileReference]
-				| undefined;
+				[string, AudioFileReference] | undefined;
 			if (!nextJob) return;
 
 			const [cacheKey, file] = nextJob;
@@ -585,7 +590,6 @@ export default class AudioAssetCache {
 		this.#playbackEvictions = 0;
 		this.#audioFileReads = 0;
 	}
-
 }
 
 export const audioAssetCache = new AudioAssetCache();
@@ -661,7 +665,10 @@ function estimateMetadataBytes(metadata: AudioMetadataResult): number {
 }
 
 function isWithinFolder(fileUrl: string, folderUrl: string): boolean {
-	return fileUrl === folderUrl || fileUrl.startsWith(folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`);
+	return (
+		fileUrl === folderUrl ||
+		fileUrl.startsWith(folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`)
+	);
 }
 
 function getArtworkMimeType(mimeType: string | undefined): string | null {

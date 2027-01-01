@@ -131,20 +131,29 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(source, /writePosition\(positionRef\.current\)/);
 	assert.match(styles, /floating-player-slime-minimize/);
 	assert.match(styles, /floating-player-slime-restore/);
-	assert.match(styles, /transform-origin: var\(--floating-player-transform-origin, left center\)/);
+	assert.match(
+		styles,
+		/transform-origin: var\(--floating-player-transform-origin, left center\)/
+	);
 	assert.match(source, /"--floating-player-transform-origin":\s*minimizedEdge === "right"/);
 	assert.match(source, /const bubbleLeft =\s*edge === "left"/);
 	assert.match(source, /setMotionOffsetX\(bounds\.left - bubbleLeft\)/);
 	assert.match(source, /const offsetX = bounds\.left - nextPosition\.x/);
 	assert.match(styles, /--floating-player-offset-x/);
-	assert.match(source, /const handleSelector = minimized \? `\.\$\{styles\.bubble\}` : `\.\$\{styles\.header\}`/);
+	assert.match(
+		source,
+		/const handleSelector = minimized \? `\.\$\{styles\.bubble\}` : `\.\$\{styles\.header\}`/
+	);
 	assert.match(source, /bubblePositionRef\.current\.x \+ event\.dx/);
 	assert.match(source, /bubblePositionRef\.current\.y \+ event\.dy/);
 	assert.match(source, /const dockedBubble =/);
 	assert.match(source, /setPosition\(nextNormalPosition\)/);
 	assert.match(source, /writePosition\(nextNormalPosition\)/);
 	assert.match(source, /const edge: FloatingEdge/);
-	assert.match(source, /ignoreFrom: minimized \? `button:not\(\.\$\{styles\.bubble\}\)` : "button"/);
+	assert.match(
+		source,
+		/ignoreFrom: minimized \? `button:not\(\.\$\{styles\.bubble\}\)` : "button"/
+	);
 	assert.match(styles, /touch-action: none !important;/);
 	assert.match(styles, /cursor: grab !important;/);
 	assert.match(styles, /0% \{ translate: var\(--floating-player-offset-x/);
@@ -471,7 +480,6 @@ test("Settings exposes configurable playback options without queue mode toggles"
 	}
 	assert.doesNotMatch(settings, /Coming soon/);
 });
-
 
 test("Queue tap protection blocks accidental switches while playing but permits explicit Play", async () => {
 	const main = await readProjectSource("src/interface/routes/Main.tsx");

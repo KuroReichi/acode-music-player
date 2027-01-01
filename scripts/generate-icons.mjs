@@ -30,11 +30,15 @@ async function collectSourceFiles(directory) {
 
 const sourceFiles = [
 	...(await collectSourceFiles(join(projectRoot, "src"))).filter(
-		(path) => !path.endsWith("src/types/IconTypes.d.ts") && !path.endsWith("src/interface/icons/registry.ts")
+		(path) =>
+			!path.endsWith("src/types/IconTypes.d.ts") &&
+			!path.endsWith("src/interface/icons/registry.ts")
 	),
 	...(await collectSourceFiles(join(projectRoot, "tests")))
 ];
-const sourceText = (await Promise.all(sourceFiles.map((path) => readFile(path, "utf8")))).join("\n");
+const sourceText = (await Promise.all(sourceFiles.map((path) => readFile(path, "utf8")))).join(
+	"\n"
+);
 const referencedNames = new Set(
 	[...sourceText.matchAll(/["']([a-z][a-z0-9_]+)["']/g)].map((match) => match[1])
 );
@@ -81,9 +85,16 @@ if (icons.length === 0) {
 		: null;
 	throw new Error(
 		"No Material Symbols paths were generated. " +
-		"Requested icons: " + iconNames.length + "; catalog entries: " + catalogNames.length +
-		"; path files: " + availableFiles.size + "; first path file: " + (sampleFile ?? "none") +
-		"; path styles: " + Object.keys(sampleData ?? {}).join(", ")
+			"Requested icons: " +
+			iconNames.length +
+			"; catalog entries: " +
+			catalogNames.length +
+			"; path files: " +
+			availableFiles.size +
+			"; first path file: " +
+			(sampleFile ?? "none") +
+			"; path styles: " +
+			Object.keys(sampleData ?? {}).join(", ")
 	);
 }
 
@@ -101,7 +112,7 @@ const typeLines = [
 	"",
 	"declare global {",
 	"\ttype IconTypes =",
-		icons.map(([name]) => "\t\t| " + JSON.stringify(name)).join("\n"),
+	icons.map(([name]) => "\t\t| " + JSON.stringify(name)).join("\n"),
 	";",
 	"};",
 	""
@@ -112,5 +123,10 @@ await Promise.all([
 	writeFile(outputTypes, typeLines.join("\n"), "utf8")
 ]);
 
-console.log("Generated " + icons.length.toLocaleString("en-US") + " local Material Symbols icons from " +
-	catalogNames.length.toLocaleString("en-US") + " available symbols.");
+console.log(
+	"Generated " +
+		icons.length.toLocaleString("en-US") +
+		" local Material Symbols icons from " +
+		catalogNames.length.toLocaleString("en-US") +
+		" available symbols."
+);

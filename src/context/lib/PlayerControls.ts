@@ -2,13 +2,7 @@ import React from "react";
 import Database from "src/database";
 
 export type QueueOrdering =
-	| "title-asc"
-	| "title-desc"
-	| "artist-asc"
-	| "artist-desc"
-	| "newest"
-	| "oldest"
-	| "random";
+	"title-asc" | "title-desc" | "artist-asc" | "artist-desc" | "newest" | "oldest" | "random";
 
 export type SaveQueueTracksMode = "all" | "favorites" | "disabled";
 
@@ -57,13 +51,15 @@ export function usePlayerPreferences(): PlayerPreferences {
 	const [rememberRepeatOne, setRememberRepeatOne] = React.useState(() =>
 		readBooleanPreference("rememberRepeatOne", true)
 	);
-	const [shuffle, setShuffleState] = React.useState(() =>
-		readBooleanPreference("rememberShuffle", true) &&
-		readBooleanPreference("shuffle", false)
+	const [shuffle, setShuffleState] = React.useState(
+		() =>
+			readBooleanPreference("rememberShuffle", true) &&
+			readBooleanPreference("shuffle", false)
 	);
-	const [repeatCurrentTrack, setRepeatState] = React.useState(() =>
-		readBooleanPreference("rememberRepeatOne", true) &&
-		readBooleanPreference("repeatOne", false)
+	const [repeatCurrentTrack, setRepeatState] = React.useState(
+		() =>
+			readBooleanPreference("rememberRepeatOne", true) &&
+			readBooleanPreference("repeatOne", false)
 	);
 	const [preventQueueTrackSwitch, setPreventQueueTrackSwitch] = React.useState(() =>
 		readBooleanPreference("preventQueueTrackSwitch", false)
@@ -115,9 +111,18 @@ export function usePlayerPreferences(): PlayerPreferences {
 	React.useEffect(() => {
 		persistBooleanPreference("preventQueueTrackSwitch", preventQueueTrackSwitch);
 	}, [preventQueueTrackSwitch]);
-	React.useEffect(() => persistBooleanPreference("shuffleOnlyUnplayedTracks", shuffleOnlyUnplayedTracks), [shuffleOnlyUnplayedTracks]);
-	React.useEffect(() => persistBooleanPreference("autoPlayFirstTrackAdded", autoPlayFirstTrackAdded), [autoPlayFirstTrackAdded]);
-	React.useEffect(() => persistBooleanPreference("notifyNextSong", notifyNextSong), [notifyNextSong]);
+	React.useEffect(
+		() => persistBooleanPreference("shuffleOnlyUnplayedTracks", shuffleOnlyUnplayedTracks),
+		[shuffleOnlyUnplayedTracks]
+	);
+	React.useEffect(
+		() => persistBooleanPreference("autoPlayFirstTrackAdded", autoPlayFirstTrackAdded),
+		[autoPlayFirstTrackAdded]
+	);
+	React.useEffect(
+		() => persistBooleanPreference("notifyNextSong", notifyNextSong),
+		[notifyNextSong]
+	);
 
 	React.useEffect(() => {
 		persistStringPreference("queueOrdering", queueOrdering);
@@ -379,7 +384,7 @@ function readQueueOrderingPreference(): QueueOrdering {
 	try {
 		const value = database.get("queueOrdering")?.data;
 		return typeof value === "string" && QUEUE_ORDERINGS.includes(value as QueueOrdering)
-			? value as QueueOrdering
+			? (value as QueueOrdering)
 			: "title-asc";
 	} catch (error) {
 		console.error("Unable to read queue ordering preference", error);

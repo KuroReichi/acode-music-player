@@ -51,14 +51,19 @@ export default class MusicLibrary {
 	}
 
 	save(items: LibraryItem[]): Promise<void> {
-		const saveTask = this.#saveQueue.catch(() => undefined).then(async () => {
-			try {
-				await writeMusicLibrary(items);
-			} catch (error) {
-				console.warn("Unable to write the IndexedDB music library; using legacy storage", error);
-				this.#database.set(libraryDatabaseKey, items);
-			}
-		});
+		const saveTask = this.#saveQueue
+			.catch(() => undefined)
+			.then(async () => {
+				try {
+					await writeMusicLibrary(items);
+				} catch (error) {
+					console.warn(
+						"Unable to write the IndexedDB music library; using legacy storage",
+						error
+					);
+					this.#database.set(libraryDatabaseKey, items);
+				}
+			});
 		this.#saveQueue = saveTask;
 		return saveTask;
 	}
@@ -146,7 +151,9 @@ export default class MusicLibrary {
 			if (item.type === "folder") {
 				const children = this.#normalizeLibraryItems(item.children);
 				const isLoaded =
-					typeof item.isLoaded === "boolean" ? item.isLoaded : Array.isArray(item.children);
+					typeof item.isLoaded === "boolean"
+						? item.isLoaded
+						: Array.isArray(item.children);
 				if (isLoaded && children.length === 0) return [];
 
 				return [
@@ -162,14 +169,18 @@ export default class MusicLibrary {
 			}
 
 			return this.isAudioFile(item.name)
-				? [{
-						name: item.name,
-						type: "file",
-						url: item.url,
-						size: Number.isFinite(item.size) ? item.size : undefined,
-						modifiedDate: Number.isFinite(item.modifiedDate) ? item.modifiedDate : undefined,
-						statResolved: item.statResolved === true || Number.isFinite(item.size)
-					}]
+				? [
+						{
+							name: item.name,
+							type: "file",
+							url: item.url,
+							size: Number.isFinite(item.size) ? item.size : undefined,
+							modifiedDate: Number.isFinite(item.modifiedDate)
+								? item.modifiedDate
+								: undefined,
+							statResolved: item.statResolved === true || Number.isFinite(item.size)
+						}
+					]
 				: [];
 		});
 	}
@@ -277,9 +288,7 @@ function buildLibraryTree(
 		if (!foldersWithAudio.has(directoryKey)) continue;
 
 		const childFolder = foldersByUrl.get(directoryKey);
-		const parentKey = directory.parentUrl
-			? normalizeAudioFileUrl(directory.parentUrl)
-			: null;
+		const parentKey = directory.parentUrl ? normalizeAudioFileUrl(directory.parentUrl) : null;
 		const parentFolder = parentKey ? foldersByUrl.get(parentKey) : undefined;
 		if (!childFolder || !parentFolder || !parentKey) continue;
 

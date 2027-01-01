@@ -84,8 +84,20 @@ export function useTrackImporter(
 	}, []);
 
 	const addTracks = React.useCallback(
-		(files: AudioFileReference[], generation: number, scanErrorCount = 0, preserveInputOrder = false) =>
-			importAudioFiles(files, generation, scanErrorCount, importState, queueOrderingRef.current, preserveInputOrder),
+		(
+			files: AudioFileReference[],
+			generation: number,
+			scanErrorCount = 0,
+			preserveInputOrder = false
+		) =>
+			importAudioFiles(
+				files,
+				generation,
+				scanErrorCount,
+				importState,
+				queueOrderingRef.current,
+				preserveInputOrder
+			),
 		[importState]
 	);
 

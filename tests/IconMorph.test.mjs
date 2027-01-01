@@ -14,7 +14,9 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 		try {
 			morph = createIconMorph(path, target);
 		} catch (error) {
-			throw new Error(`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}; path=${path.slice(0, 260)}`);
+			throw new Error(
+				`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}; path=${path.slice(0, 260)}`
+			);
 		}
 		assert.equal(morph(0), path, `invalid source endpoint for ${name}`);
 		assert.equal(morph(1), target, `invalid target endpoint for ${name}`);
@@ -22,8 +24,16 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 		const quarter = morph(0.25);
 		const middle = morph(0.5);
 		const threeQuarter = morph(0.75);
-		for (const [progress, interpolated] of [[0.25, quarter], [0.5, middle], [0.75, threeQuarter]]) {
-			assert.equal(typeof interpolated, "string", `invalid morph output at ${progress} for ${name}`);
+		for (const [progress, interpolated] of [
+			[0.25, quarter],
+			[0.5, middle],
+			[0.75, threeQuarter]
+		]) {
+			assert.equal(
+				typeof interpolated,
+				"string",
+				`invalid morph output at ${progress} for ${name}`
+			);
 			assert.ok(interpolated.length > 0, `empty morph output at ${progress} for ${name}`);
 		}
 		if (path !== target) {
@@ -40,7 +50,10 @@ test("Flubber supports icons with different subpath counts in both directions", 
 	assert.ok(single);
 	assert.ok(multiple);
 
-	for (const [from, to] of [[single, multiple], [multiple, single]]) {
+	for (const [from, to] of [
+		[single, multiple],
+		[multiple, single]
+	]) {
 		const morph = createIconMorph(from, to);
 		assert.equal(typeof morph(0.5), "string");
 		assert.equal(morph(0), from);
@@ -50,14 +63,16 @@ test("Flubber supports icons with different subpath counts in both directions", 
 	}
 });
 
-
 test("play and pause icons morph across their compound SVG paths", () => {
 	const play = ICON_PATHS.play_arrow;
 	const pause = ICON_PATHS.pause;
 	assert.ok(play);
 	assert.ok(pause);
 
-	for (const [from, to] of [[play, pause], [pause, play]]) {
+	for (const [from, to] of [
+		[play, pause],
+		[pause, play]
+	]) {
 		const morph = createIconMorph(from, to);
 		assert.equal(morph(0), from);
 		assert.equal(morph(1), to);
@@ -71,7 +86,6 @@ test("play and pause icons morph across their compound SVG paths", () => {
 		assert.ok((middle.match(/M/g) ?? []).length > 1, "expected compound paths during morph");
 	}
 });
-
 
 test("preloaded play and pause morphs are reused on interaction", () => {
 	const play = ICON_PATHS.play_arrow;

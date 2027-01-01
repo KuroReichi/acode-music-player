@@ -15,7 +15,8 @@ export async function readMusicLibrary(): Promise<unknown | null> {
 		const request = transaction.objectStore(objectStoreName).get(storageKey);
 
 		request.onsuccess = () => resolve(request.result ?? null);
-		request.onerror = () => reject(request.error ?? new Error("Unable to read the music library."));
+		request.onerror = () =>
+			reject(request.error ?? new Error("Unable to read the music library."));
 		transaction.onabort = () =>
 			reject(transaction.error ?? new Error("The music library read was aborted."));
 	});

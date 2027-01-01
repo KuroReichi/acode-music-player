@@ -43,17 +43,21 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 	React.useEffect(() => {
 		let isActive = true;
 
-		void musicLibrary.load().then((items) => {
-			if (!isActive) return;
-			libraryItemsRef.current = items;
-			setLibraryItems(items);
-		}).catch((error) => {
-			console.error("Unable to initialize the music library", error);
-		}).finally(() => {
-			if (!isActive) return;
-			isLoadingRef.current = false;
-			setIsLoading(false);
-		});
+		void musicLibrary
+			.load()
+			.then((items) => {
+				if (!isActive) return;
+				libraryItemsRef.current = items;
+				setLibraryItems(items);
+			})
+			.catch((error) => {
+				console.error("Unable to initialize the music library", error);
+			})
+			.finally(() => {
+				if (!isActive) return;
+				isLoadingRef.current = false;
+				setIsLoading(false);
+			});
 
 		return () => {
 			isActive = false;
@@ -87,7 +91,11 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 
 				const fileReference = await audioAssetCache.getFileReference(selectedItem);
 				const latestItems = libraryItemsRef.current;
-				if (latestItems.some((item) => item.type === "file" && item.url === selectedItem.url)) {
+				if (
+					latestItems.some(
+						(item) => item.type === "file" && item.url === selectedItem.url
+					)
+				) {
 					return;
 				}
 
@@ -132,16 +140,23 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 						{ type: "warning" }
 					);
 				} else if (scanResult.errorCount > 0) {
-					const directoryLabel = scanResult.errorCount === 1 ? "directory" : "directories";
+					const directoryLabel =
+						scanResult.errorCount === 1 ? "directory" : "directories";
 					const audioMessage =
 						scanResult.audioCount > 0
-							? " " + scanResult.audioCount + " audio " +
-								  (scanResult.audioCount === 1 ? "file was" : "files were") +
-								  " found."
+							? " " +
+								scanResult.audioCount +
+								" audio " +
+								(scanResult.audioCount === 1 ? "file was" : "files were") +
+								" found."
 							: "";
 					acode.pushNotification(
 						"Folder scan incomplete",
-						scanResult.errorCount + " " + directoryLabel + " could not be read." + audioMessage,
+						scanResult.errorCount +
+							" " +
+							directoryLabel +
+							" could not be read." +
+							audioMessage,
 						{ type: "warning" }
 					);
 				} else if (scanResult.audioCount === 0) {
@@ -153,9 +168,12 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 				} else {
 					acode.pushNotification(
 						"Folder added",
-						"Added " + scanResult.audioCount + " audio " +
+						"Added " +
+							scanResult.audioCount +
+							" audio " +
 							(scanResult.audioCount === 1 ? "file" : "files") +
-							" from " + selectedItem.name +
+							" from " +
+							selectedItem.name +
 							".",
 						{ type: "success" }
 					);
@@ -194,14 +212,16 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 		): Promise<void> => {
 			const mutationQueue = folderMutationQueueRef.current;
 			const previousMutation = mutationQueue.get(folderUrl) ?? Promise.resolve();
-			const currentMutation = previousMutation.catch(() => undefined).then(async () => {
-				const currentItems = libraryItemsRef.current;
-				const nextItems = await mutation(currentItems, () => libraryItemsRef.current);
-				const latestItems = libraryItemsRef.current;
-				if (nextItems !== latestItems) {
-					commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
-				}
-			});
+			const currentMutation = previousMutation
+				.catch(() => undefined)
+				.then(async () => {
+					const currentItems = libraryItemsRef.current;
+					const nextItems = await mutation(currentItems, () => libraryItemsRef.current);
+					const latestItems = libraryItemsRef.current;
+					if (nextItems !== latestItems) {
+						commitLibraryItems(nextItems, libraryItemsRef, setLibraryItems);
+					}
+				});
 
 			mutationQueue.set(folderUrl, currentMutation);
 			try {
@@ -215,25 +235,31 @@ function useMusicLibraryState(): MusicLibraryContextValue {
 		[]
 	);
 
-	const toggleLibraryFolder = React.useCallback(async (folderUrl: string) => {
-		try {
-			await runFolderMutation(folderUrl, (items, getLatestItems) =>
-				musicLibrary.toggleFolder(items, folderUrl, getLatestItems)
-			);
-		} catch (error) {
-			console.error("Unable to open music folder", folderUrl, error);
-		}
-	}, [runFolderMutation]);
+	const toggleLibraryFolder = React.useCallback(
+		async (folderUrl: string) => {
+			try {
+				await runFolderMutation(folderUrl, (items, getLatestItems) =>
+					musicLibrary.toggleFolder(items, folderUrl, getLatestItems)
+				);
+			} catch (error) {
+				console.error("Unable to open music folder", folderUrl, error);
+			}
+		},
+		[runFolderMutation]
+	);
 
-	const refreshLibraryFolder = React.useCallback(async (folderUrl: string) => {
-		try {
-			await runFolderMutation(folderUrl, (items, getLatestItems) =>
-				musicLibrary.refreshFolder(items, folderUrl, getLatestItems)
-			);
-		} catch (error) {
-			console.error("Unable to refresh music folder", folderUrl, error);
-		}
-	}, [runFolderMutation]);
+	const refreshLibraryFolder = React.useCallback(
+		async (folderUrl: string) => {
+			try {
+				await runFolderMutation(folderUrl, (items, getLatestItems) =>
+					musicLibrary.refreshFolder(items, folderUrl, getLatestItems)
+				);
+			} catch (error) {
+				console.error("Unable to refresh music folder", folderUrl, error);
+			}
+		},
+		[runFolderMutation]
+	);
 
 	const removeLibraryItem = React.useCallback((item: LibraryItem) => {
 		const currentItems = libraryItemsRef.current;

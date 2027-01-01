@@ -17,9 +17,10 @@ export default (): PageRegistration => {
 						tracks={tracks.tracks}
 						currentTrackId={tracks.currentTrack?.id ?? null}
 						onSelectTrack={(trackId: string, explicit = false) => {
-								if (!explicit && tracks.isPlaying && tracks.preventQueueTrackSwitch) return;
-								void tracks.playTrack(trackId);
-							}}
+							if (!explicit && tracks.isPlaying && tracks.preventQueueTrackSwitch)
+								return;
+							void tracks.playTrack(trackId);
+						}}
 						onMoveTrack={tracks.moveTrack}
 						onReorderTrack={tracks.reorderTrack}
 						onRemoveTrack={tracks.removeTrack}

@@ -29,15 +29,7 @@ test("shuffle-only-unplayed visits each track once before starting a new cycle",
 	}
 
 	assert.deepEqual([...new Set(played)].sort(), [...trackIds].sort());
-	const nextCycle = getProgressionDecision(
-		trackIds,
-		currentTrackId,
-		1,
-		true,
-		cycle,
-		true,
-		true
-	);
+	const nextCycle = getProgressionDecision(trackIds, currentTrackId, 1, true, cycle, true, true);
 	assert.ok(nextCycle.trackId);
 	assert.notEqual(nextCycle.trackId, currentTrackId);
 });
@@ -60,7 +52,6 @@ test("shuffle can choose any track except the one currently playing when cycle r
 		assert.notEqual(decision.trackId, currentTrackId);
 		currentTrackId = decision.trackId;
 	}
-
 });
 
 test("linear playback remains ordered when shuffle is disabled", () => {

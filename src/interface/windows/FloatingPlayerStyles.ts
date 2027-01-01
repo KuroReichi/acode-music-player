@@ -79,19 +79,43 @@ const floatingPlayerWindowClass = css`
 	}
 
 	@keyframes floating-player-slime-minimize {
-		0% { translate: var(--floating-player-offset-x, 0px) 0; transform: scale(1); }
-		34% { transform: scale(0.82, 1.12); }
-		63% { transform: scale(1.08, 0.9); }
-		82% { transform: scale(0.96, 1.03); }
-		100% { translate: 0 0; transform: scale(0.18, 0.72); }
+		0% {
+			translate: var(--floating-player-offset-x, 0px) 0;
+			transform: scale(1);
+		}
+		34% {
+			transform: scale(0.82, 1.12);
+		}
+		63% {
+			transform: scale(1.08, 0.9);
+		}
+		82% {
+			transform: scale(0.96, 1.03);
+		}
+		100% {
+			translate: 0 0;
+			transform: scale(0.18, 0.72);
+		}
 	}
 
 	@keyframes floating-player-slime-restore {
-		0% { translate: var(--floating-player-offset-x, 0px) 0; transform: scale(0.18, 0.72); }
-		36% { transform: scale(1.06, 0.94); }
-		62% { transform: scale(0.98, 1.03); }
-		82% { transform: scale(1.01, 0.99); }
-		100% { translate: 0 0; transform: scale(1); }
+		0% {
+			translate: var(--floating-player-offset-x, 0px) 0;
+			transform: scale(0.18, 0.72);
+		}
+		36% {
+			transform: scale(1.06, 0.94);
+		}
+		62% {
+			transform: scale(0.98, 1.03);
+		}
+		82% {
+			transform: scale(1.01, 0.99);
+		}
+		100% {
+			translate: 0 0;
+			transform: scale(1);
+		}
 	}
 `;
 
@@ -109,7 +133,9 @@ const floatingPlayerBackdropClass = css`
 		object-fit: cover !important;
 		filter: blur(12px) brightness(0.52) saturate(0.96) !important;
 		transform: scale(1.12) !important;
-		transition: filter 320ms ease, transform 420ms ease !important;
+		transition:
+			filter 320ms ease,
+			transform 420ms ease !important;
 	}
 
 	&[data-has-artwork="false"] {
@@ -146,7 +172,10 @@ const floatingPlayerContentClass = css`
 	opacity: 1 !important;
 	transform: scale(1) !important;
 	transform-origin: center center !important;
-	transition: opacity 150ms ease, transform 240ms ease, visibility 150ms ease !important;
+	transition:
+		opacity 150ms ease,
+		transform 240ms ease,
+		visibility 150ms ease !important;
 
 	&[data-minimized="true"] {
 		position: absolute !important;
@@ -210,15 +239,31 @@ const floatingPlayerWaveClass = css`
 		animation: floating-player-wave 720ms ease-in-out infinite alternate !important;
 	}
 
-	& rect:nth-child(1) { animation-delay: -0.14s !important; }
-	& rect:nth-child(2) { animation-delay: -0.42s !important; }
-	& rect:nth-child(3) { animation-delay: -0.27s !important; }
-	& rect:nth-child(4) { animation-delay: -0.56s !important; }
-	&[data-playing="false"] rect { animation-play-state: paused !important; }
+	& rect:nth-child(1) {
+		animation-delay: -0.14s !important;
+	}
+	& rect:nth-child(2) {
+		animation-delay: -0.42s !important;
+	}
+	& rect:nth-child(3) {
+		animation-delay: -0.27s !important;
+	}
+	& rect:nth-child(4) {
+		animation-delay: -0.56s !important;
+	}
+	&[data-playing="false"] rect {
+		animation-play-state: paused !important;
+	}
 
 	@keyframes floating-player-wave {
-		from { transform: scaleY(0.35); opacity: 0.68; }
-		to { transform: scaleY(1.1); opacity: 1; }
+		from {
+			transform: scaleY(0.35);
+			opacity: 0.68;
+		}
+		to {
+			transform: scaleY(1.1);
+			opacity: 1;
+		}
 	}
 `;
 
@@ -292,8 +337,14 @@ const floatingPlayerButtonClass = css`
 	}
 
 	@keyframes floating-player-ripple {
-		0% { opacity: 0.3; transform: scale(0.18); }
-		100% { opacity: 0; transform: scale(1.4); }
+		0% {
+			opacity: 0.3;
+			transform: scale(0.18);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.4);
+		}
 	}
 `;
 
@@ -395,7 +446,9 @@ const floatingPlayerBubbleClass = css`
 	opacity: 0 !important;
 	transform: scale(0.52) !important;
 	pointer-events: none !important;
-	transition: opacity 180ms ease, transform 320ms cubic-bezier(0.2, 0.85, 0.25, 1.2) !important;
+	transition:
+		opacity 180ms ease,
+		transform 320ms cubic-bezier(0.2, 0.85, 0.25, 1.2) !important;
 	-webkit-tap-highlight-color: transparent !important;
 	cursor: grab !important;
 	touch-action: none !important;
