@@ -14,7 +14,7 @@ test("every bundled Material Symbol can interpolate through Flubber", () => {
 		try {
 			morph = createIconMorph(path, target);
 		} catch (error) {
-			throw new Error(`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}`);
+			throw new Error(`Flubber failed for Material Symbol ${name}: ${error instanceof Error ? error.message : String(error)}; path=${path.slice(0, 260)}`);
 		}
 		for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
 			const interpolated = morph(progress);
