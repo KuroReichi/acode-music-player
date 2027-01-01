@@ -13,6 +13,7 @@ This update fixes the playback source failure and the incomplete Material Symbol
 - Local audio bytes are read only when the user selects a track.
 - Creates a MIME-typed Blob URL for the active audio source instead of assigning an Acode internal URL directly to HTML Audio.
 - Revokes the active object URL when the source is detached and releases stale asynchronous source requests.
+- Clears metadata and Library preload caches on plugin unmount; in-flight work is guarded against repopulating cleared state.
 - Keeps remote HTTP(S) playback URLs direct and avoids creating unnecessary Blob URLs for them.
 
 ## Offline Material Symbols and Flubber
