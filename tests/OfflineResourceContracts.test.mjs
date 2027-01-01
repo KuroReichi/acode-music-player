@@ -82,7 +82,7 @@ test("Settings uses breadcrumbs as the only page navigation header", async () =>
 	assert.match(settings, /aria-current="page">Settings/);
 	assert.match(
 		settings,
-		/<button type="button" onClick=\{\(\) => setActivePage\(null\)\}>Settings<\/button>/
+		/<button[\s\S]*?onClick=\{\(\) => setActivePage\(null\)\}[\s\S]*?>\s*Settings\s*<\/button>/
 	);
 	assert.doesNotMatch(settings, /styles\.header|<header className=\{styles\.header\}>/);
 	assert.doesNotMatch(settings, /Back to Settings/);

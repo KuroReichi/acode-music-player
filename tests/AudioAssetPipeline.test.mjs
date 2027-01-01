@@ -157,7 +157,7 @@ test("Floating Player uses compact artwork styling, paused waveform and sticky m
 	assert.match(styles, /touch-action: none !important;/);
 	assert.match(styles, /cursor: grab !important;/);
 	assert.match(styles, /0%\s*\{\s*translate:\s*var\(--floating-player-offset-x/);
-	assert.match(styles, /100% \{ translate: 0 0/);
+	assert.match(styles, /100%\s*\{\s*translate:\s*0 0/);
 	assert.match(styles, /background: transparent !important/);
 	assert.match(styles, /brightness\(0\.52\)/);
 	assert.match(styles, /background: rgba\(0, 0, 0, 0\.46\) !important/);
