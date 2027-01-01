@@ -438,7 +438,7 @@ function SelectSetting({
 				aria-label={title + ": " + valueLabel}
 				onClick={() => void openSelect()}>
 				<span>{valueLabel}</span>
-				<Icon name="expand_more" size="14px" />
+				<Icon name="keyboard_arrow_down" size="14px" />
 			</button>
 		</SettingRow>
 	);
