@@ -319,7 +319,10 @@ export default class AudioAssetCache {
 		try {
 			source = await createAudioPlaybackSource(
 				{ name: entry.fileName, url: entry.fileUrl },
-				(fileUrl) => acode.fsOperation(fileUrl).readFile()
+				(fileUrl) => {
+					this.#audioFileReads += 1;
+					return acode.fsOperation(fileUrl).readFile();
+				}
 			);
 			if (generation !== this.#generation || this.#playbackEntries.get(assetKey) !== entry) {
 				source.release();
