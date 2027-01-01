@@ -22,6 +22,7 @@ test("Material Symbols metadata generates a complete offline SVG registry", asyn
 	assert.ok(filledWeight600 >= 0, "expected rounded filled weight-600 icon paths");
 	assert.ok(outlinedWeight600 > filledWeight600, "filled weight-600 paths must take priority");
 	assert.ok(icon.includes('setAttribute("fill-rule", "evenodd")'));
+	assert.match(icon, /duration = 360/);
 	assert.ok(registry.includes("export const ICON_PATHS"));
 	assert.ok((registry.match(/": "/g) ?? []).length > 30, "expected the complete Material Symbols path registry");
 	for (const name of [

@@ -49,3 +49,25 @@ test("Flubber supports icons with different subpath counts in both directions", 
 		assert.notEqual(morph(0.75), to);
 	}
 });
+
+
+test("play and pause icons morph across their compound SVG paths", () => {
+	const play = ICON_PATHS.play_arrow;
+	const pause = ICON_PATHS.pause;
+	assert.ok(play);
+	assert.ok(pause);
+
+	for (const [from, to] of [[play, pause], [pause, play]]) {
+		const morph = createIconMorph(from, to);
+		assert.equal(morph(0), from);
+		assert.equal(morph(1), to);
+
+		const quarter = morph(0.25);
+		const middle = morph(0.5);
+		const threeQuarter = morph(0.75);
+		assert.notEqual(quarter, from);
+		assert.notEqual(threeQuarter, to);
+		assert.notEqual(quarter, threeQuarter);
+		assert.ok((middle.match(/M/g) ?? []).length > 1, "expected compound paths during morph");
+	}
+});
